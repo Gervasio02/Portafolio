@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Pantalla de espera mientras se enciende una de las apps del portafolio de Gervasio Torres." />
+    <meta name="theme-color" content="#0b0812" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Encendiendo la app · Gervasio Torres</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="../fuentes/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../fuentes/fuentes.css" />
+    <link rel="stylesheet" href="cargando.css" />
+    <script src="../apps.js" defer></script>
+    <script src="cargando.js" defer></script>
+    <script src="../analitica.js" defer></script>
+  </head>
+  <body>
+    <canvas class="nucleo" aria-hidden="true"></canvas>
+
+    <header class="barra">
+      <a class="marca" href="../index.html">Gervasio Torres<span aria-hidden="true">_</span></a>
+      <a class="volver" href="../index.html#niveles"><span aria-hidden="true">←</span> Volver a los proyectos</a>
+    </header>
+
+    <main class="espera" aria-labelledby="titulo">
+      <p class="tipo" id="tipo">Portafolio</p>
+      <h1 id="titulo"><span id="nombre">Encendiendo la app</span></h1>
+      <p class="mensaje" id="mensaje" role="status" aria-live="polite">
+        Las apps de este portafolio se apagan cuando nadie las usa para no
+        generar costos. Esta página la enciende y te lleva apenas responda.
+      </p>
+
+      <div class="progreso" aria-hidden="true">
+        <div class="barra-progreso"><span id="relleno"></span></div>
+        <p class="tiempo"><span id="segundos">0 s</span><span id="estimado">un arranque en frío tarda unos 30 s</span></p>
+      </div>
+
+      <ol class="pasos" id="pasos">
+        <li data-paso="1">Petición enviada a Azure</li>
+        <li data-paso="2">Encendiendo el contenedor</li>
+        <li data-paso="3">Esperando que la app responda</li>
+        <li data-paso="4">Abriendo la app</li>
+      </ol>
+
+      <section class="mientras" aria-labelledby="mientras-titulo">
+        <h2 id="mientras-titulo">Mientras esperas</h2>
+        <p class="dato" id="dato">Cada proyecto nació de un problema concreto; aquí van algunos detalles de este.</p>
+        <p class="stack" id="stack"></p>
+      </section>
+
+      <p class="acciones">
+        <a class="boton" id="abrir" href="../index.html#niveles">Abrir de todas formas</a>
+        <button class="boton boton-sec" id="reintentar" type="button" hidden>Reintentar</button>
+      </p>
+      <noscript>
+        <p class="mensaje">Sin JavaScript no puedo comprobar si la app ya responde. Vuelve a los proyectos y ábrela desde ahí.</p>
+      </noscript>
+    </main>
+  </body>
+</html>

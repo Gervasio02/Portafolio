@@ -1,0 +1,127 @@
+/* Página de arquitectura. Usa las variables de tema.css. */
+
+.arq-pagina {
+  padding: clamp(2rem, 6vw, 4rem) 0 3rem;
+}
+
+.arq-lead h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.08;
+  margin: 0.4rem 0 1rem;
+}
+
+.arq-lead .project-summary {
+  max-width: 62ch;
+  color: var(--muted);
+}
+
+.arq-figura {
+  margin: 2rem 0 0;
+}
+
+.arq-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgb(20 16 31 / 60%);
+  padding: 0.5rem;
+}
+
+.arq-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+}
+
+.arq-figura figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+@media (min-width: 800px) {
+  .arq-figura figcaption {
+    display: none;
+  }
+}
+
+.d-caja {
+  fill: var(--panel);
+  stroke: var(--line);
+  stroke-width: 1.25;
+}
+
+.d-destacada {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.d-zona {
+  fill: rgb(168 85 247 / 6%);
+  stroke: rgb(168 85 247 / 45%);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+
+.d-nombre {
+  fill: var(--text);
+  font: 600 14px var(--sans);
+}
+
+.d-sub {
+  fill: var(--muted);
+  font: 400 12px var(--sans);
+}
+
+.d-zona-nombre {
+  fill: #c084fc;
+  font: 500 12.5px var(--mono);
+}
+
+.d-etiqueta {
+  fill: var(--muted);
+  font: 400 12px var(--mono);
+}
+
+.d-linea path {
+  fill: none;
+  stroke: #6c5a8f;
+  stroke-width: 1.4;
+}
+
+.d-ci path {
+  stroke: var(--accent);
+}
+
+.d-punta {
+  fill: #8a77ad;
+}
+
+.arq-decisiones {
+  margin-top: 3rem;
+  max-width: 72ch;
+}
+
+.arq-decisiones ol {
+  display: grid;
+  gap: 1.4rem;
+  margin: 1.2rem 0 2rem;
+  padding-left: 1.3rem;
+}
+
+.arq-decisiones h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.08rem;
+}
+
+.arq-decisiones p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.arq-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}

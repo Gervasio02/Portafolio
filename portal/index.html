@@ -35,9 +35,11 @@
     <link rel="manifest" href="site.webmanifest" />
     <title>Gervasio Torres · Portafolio</title>
     <link rel="preload" href="fuentes/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fuentes/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="fuentes/fuentes.css" />
     <link rel="stylesheet" href="portada.css" />
     <script src="inicio.js" defer></script>
+    <script src="apps.js" defer></script>
     <script src="despertar.js" defer></script>
     <script src="animaciones.js" defer></script>
     <script src="efectos.js" defer></script>
@@ -76,17 +78,17 @@
             donde desarrollé bots de automatización, y ahora busco mi primer
             puesto como desarrollador.
           </p>
-          <p class="bajada">
-            Me gusta trabajar en toda la aplicación: la interfaz que usa la
-            persona, la API que aplica las reglas y la base de datos que guarda
-            la información sin errores. Abajo están los proyectos que he
-            construido; puedes abrir y probar cualquiera de ellos cuando salga 
-            en linea.
-          </p>
           <p class="acciones">
             <a class="boton" href="#niveles">Ver proyectos</a>
             <a class="boton boton-sec" href="cv/Gervasio-Torres-CV.pdf" download>Descargar CV</a>
             <a class="boton boton-sec" href="https://github.com/Gervasio02" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </p>
+          <p class="bajada">
+            Me gusta trabajar en toda la aplicación: la interfaz que usa la
+            persona, la API que aplica las reglas y la base de datos que guarda
+            la información sin errores. Abajo están los proyectos que he
+            construido; puedes abrir y probar cualquiera de ellos cuando salga
+            en línea.
           </p>
           <p class="aviso-asistente">
             ¿Prefieres preguntar? <a href="#preguntame">Conversa con mi asistente</a>,
@@ -100,7 +102,7 @@
           <dl>
             <div><dt>Busco</dt><dd>Mi primer puesto como desarrollador full stack.</dd></div>
             <div><dt>Trabajo con</dt><dd>React, TypeScript, Node.js, Python (FastAPI), C# (.NET), PostgreSQL, Docker.</dd></div>
-            <div><dt>Ubicación</dt><dd>Región de O'Higgins, Chile · <time id="hora-local">--:--</time></dd></div>
+            <div><dt>Ubicación</dt><dd>Región de O'Higgins, Chile · <time id="hora-local">UTC−3</time></dd></div>
           </dl>
           <a class="ficha-correo" href="mailto:Gervasiot19@gmail.com">Gervasiot19@gmail.com</a>
         </aside>
@@ -122,7 +124,8 @@
             Cada uno nació de un problema concreto. Debajo de cada uno cuento
             qué fue lo más difícil y cómo lo resolví. Las apps se apagan
             cuando nadie las usa y esta página las enciende al abrirse: el
-            punto verde indica que ya responden.
+            punto verde indica que ya responden (<a href="estado/">estado en
+            vivo</a>).
           </p>
         </header>
 
@@ -391,7 +394,7 @@
       <section class="wrap herramientas" aria-labelledby="herr-titulo">
         <header class="encabezado">
           <h2 id="herr-titulo">Herramientas</h2>
-          <p>Solo lo que he usado en estos proyectos.</p>
+          <p>Solo lo que he usado en estos proyectos. <a href="arquitectura/">Así se conectan</a>.</p>
         </header>
         <dl class="tabla-herr">
           <div><dt>Lenguajes</dt><dd>JavaScript, TypeScript, Python, C#, SQL, HTML, CSS</dd></div>

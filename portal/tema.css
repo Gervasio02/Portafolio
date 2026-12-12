@@ -418,3 +418,23 @@ button:focus-visible {
     opacity: 0.4;
   }
 }
+
+/* Transición entre páginas (misma regla que la portada). */
+@view-transition {
+  navigation: auto;
+}
+
+.brand {
+  view-transition-name: marca;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}

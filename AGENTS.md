@@ -44,9 +44,17 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - `portal/` debe funcionar sin backend y sin pasos de build: abrir
   `portal/index.html` tiene que bastar. Usa rutas **relativas** para que
   funcione igual en local, en vistas previas y en https://gervasio.sbs.
+- `portal/apps.js` es el registro único de las apps de Azure (nombre, URL,
+  ruta de salud y datos para la espera). Cárgalo antes de `despertar.js`.
 - `portal/despertar.js` despierta las apps de Azure al abrir una página: todo
   enlace a una app en vivo lleva `data-salud="<url de salud>"` y un
-  `<span class="estado" data-estado>` para mostrar su estado.
+  `<span class="estado" data-estado>` para mostrar su estado. Si alguien abre
+  una app que aún no responde, el clic pasa por `portal/cargando/?app=<id>`,
+  una pantalla de espera que la lleva a la app apenas responde. Solo acepta
+  ids de `apps.js` (nunca URLs libres).
+- `portal/estado/` mide desde el navegador cuánto tarda cada app y
+  `portal/arquitectura/` explica cómo se conectan las piezas. Si agregas una
+  app, súmala a `apps.js` y al diagrama.
 - `portal/analitica.js` cuenta visitas y clics de forma anónima (backend en
   `labs/app/analitica.py`). Inclúyelo en toda página pública nueva; nunca en
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en
