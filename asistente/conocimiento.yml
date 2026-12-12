@@ -148,7 +148,7 @@ intenciones:
       - ¿qué eres?
       - ¿eres una inteligencia artificial?
       - ¿cómo te entrenaron?
-      - ¿qué tecnología usas para responder?
+      - ¿cómo genera sus respuestas el chatbot?
       - ¿eres una red neuronal?
       - cómo está hecho este chat
       - ¿usas una api de openai?
@@ -374,6 +374,9 @@ intenciones:
       - habilidades técnicas
       - ¿qué frameworks conoces?
       - conocimientos técnicos
+      - ¿qué tecnologías usas en tus proyectos?
+      - ¿qué tecnología usas para desarrollar aplicaciones?
+      - tecnologías que usa Gervasio
     respuesta: >-
       Lenguajes: JavaScript, TypeScript, Python, C#, SQL, HTML y CSS. En frontend
       uso React, Next.js y Vite; en backend Node.js con Express, FastAPI,
