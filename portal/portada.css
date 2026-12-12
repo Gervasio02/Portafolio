@@ -1199,3 +1199,144 @@ a:hover {
     transition: none;
   }
 }
+
+/* El segundo párrafo del inicio va bajo los botones: en el teléfono las
+   acciones principales quedan en el primer pantallazo. */
+.acciones + .bajada {
+  margin-top: 1.6rem;
+}
+
+@media (max-width: 640px) {
+  .acciones {
+    margin-top: 1.2rem;
+  }
+}
+
+/* ---------- Navegación que acompaña el scroll ----------
+   En pantallas anchas la cabecera queda fija y el enlace de la sección
+   visible se subraya (animaciones.js marca aria-current). En el teléfono no
+   se fija para no comerse la pantalla. */
+@media (min-width: 901px) {
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgb(11 8 18 / 82%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .proyecto,
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+.top nav a[aria-current="true"] {
+  color: var(--texto);
+}
+
+.top nav a[aria-current="true"]::after {
+  transform: scaleX(1);
+}
+
+/* ---------- Luz que sigue al cursor sobre cada captura ----------
+   Solo se mueve con transform y se enciende con opacity. */
+.proyecto-img {
+  position: relative;
+}
+
+.proyecto-img::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(192 132 252 / 26%) 0%, rgb(255 46 99 / 10%) 40%, transparent 70%);
+  transform: translate(var(--luz-x, 50%), var(--luz-y, 50%));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.proyecto-img.con-luz::after {
+  opacity: 1;
+}
+
+/* ---------- Transición entre páginas ----------
+   Al pasar de la portada a una ficha o a la pantalla de carga, el navegador
+   funde las páginas y la marca se desliza a su nuevo lugar. Navegadores sin
+   soporte simplemente cambian de página como siempre. */
+@view-transition {
+  navigation: auto;
+}
+
+.logo-nombre {
+  view-transition-name: marca;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  .proyecto-img::after {
+    display: none;
+  }
+}
+
+/* En pantallas muy angostas el estado de la app puede bajar de línea. */
+@media (max-width: 420px) {
+  .estado {
+    white-space: normal;
+  }
+}
+
+/* ---------- Emblema GE ---------- */
+.logo {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: center;
+}
+
+.logo .emblema {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.logo:hover .emblema,
+.logo:focus-visible .emblema {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.logo .emblema {
+  view-transition-name: emblema;
+}
+
+.emblema-404 {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo .emblema {
+    transition: none;
+  }
+}
+
+.degradado {
+  background: linear-gradient(90deg, var(--acento), var(--morado-fuerte));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

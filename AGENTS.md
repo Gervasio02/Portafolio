@@ -44,9 +44,17 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - `portal/` debe funcionar sin backend y sin pasos de build: abrir
   `portal/index.html` tiene que bastar. Usa rutas **relativas** para que
   funcione igual en local, en vistas previas y en https://gervasio.sbs.
+- `portal/apps.js` es el registro único de las apps de Azure (nombre, URL,
+  ruta de salud y datos para la espera). Cárgalo antes de `despertar.js`.
 - `portal/despertar.js` despierta las apps de Azure al abrir una página: todo
   enlace a una app en vivo lleva `data-salud="<url de salud>"` y un
-  `<span class="estado" data-estado>` para mostrar su estado.
+  `<span class="estado" data-estado>` para mostrar su estado. Si alguien abre
+  una app que aún no responde, el clic pasa por `portal/cargando/?app=<id>`,
+  una pantalla de espera que la lleva a la app apenas responde. Solo acepta
+  ids de `apps.js` (nunca URLs libres).
+- `portal/estado/` mide desde el navegador cuánto tarda cada app y
+  `portal/arquitectura/` explica cómo se conectan las piezas. Si agregas una
+  app, súmala a `apps.js` y al diagrama.
 - `portal/analitica.js` cuenta visitas y clics de forma anónima (backend en
   `labs/app/analitica.py`). Inclúyelo en toda página pública nueva; nunca en
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en
@@ -60,6 +68,11 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - El CV vive en `portal/cv.html` (+ `cv.css`). Si lo cambias, regenera
   `portal/cv/Gervasio-Torres-CV.pdf` imprimiendo esa página a PDF (A4).
   Nunca publiques RUT, dirección, teléfono ni fecha de nacimiento.
+- Logo GE: el emblema vive en `portal/marca/emblema.svg` y va junto al nombre
+  en la cabecera de cada página (`<img class="emblema">`). Los íconos del
+  navegador son `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e
+  `icono-192.png`/`icono-512.png` (manifiesto) en la raíz de `portal/`. No
+  edites esos SVG a mano: traen credenciales de contenido (C2PA).
 - Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px) con un
   PNG/JPG de respaldo solo cuando se use en `<picture>`.
 - La portada (`portal/index.html`) es HTML estático escrito a mano.

@@ -44,6 +44,9 @@ HTTPS automáticamente. Documentación:
 Las Container Apps escalan a cero cuando nadie las usa (sin costo en reposo).
 `portal/despertar.js` las despierta en cuanto alguien abre la portada, el
 catálogo o una página de proyecto, y muestra «En línea» cuando ya responden.
+Si el visitante hace clic antes, ve `portal/cargando/`: una pantalla de espera
+con el avance, datos del proyecto y redirección automática cuando la app
+responde. `portal/estado/` muestra en vivo cuáles responden.
 Si algún día prefieres que nunca se apaguen: en cada Container App,
 **Escala → Mínimo de réplicas = 1** (tiene costo mensual).
 

@@ -12,6 +12,8 @@ const paginas = [
   '/cv.html',
   '/asistente/',
   '/bodeganet/',
+  '/arquitectura/',
+  '/estado/',
 ];
 
 const canonicas = new Map([
@@ -25,6 +27,8 @@ const canonicas = new Map([
   ['/cv.html', 'https://gervasio.sbs/cv.html'],
   ['/asistente/', 'https://gervasio.sbs/asistente/'],
   ['/bodeganet/', 'https://gervasio.sbs/bodeganet/'],
+  ['/arquitectura/', 'https://gervasio.sbs/arquitectura/'],
+  ['/estado/', 'https://gervasio.sbs/estado/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -184,4 +188,32 @@ test('el modo de movimiento reducido permanece utilizable', async ({ page }) => 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hola, soy Gervasio');
   await expect(page.locator('#niveles')).toBeVisible();
+});
+
+test('la pantalla de carga solo abre apps del registro', async ({ page }) => {
+  await page.route('**/*.azurecontainerapps.io/**', (ruta) => ruta.abort());
+  await page.goto('/cargando/?app=https://ejemplo.com');
+  await expect(page.locator('#nombre')).toHaveText('No sé qué app abrir');
+  await expect(page.locator('#abrir')).toHaveAttribute('href', '../index.html#niveles');
+  await page.goto('/cargando/?app=taskflow');
+  await expect(page.locator('#nombre')).toHaveText('TaskFlow');
+  await expect(page.locator('#abrir')).toHaveAttribute('href', /taskflow-gervasio-std/);
+});
+
+test('la pantalla de carga lleva a la app cuando responde', async ({ page }) => {
+  let intentos = 0;
+  await page.route('**/api/health', (ruta) => (++intentos < 2 ? ruta.abort() : ruta.fulfill({ status: 200, body: 'ok' })));
+  await page.route('https://taskflow-gervasio-std.*/', (ruta) => ruta.fulfill({ status: 200, contentType: 'text/html', body: '<h1>TaskFlow</h1>' }));
+  await page.goto('/cargando/?app=taskflow');
+  await page.waitForURL(/taskflow-gervasio-std/, { timeout: 15_000 });
+});
+
+test('abrir una app dormida pasa por la pantalla de carga', async ({ page, context }) => {
+  await page.route('**/*.azurecontainerapps.io/**', (ruta) => ruta.abort());
+  await page.goto('/');
+  const [nueva] = await Promise.all([
+    context.waitForEvent('page'),
+    page.locator('#taskflow .links a').first().click(),
+  ]);
+  await expect(nueva).toHaveURL(/\/cargando\/\?app=taskflow$/);
 });

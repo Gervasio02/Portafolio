@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cómo está armado el portafolio de Gervasio Torres: GitHub Pages, Azure Container Apps, PostgreSQL y un flujo de GitHub Actions que prueba y despliega cada app.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/arquitectura/">
+  <meta property="og:title" content="Arquitectura del portafolio · Gervasio Torres">
+  <meta property="og:description" content="De un push a main a una app en Azure: cómo se conectan las piezas del portafolio.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/arquitectura/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Arquitectura del portafolio · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="arquitectura.css">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#diagrama">Saltar al diagrama</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a aria-current="page" href="./">Arquitectura</a><a href="../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell arq-pagina">
+    <section class="arq-lead" aria-labelledby="arq-titulo">
+      <p class="eyebrow">Arquitectura</p>
+      <h1 id="arq-titulo">De un push a main a una app en línea.</h1>
+      <p class="project-summary">
+        La portada es estática y nunca se apaga; las apps corren en
+        contenedores que se encienden cuando alguien las visita. Cada cambio
+        pasa por pruebas antes de llegar a producción.
+      </p>
+    </section>
+
+    <figure class="arq-figura" id="diagrama">
+      <div class="arq-scroll">
+        <svg viewBox="0 0 980 560" role="img" aria-labelledby="arq-svg-titulo arq-svg-desc">
+          <title id="arq-svg-titulo">Arquitectura del portafolio</title>
+          <desc id="arq-svg-desc">El navegador carga la portada desde GitHub Pages, que despierta las apps en Azure Container Apps. Las apps guardan sus datos en PostgreSQL. Un push a main pasa por GitHub Actions, se publica como imagen en Azure Container Registry y crea una revisión nueva.</desc>
+          <defs>
+            <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-punta" d="M0 0L10 5L0 10z"/></marker>
+          </defs>
+
+          <!-- conexiones -->
+          <g class="d-linea">
+            <path d="M240 80H316" marker-end="url(#flecha)"/>
+            <path d="M470 120V166" marker-end="url(#flecha)"/>
+            <path d="M140 120V295H316" marker-end="url(#flecha)"/>
+            <path d="M320 365H244" marker-end="url(#flecha)"/>
+            <path d="M900 367H950V80H924" marker-end="url(#flecha)"/>
+          </g>
+          <g class="d-linea d-ci">
+            <path d="M240 492H276" marker-end="url(#flecha)"/>
+            <path d="M480 492H516" marker-end="url(#flecha)"/>
+            <path d="M720 492H756" marker-end="url(#flecha)"/>
+            <path d="M860 460V424" marker-end="url(#flecha)"/>
+          </g>
+          <text class="d-etiqueta" x="278" y="70" text-anchor="middle">carga</text>
+          <text class="d-etiqueta" x="480" y="150">despierta /health</text>
+          <text class="d-etiqueta" x="230" y="285" text-anchor="middle">abre la app</text>
+          <text class="d-etiqueta" x="282" y="355" text-anchor="middle">SQL</text>
+          <text class="d-etiqueta" x="870" y="446">despliega</text>
+
+          <!-- fila superior -->
+          <g>
+            <rect class="d-caja" x="40" y="40" width="200" height="80" rx="8"/>
+            <text class="d-nombre" x="140" y="74" text-anchor="middle">Tu navegador</text>
+            <text class="d-sub" x="140" y="96" text-anchor="middle">portada, fichas y asistente</text>
+          </g>
+          <g>
+            <rect class="d-caja d-destacada" x="320" y="40" width="300" height="80" rx="8"/>
+            <text class="d-nombre" x="470" y="74" text-anchor="middle">GitHub Pages · gervasio.sbs</text>
+            <text class="d-sub" x="470" y="96" text-anchor="middle">HTML, CSS y JS sin frameworks ni build</text>
+          </g>
+          <g>
+            <rect class="d-caja" x="700" y="40" width="220" height="80" rx="8"/>
+            <text class="d-nombre" x="810" y="74" text-anchor="middle">Groq (IA externa)</text>
+            <text class="d-sub" x="810" y="96" text-anchor="middle">solo si la red no sabe</text>
+          </g>
+
+          <!-- Azure -->
+          <g>
+            <rect class="d-zona" x="320" y="170" width="600" height="250" rx="10"/>
+            <text class="d-zona-nombre" x="340" y="196">Azure Container Apps · Chile Central · escalan a cero</text>
+            <rect class="d-caja" x="340" y="210" width="180" height="50" rx="8"/><text class="d-nombre" x="430" y="240" text-anchor="middle">TaskFlow</text>
+            <rect class="d-caja" x="530" y="210" width="180" height="50" rx="8"/><text class="d-nombre" x="620" y="240" text-anchor="middle">ReservaYa</text>
+            <rect class="d-caja" x="720" y="210" width="180" height="50" rx="8"/><text class="d-nombre" x="810" y="240" text-anchor="middle">TiendaNova</text>
+            <rect class="d-caja" x="340" y="272" width="180" height="50" rx="8"/><text class="d-nombre" x="430" y="302" text-anchor="middle">Snake</text>
+            <rect class="d-caja" x="530" y="272" width="180" height="50" rx="8"/><text class="d-nombre" x="620" y="302" text-anchor="middle">Interrogatorio</text>
+            <rect class="d-caja" x="720" y="272" width="180" height="50" rx="8"/><text class="d-nombre" x="810" y="302" text-anchor="middle">BodegaNet (.NET)</text>
+            <rect class="d-caja" x="340" y="334" width="560" height="66" rx="8"/>
+            <text class="d-nombre" x="620" y="362" text-anchor="middle">Laboratorios: DataLab · DocFlow · CloudOps</text>
+            <text class="d-sub" x="620" y="384" text-anchor="middle">también la analítica anónima y el puente del asistente hacia Groq</text>
+          </g>
+
+          <!-- datos -->
+          <g>
+            <rect class="d-caja" x="40" y="330" width="200" height="70" rx="8"/>
+            <text class="d-nombre" x="140" y="360" text-anchor="middle">PostgreSQL</text>
+            <text class="d-sub" x="140" y="382" text-anchor="middle">datos de cada app</text>
+          </g>
+
+          <!-- integración continua -->
+          <text class="d-zona-nombre" x="40" y="446">Cada cambio</text>
+          <g>
+            <rect class="d-caja" x="40" y="460" width="200" height="64" rx="8"/>
+            <text class="d-nombre" x="140" y="488" text-anchor="middle">Push a main</text>
+            <text class="d-sub" x="140" y="508" text-anchor="middle">pull request revisado</text>
+            <rect class="d-caja" x="280" y="460" width="200" height="64" rx="8"/>
+            <text class="d-nombre" x="380" y="488" text-anchor="middle">GitHub Actions</text>
+            <text class="d-sub" x="380" y="508" text-anchor="middle">lint, pruebas y build</text>
+            <rect class="d-caja" x="520" y="460" width="200" height="64" rx="8"/>
+            <text class="d-nombre" x="620" y="488" text-anchor="middle">Imagen Docker</text>
+            <text class="d-sub" x="620" y="508" text-anchor="middle">Azure Container Registry</text>
+            <rect class="d-caja d-destacada" x="760" y="460" width="200" height="64" rx="8"/>
+            <text class="d-nombre" x="860" y="488" text-anchor="middle">Revisión nueva</text>
+            <text class="d-sub" x="860" y="508" text-anchor="middle">y chequeo de salud</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>En el teléfono puedes deslizar el diagrama hacia los lados.</figcaption>
+    </figure>
+
+    <section class="arq-decisiones" aria-labelledby="dec-titulo">
+      <h2 id="dec-titulo">Decisiones y por qué</h2>
+      <ol>
+        <li>
+          <h3>La portada en GitHub Pages, no en Azure</h3>
+          <p>La suscripción de estudiante solo permite ciertas regiones y en ninguna existe Azure Static Web Apps. GitHub Pages es gratis, sirve HTTPS con mi dominio y nunca se apaga, así que la primera impresión siempre carga rápido.</p>
+        </li>
+        <li>
+          <h3>Apps que se apagan solas</h3>
+          <p>Cada app escala a cero sin tráfico para no gastar crédito. El costo es un arranque en frío de unos 30 segundos, que resuelvo despertándolas apenas abres la portada y con una <a href="../cargando/?app=taskflow">pantalla de espera</a> si llegas antes de que respondan.</p>
+        </li>
+        <li>
+          <h3>Pruebas con una base real</h3>
+          <p>Los flujos de GitHub Actions levantan PostgreSQL 16 como servicio y corren las pruebas contra él, no contra un simulacro. Si algo falla, la imagen no se publica.</p>
+        </li>
+        <li>
+          <h3>Permisos mínimos para desplegar</h3>
+          <p>La automatización usa una identidad administrada con el rol Container Apps Contributor limitado al grupo de recursos del portafolio, y las imágenes viven en un registro privado.</p>
+        </li>
+      </ol>
+      <p class="arq-enlaces"><a href="../estado/">Ver el estado de las apps ahora</a><a href="https://github.com/Gervasio02/Portafolio/tree/main/.github/workflows" target="_blank" rel="noopener noreferrer">Ver los flujos de GitHub Actions</a></p>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>Arquitectura · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

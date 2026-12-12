@@ -96,7 +96,7 @@ function revelar() {
         observador.unobserve(entrada.target);
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+    { rootMargin: "0px 0px -8% 0px", threshold: 0 }
   );
   elementos.forEach((elemento) => observador.observe(elemento));
 
@@ -114,3 +114,56 @@ if (!menosMovimiento) {
   if (consola) escribir(consola);
   revelar();
 }
+
+/* ---------- 4. Navegación que sigue la sección visible ---------- */
+function seguirSecciones() {
+  const enlaces = [...document.querySelectorAll('.top nav a[href^="#"]')];
+  const pares = enlaces
+    .map((enlace) => [enlace, document.querySelector(enlace.getAttribute("href"))])
+    .filter(([, seccion]) => seccion);
+  if (!pares.length || !("IntersectionObserver" in window)) return;
+
+  const visibles = new Set();
+  const marcar = () => {
+    // La primera sección visible en orden del documento es la activa.
+    const activa = pares.find(([, seccion]) => visibles.has(seccion));
+    for (const [enlace] of pares) {
+      if (activa && enlace === activa[0]) enlace.setAttribute("aria-current", "true");
+      else enlace.removeAttribute("aria-current");
+    }
+  };
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      for (const e of entradas) (e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target));
+      marcar();
+    },
+    { rootMargin: "-35% 0px -55% 0px" }
+  );
+  for (const [, seccion] of pares) observador.observe(seccion);
+}
+
+/* ---------- 5. Luz que sigue al cursor sobre las capturas ---------- */
+function luzEnCapturas() {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  for (const figura of document.querySelectorAll(".proyecto-img")) {
+    let pendiente = 0;
+    let x = 0;
+    let y = 0;
+    figura.addEventListener("pointermove", (evento) => {
+      const caja = figura.getBoundingClientRect();
+      x = evento.clientX - caja.left;
+      y = evento.clientY - caja.top;
+      // Un solo cambio por cuadro, aunque el mouse mande muchos eventos.
+      pendiente ||= requestAnimationFrame(() => {
+        figura.style.setProperty("--luz-x", `${x}px`);
+        figura.style.setProperty("--luz-y", `${y}px`);
+        pendiente = 0;
+      });
+    });
+    figura.addEventListener("pointerenter", () => figura.classList.add("con-luz"));
+    figura.addEventListener("pointerleave", () => figura.classList.remove("con-luz"));
+  }
+}
+
+seguirSecciones();
+if (!menosMovimiento) luzEnCapturas();

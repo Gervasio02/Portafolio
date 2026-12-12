@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estado en vivo de las apps del portafolio de Gervasio Torres: cuáles responden y cuánto tardan, medido desde tu navegador.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/estado/">
+  <meta property="og:title" content="Estado de las apps · Gervasio Torres">
+  <meta property="og:description" content="Cuáles de mis apps responden ahora y cuánto tardan, medido desde tu navegador.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/estado/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Estado de las apps · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="estado.css">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../apps.js" defer></script>
+  <script src="estado.js" defer></script>
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#tablero">Saltar al estado</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a href="../arquitectura/">Arquitectura</a><a aria-current="page" href="./">Estado</a></nav>
+  </header>
+
+  <main class="shell estado-pagina">
+    <section class="estado-lead" aria-labelledby="estado-titulo">
+      <p class="eyebrow">Estado en vivo</p>
+      <h1 id="estado-titulo">¿Qué apps responden ahora?</h1>
+      <p class="project-summary">
+        Mis apps viven en Azure Container Apps y se apagan cuando nadie las
+        usa, para no gastar. Esta página las consulta desde tu navegador:
+        la primera medición incluye el tiempo de encenderlas, y las
+        siguientes muestran cuánto tarda una app ya despierta.
+      </p>
+      <p class="estado-resumen" id="resumen" role="status" aria-live="polite">Comprobando…</p>
+      <p class="estado-acciones"><button class="estado-boton" id="comprobar" type="button">Comprobar de nuevo</button><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer">Historial en CloudOps</a></p>
+    </section>
+
+    <section aria-label="Apps" id="tablero">
+      <ul class="estado-lista" id="lista"></ul>
+      <noscript><p>Sin JavaScript no puedo medir las apps desde tu navegador. El historial está en CloudOps.</p></noscript>
+    </section>
+
+    <section class="estado-nota" aria-labelledby="como-titulo">
+      <h2 id="como-titulo">Cómo se mide</h2>
+      <p>
+        Cada fila envía una petición a la ruta de salud de la app y cronometra
+        la respuesta. Si una app estaba apagada, Azure la enciende y la
+        petición espera; por eso la primera medición puede pasar de 20
+        segundos. CloudOps, una de mis herramientas, hace la misma medición desde el
+        servidor cuando se le pide y guarda el historial y los incidentes.
+      </p>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>Estado · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

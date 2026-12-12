@@ -1,0 +1,155 @@
+/* Página de estado de las apps. Usa las variables de tema.css. */
+
+.estado-pagina {
+  padding: clamp(2rem, 6vw, 4rem) 0 3rem;
+}
+
+.estado-lead h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.08;
+  margin: 0.4rem 0 1rem;
+}
+
+.estado-lead .project-summary {
+  max-width: 62ch;
+  color: var(--muted);
+}
+
+.estado-resumen {
+  margin: 1.4rem 0 0.8rem;
+  font: 500 1rem/1.4 var(--mono);
+  color: var(--text);
+}
+
+.estado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 2rem;
+}
+
+.estado-boton {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radio);
+  background: var(--accent);
+  color: var(--acento-tinta);
+  font: 600 0.95rem/1 var(--sans);
+  cursor: pointer;
+}
+
+.estado-boton:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.estado-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-soft);
+}
+
+.estado-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.estado-info {
+  display: grid;
+}
+
+.estado-nombre {
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.estado-nombre:hover {
+  text-decoration: underline;
+}
+
+.estado-detalle {
+  color: var(--muted);
+  font: 400 0.82rem/1.4 var(--mono);
+}
+
+.estado-medida {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  text-align: right;
+}
+
+.estado-indicador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.estado-indicador::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.estado-indicador[data-estado="lista"] { color: var(--text); }
+.estado-indicador[data-estado="lista"]::before { background: var(--ok); box-shadow: 0 0 10px rgb(78 230 163 / 60%); }
+.estado-indicador[data-estado="fria"]::before { background: var(--aviso); }
+.estado-indicador[data-estado="caida"]::before { background: var(--error); }
+.estado-indicador[data-estado="midiendo"]::before { background: var(--accent); animation: estado-latido 1s ease-in-out infinite; }
+
+.estado-tiempo {
+  font: 500 1rem/1.4 var(--mono);
+  color: var(--text);
+}
+
+.estado-pista {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+
+.estado-barra {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--ok);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.estado-barra[data-estado="fria"] { background: var(--aviso); }
+
+.estado-nota {
+  max-width: 68ch;
+  margin-top: 2.5rem;
+  color: var(--muted);
+}
+
+.estado-nota h2 {
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+@keyframes estado-latido {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estado-indicador::before { animation: none !important; }
+  .estado-barra { transition: none; }
+}
