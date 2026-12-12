@@ -73,7 +73,7 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:35000}, a
     for(const url of ['/src/auth.js','/server.js','/.env','/data/flota.db','/js/humano.js.map']) await call(url,404);
     await call('/api/panel',401);
     assert.deepEqual(await (await call('/api/publico',200)).json(),
-      {contacto:env.CONTACT_EMAIL,turnstileSiteKey:env.TURNSTILE_SITE_KEY,correo_habilitado:true});
+      {contacto:env.CONTACT_EMAIL,turnstileSiteKey:env.TURNSTILE_SITE_KEY,correo_habilitado:true,demo:false});
     const policy=(await call('/acceso',200)).headers.get('content-security-policy');
     assert.match(policy,/frame-src https:\/\/challenges\.cloudflare\.com/);
     assert.doesNotMatch(policy,/unsafe-inline/);
