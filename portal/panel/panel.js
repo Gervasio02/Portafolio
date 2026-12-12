@@ -268,6 +268,11 @@ function pintar(datos) {
 
   const asistente = datos.asistente || { total: 0, sin_respuesta: 0, no_sirvio: 0, frecuentes: [], recientes: [] };
   const pendientes = asistente.recientes.filter((p) => !aprendida(p.pregunta));
+  filas("asistente-propuestas", asistente.propuestas || [], [
+    (p) => p.hora,
+    (p) => p.pregunta,
+    (p) => p.respuesta,
+  ]);
   const listas = asistente.recientes.filter((p) => aprendida(p.pregunta));
   $("asistente-resumen").textContent =
     `${numero(pendientes.length)} preguntas por enseñar y ${numero(listas.length)} ya aprendidas ` +

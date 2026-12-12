@@ -131,21 +131,6 @@ window.PORTFOLIO_PROJECTS = [
       "Calcular bien los vencimientos con fechas de Chile y mantener la app con una sola dependencia externa.",
   },
   {
-    id: "laboratorio-ia",
-    name: "Algoritmos de IA",
-    type: "Inteligencia artificial",
-    stack: ["JavaScript", "Canvas", "Minimax", "A*", "2-opt"],
-    demo: "../laboratorio-ia/",
-    code: "portal/laboratorio-ia",
-    goal: "Ver en vivo cuánto trabaja un algoritmo para decidir.",
-    features:
-      "Gato contra minimax con y sin poda alfa-beta, A* contra búsqueda en anchura en un mapa con muros y rutas de reparto con vecino más cercano, 2-opt y reubicación, comparadas con el óptimo exacto.",
-    architecture:
-      "JavaScript sin dependencias que corre entero en el navegador; el mapa de rutas se dibuja en canvas.",
-    learning:
-      "Medir el trabajo de cada algoritmo (nodos, celdas, kilómetros) para que la comparación sea concreta.",
-  },
-  {
     id: "cloudops",
     name: "CloudOps",
     type: "Observabilidad",
@@ -192,5 +177,20 @@ window.PORTFOLIO_PROJECTS = [
       "Reglas deterministas y SQLite separan extracción, validación y decisiones humanas.",
     learning:
       "Conservar datos ausentes y exigir revisión humana antes de aprobar.",
+  },
+  {
+    id: "laboratorio-ia",
+    name: "Laboratorio de IA",
+    type: "Algoritmos",
+    stack: ["JavaScript", "HTML", "CSS"],
+    demo: "../laboratorio-ia/index.html",
+    code: "portal/laboratorio-ia",
+    goal: "Comparar algoritmos de búsqueda, ordenamiento, planificación y simulación sobre los mismos datos.",
+    features:
+      "Edita una bodega, optimiza una ruta de reparto, busca valores, ordena trabajos, planifica reservas y compras o juega al gato contra minimax, azar, Monte Carlo y MCTS.",
+    architecture:
+      "JavaScript local con lógica independiente de la interfaz, trazas paso a paso y simulaciones reproducibles y cancelables.",
+    learning:
+      "Medir el costo de cada decisión y distinguir una solución óptima de una estimación.",
   },
 ];
