@@ -245,9 +245,9 @@ intenciones:
     respuesta: >-
       Soy Gervasio Torres, analista programador titulado y egresado de
       Ingeniería Informática en INACAP Rancagua. Terminé mi práctica
-      profesional en Tuniche desarrollando bots de automatización y ahora
-      busco mi primer puesto como desarrollador full stack. Me gusta
-      trabajar en toda la aplicación: la interfaz, la API y la base de datos.
+      profesional en Tuniche desarrollando bots de automatización. Desarrollo
+      aplicaciones full stack completas y me gusta trabajar en toda la
+      aplicación: la interfaz, la API y la base de datos.
     sugerencias: [proyectos, stack, formacion]
 
   - id: formacion
@@ -773,7 +773,7 @@ intenciones:
   - id: algoritmos
     boton: "¿Qué puedo probar en el Laboratorio de IA?"
     boton_informal: "¿Cómo juego al gato?"
-    claves: [laboratorio de ia, algoritmos, minimax, tres en raya, monte carlo, mcts, búsqueda binaria, mochila, programación dinámica]
+    claves: [laboratorio de ia, algoritmos, minimax, tres en raya, monte carlo, mcts, búsqueda binaria, mochila, programación dinámica, rutas de reparto, vendedor viajero, 2-opt]
     ejemplos:
       - ¿qué hace el laboratorio de ia?
       - quiero jugar al gato
@@ -785,10 +785,12 @@ intenciones:
       - ejemplos de programación dinámica
       - algoritmos voraces
       - tres en raya
+      - ¿cómo optimizas una ruta de reparto?
     respuesta: >-
       En el [Laboratorio de IA](laboratorio-ia/) puede comparar búsquedas y
-      ordenamientos, planificar reservas o compras y jugar al gato contra
-      minimax, azar, Monte Carlo o MCTS. Todo se ejecuta en el navegador.
+      ordenamientos, planificar reservas o compras, optimizar una ruta de
+      reparto (vecino más cercano, 2-opt y el óptimo exacto) y jugar al gato
+      contra minimax, azar, Monte Carlo o MCTS. Todo se ejecuta en el navegador.
       Ordenar y buscar datos son tareas de apoyo. El laboratorio también
       muestra búsqueda de IA clásica y simulación, sin entrenar un modelo.
     sugerencias: [proyectos, laboratorios]
@@ -945,7 +947,7 @@ intenciones:
     sugerencias: [proyecto_destacado, contacto]
 
   - id: busca
-    boton: "¿Qué tipo de puesto busca?"
+    boton: "¿En qué tipo de trabajo se enfoca?"
     boton_informal: "¿Qué pega andai buscando?"
     claves: [qué buscas, puesto, cargo, rol, trabajo de desarrollador, junior, pasantía, empleo]
     ejemplos:
@@ -962,9 +964,10 @@ intenciones:
       - ¿te interesa una pasantía?
       - ¿qué rol quieres?
     respuesta: >-
-      Busco mi primer puesto como desarrollador full stack, o con foco en
-      frontend o backend. Me interesan equipos donde pueda aportar y seguir
-      aprendiendo.
+      Trabajo como desarrollador full stack: puedo sumarme a un equipo, con
+      foco en frontend o backend si se necesita, o desarrollar una app a
+      pedido para tu negocio. Mira [cómo trabajo](a-pedido/) o escríbeme
+      desde el formulario de contacto.
     sugerencias: [disponibilidad, modalidad, contacto]
 
   - id: disponibilidad

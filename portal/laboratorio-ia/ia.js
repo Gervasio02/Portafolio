@@ -292,11 +292,11 @@
   equipar();
 
   const vistas = {
-    busqueda: ["bodega", "lista"], orden: ["ordenes"], voraces: ["agenda", "bodega"],
+    busqueda: ["bodega", "lista"], orden: ["ordenes"], voraces: ["agenda", "bodega", "reparto"],
     dinamica: ["agenda", "presupuesto"], probabilidad: ["juego"]
   };
   const titulos = { bodega: "Rutas en la bodega", lista: "Buscar en una lista", ordenes: "Órdenes de trabajo",
-    agenda: "Reservas de una cancha", presupuesto: "Mochila 0/1", juego: "Tres en raya" };
+    agenda: "Reservas de una cancha", presupuesto: "Mochila 0/1", juego: "Tres en raya", reparto: "Rutas de reparto" };
   const familias = [...$("familias").children];
   function abrir(familia) {
     Partida.cancelar();
@@ -318,7 +318,7 @@
       for (const id of escenas) {
         const boton = document.createElement("button");
         boton.dataset.id = id;
-        boton.textContent = { bodega: "Bodega", lista: "Lista", agenda: "Agenda", presupuesto: "Presupuesto" }[id];
+        boton.textContent = { bodega: "Bodega", lista: "Lista", agenda: "Agenda", presupuesto: "Presupuesto", reparto: "Reparto" }[id];
         boton.onclick = () => ver(id);
         $("escenas").append(boton);
       }

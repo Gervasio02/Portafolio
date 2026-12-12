@@ -27,6 +27,7 @@
   <script src="gato.js" defer></script>
   <script src="partida.js" defer></script>
   <script src="ia.js" defer></script>
+  <script src="rutas.js" defer></script>
   <script src="../analitica.js" defer></script>
   <link rel="stylesheet" href="../asistente.css" />
   <script src="../asistente.js" defer></script>
@@ -81,6 +82,26 @@
         <p id="r-estado" class="nota" role="status"></p>
         <p id="criterio"></p>
         <div class="fila"><button id="r-buscar" class="principal">Buscar ruta</button><button id="r-laberinto">Muros al azar</button></div>
+      </div>
+    </section>
+
+    <section id="reparto" class="doble" aria-label="Rutas de reparto" hidden>
+      <div class="panel">
+        <canvas class="tsp" id="tsp" width="640" height="400" role="img" aria-label="Mapa con la bodega (cuadrado verde), las paradas y la ruta del furgón. Toca para agregar una parada."></canvas>
+        <label class="ia-rango">Paradas <output id="t-cantidad-valor">8</output>
+          <input type="range" id="t-cantidad" min="4" max="30" value="8"></label>
+        <p>Toca el mapa para sumar paradas.</p>
+      </div>
+      <div class="panel">
+        <h3>Ruta del furgón</h3>
+        <p>El furgón sale de la bodega, pasa por todas las paradas y vuelve. Primero va siempre a la parada más cercana (una decisión voraz); después la mejora con búsqueda local: 2-opt invierte un tramo y la reubicación mueve una parada, mientras la ruta se acorte. Con hasta 8 paradas también prueba todas las rutas posibles para compararla con el óptimo exacto.</p>
+        <dl class="ia-datos">
+          <div><dt>Más cercana primero</dt><dd id="t-vecino">–</dd></div>
+          <div><dt>Tras mejorar</dt><dd id="t-2opt">–</dd></div>
+          <div><dt>Óptimo exacto</dt><dd id="t-optimo">–</dd></div>
+        </dl>
+        <p id="t-estado" class="nota" role="status" aria-live="polite">Pulsa «Optimizar ruta».</p>
+        <div class="fila"><button id="t-optimizar" class="principal">Optimizar ruta</button><button id="t-nuevas">Nuevas paradas</button></div>
       </div>
     </section>
 

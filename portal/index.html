@@ -85,9 +85,9 @@
           <p class="consola" aria-hidden="true"><span class="prompt">&gt;</span><span class="escribe" data-frases="React · TypeScript|Node.js · Express|Python · FastAPI|PostgreSQL · Prisma|Docker · Azure">React · TypeScript</span><span class="cursor"></span></p>
           <p class="bajada">
             Soy analista programador titulado y egresado de Ingeniería
-            Informática en INACAP. Terminé mi práctica profesional en Tuniche,
-            donde desarrollé bots de automatización, y ahora busco mi primer
-            puesto como desarrollador.
+            Informática en INACAP. Desarrollo aplicaciones web full stack de
+            punta a punta, y en mi práctica profesional en Tuniche construí
+            bots que automatizan procesos de la empresa.
           </p>
           <p class="acciones">
             <a class="boton" href="#niveles">Ver proyectos</a>
@@ -114,7 +114,7 @@
         <aside class="ficha" aria-labelledby="ficha-titulo">
           <h2 id="ficha-titulo">En resumen</h2>
           <dl>
-            <div><dt>Busco</dt><dd>Mi primer puesto como desarrollador full stack.</dd></div>
+            <div><dt>Hago</dt><dd>Aplicaciones web a medida, de la interfaz a la base de datos, publicadas en la nube.</dd></div>
             <div><dt>Trabajo con</dt><dd>React, TypeScript, Node.js, Python (FastAPI), C# (.NET), PostgreSQL, Docker.</dd></div>
             <div><dt>Ubicación</dt><dd>Región de O'Higgins, Chile · <time id="hora-local">UTC−3</time></dd></div>
           </dl>
@@ -362,9 +362,10 @@
         <div class="laboratorios" id="laboratorios">
           <h3>Herramientas más pequeñas</h3>
           <p>
-            Tres utilidades que comparten un mismo servidor FastAPI. Cada
-            visitante entra con una sesión temporal y aislada, sin registrarse;
-            sus datos se borran a las 24 horas.
+            Utilidades más acotadas. DataLab, DocFlow y CloudOps comparten un
+            servidor FastAPI: cada visitante entra con una sesión temporal y
+            aislada, sin registrarse, y sus datos se borran a las 24 horas. El
+            laboratorio de IA corre completo en tu navegador.
           </p>
           <ul>
             <li>
@@ -382,8 +383,61 @@
               <span>Mide si las apps de este portafolio responden y cuánto tardan, y registra incidentes.</span>
               <a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Abrir CloudOps <span class="estado" data-estado></span></a>
             </li>
+            <li>
+              <strong>Laboratorio de IA</strong>
+              <span>Seis experimentos en cinco familias: rutas en una bodega y de reparto, búsqueda, ordenamiento, reservas, mochila y gato contra minimax o Monte Carlo.</span>
+              <a href="laboratorio-ia/">Abrir el laboratorio</a>
+            </li>
           </ul>
           <p class="mas"><a href="proyectos/">Ver el catálogo completo con filtros</a> · <a href="https://github.com/Gervasio02/Portafolio/tree/main/labs" target="_blank" rel="noopener noreferrer">Código de las herramientas</a></p>
+        </div>
+      </section>
+
+      <!-- ============ MÓDULOS ============ -->
+      <section id="modulos" class="wrap modulos" aria-labelledby="modulos-titulo">
+        <header class="encabezado">
+          <h2 id="modulos-titulo">Módulos destacados</h2>
+          <p>Dos trabajos que van más allá de una app web: una automatización hecha para una empresa y modelos 3D construidos con código.</p>
+        </header>
+        <div class="modulos-grid">
+          <article class="modulo" id="modulo-automatizacion">
+            <a class="modulo-visual" href="casos/automatizacion/" tabindex="-1" aria-hidden="true">
+              <picture>
+                <source type="image/webp" srcset="capturas/simulador-bot-720.webp 720w, capturas/simulador-bot-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" />
+                <img src="capturas/simulador-bot.png" width="720" height="433" loading="lazy" decoding="async" alt="" />
+              </picture>
+            </a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Práctica profesional · Python · Playwright</p>
+              <h3>Automatización de facturas</h3>
+              <p>Un bot que entra cada día a un portal de facturación, recorre todas las empresas, descarga lo nuevo sin duplicar y termina aunque el portal falle. Lo cuento de forma anónima y puedes ejecutar una corrida simulada.</p>
+              <ul class="modulo-datos">
+                <li><strong>97</strong><span>pruebas</span></li>
+                <li><strong>18</strong><span>decisiones escritas</span></li>
+                <li><strong>0</strong><span>duplicados</span></li>
+              </ul>
+              <p class="links"><a href="casos/automatizacion/">Ver el caso y simular una corrida</a></p>
+            </div>
+          </article>
+          <article class="modulo" id="modulo-3d">
+            <a class="modulo-visual" href="3d/" tabindex="-1" aria-hidden="true">
+              <picture>
+                <source type="image/webp" srcset="capturas/taller3d-720.webp 720w, capturas/taller3d-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" />
+                <img src="capturas/taller3d.png" width="720" height="541" loading="lazy" decoding="async" alt="" />
+              </picture>
+            </a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Gráficos 3D · Three.js · WebGL</p>
+              <h3>Taller 3D</h3>
+              <p>Modelos hechos solo con código: el emblema de mi marca, un furgón de la flota y un rack de bodega. Gíralos, sepáralos por piezas, mira su malla y cómo se fabrican capa por capa.</p>
+              <ul class="modulo-datos">
+                <li><strong>3</strong><span>modelos</span></li>
+                <li><strong>4</strong><span>vistas</span></li>
+                <li><strong>0</strong><span>archivos 3D: todo es código</span></li>
+              </ul>
+              <p class="links"><a href="3d/">Abrir el Taller 3D</a></p>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -391,15 +445,20 @@
       <section id="como-trabajo" class="wrap trabajo" aria-labelledby="trabajo-titulo">
         <header class="encabezado">
           <h2 id="trabajo-titulo">Cómo trabajo</h2>
-          <p>Más allá de las demos: un proyecto propio completo, una automatización hecha para una empresa y el método que uso para construir a pedido.</p>
+          <p>Así desarrollo una app a pedido para un negocio o empresa: seis etapas en las que definimos juntos lo principal. En cada una sabes qué hago, qué aportas y qué recibes, y mi apoyo sigue después de la entrega.</p>
         </header>
-        <div class="trabajo-grid">
-          <a class="trabajo-tarjeta" href="a-pedido/"><span class="trabajo-tipo">Método</span><strong>App a pedido</strong><span>Seis etapas, del cuestionario inicial a la entrega con plan de reversa, con un caso ficticio que puedes recorrer.</span></a>
-          <a class="trabajo-tarjeta" href="casos/flota/"><span class="trabajo-tipo">Proyecto propio</span><strong>Control de Flota</strong><span>Vehículos, conductores, vencimientos y gastos con roles validados en el servidor. Node.js 24 y SQLite.</span></a>
-          <a class="trabajo-tarjeta" href="casos/automatizacion/"><span class="trabajo-tipo">Práctica profesional</span><strong>Automatización de facturas</strong><span>Un bot que recorre un portal, no duplica, se recupera solo y deja auditoría. 97 pruebas.</span></a>
-          <a class="trabajo-tarjeta" href="3d/"><span class="trabajo-tipo">Laboratorio</span><strong>Taller 3D</strong><span>Modelos hechos con código en Three.js: gíralos, ábrelos por piezas y míralos fabricarse capa por capa.</span></a>
-          <a class="trabajo-tarjeta" href="laboratorio-ia/index.html"><span class="trabajo-tipo">Laboratorio</span><strong>Laboratorio de IA</strong><span>Compara rutas, ordena trabajos, planifica reservas y juega al gato contra minimax o Monte Carlo.</span></a>
-        </div>
+        <ol class="metodo">
+          <li><span class="metodo-num">01</span><strong>Levantamiento</strong><span>Entiendo qué duele y cuánto con un cuestionario corto. Recibes un resumen de una página con el alcance.</span></li>
+          <li><span class="metodo-num">02</span><strong>Requisitos</strong><span>Cada requisito con número y un criterio que se pueda comprobar. Decides qué entra en la primera versión.</span></li>
+          <li><span class="metodo-num">03</span><strong>Decisiones</strong><span>Lo que cuesta revertir queda por escrito, y apruebas lo que afecta costo o plazos.</span></li>
+          <li><span class="metodo-num">04</span><strong>Construcción</strong><span>Entregas semanales que ya puedes probar, con pruebas automáticas desde el primer día.</span></li>
+          <li><span class="metodo-num">05</span><strong>Pruebas y piloto</strong><span>Nada pasa a producción sin un piloto que cuadre al 100 %.</span></li>
+          <li><span class="metodo-num">06</span><strong>Entrega y apoyo</strong><span>En producción con respaldo diario, monitoreo y plan de reversa. Las cuentas quedan a tu nombre y te acompaño con soporte.</span></li>
+        </ol>
+        <p class="acciones metodo-acciones">
+          <a class="boton" href="a-pedido/">Ver el método con un caso de ejemplo</a>
+          <a class="boton boton-sec" href="a-pedido/#cuestionario">Responder el cuestionario</a>
+        </p>
       </section>
 
       <!-- ============ TRAYECTORIA ============ -->
@@ -420,7 +479,7 @@
               <li>
                 <span class="fecha">nov 2026</span>
                 <h4>Proyecto personal · este portafolio</h4>
-                <p>Diez proyectos con pruebas automatizadas, integración continua y despliegue en Azure.</p>
+                <p>Once proyectos con pruebas automatizadas, integración continua y despliegue en Azure.</p>
               </li>
               <li>
                 <span class="fecha">ene – abr 2023</span>
@@ -452,7 +511,7 @@
           <li><span class="fecha">2022 – 2024</span><strong>PHP, SQL Server y datos</strong><p>Ramos de web y bases de datos, un data warehouse y metodología Scrum.</p></li>
           <li><span class="fecha">2024</span><strong>Inteligencia artificial</strong><p>Algoritmos de búsqueda, grafos y métricas de clasificación en Python.</p></li>
           <li><span class="fecha">2026</span><strong>Automatización para una empresa</strong><p>El bot de facturas de mi práctica, con 18 decisiones documentadas.</p></li>
-          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: diez proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
+          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: once proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
         </ol>
         <p class="nota-historia">
           Antes de programar trabajé en construcción, en packing agrícola y
@@ -488,9 +547,9 @@
       <div>
         <h2>Conversemos</h2>
         <p>
-          Estoy buscando mi primer trabajo como desarrollador. Si tienes una
-          vacante, un proyecto o simplemente una pregunta sobre alguno de
-          estos proyectos, escríbeme.
+          Si tienes un proyecto, una app a pedido para tu negocio, una vacante
+          o simplemente una pregunta sobre alguno de estos trabajos,
+          escríbeme.
         </p>
         <p class="acciones">
           <a class="boton" href="mailto:Gervasiot19@gmail.com">Escribirme</a>
@@ -530,7 +589,7 @@
       <form method="dialog" class="recorrido-cerrar"><button aria-label="Cerrar el recorrido">×</button></form>
       <p class="recorrido-paso" id="recorrido-paso">1 de 5</p>
       <div class="recorrido-diapos">
-        <section data-diapo><h2 id="recorrido-titulo">Hola, soy Gervasio</h2><p>Analista programador titulado y egresado de Ingeniería Informática. Busco mi primer puesto como desarrollador full stack y ya terminé una práctica automatizando procesos para una empresa.</p></section>
+        <section data-diapo><h2 id="recorrido-titulo">Hola, soy Gervasio</h2><p>Analista programador titulado y egresado de Ingeniería Informática. Desarrollo aplicaciones full stack completas y en mi práctica automaticé procesos para una empresa.</p></section>
         <section data-diapo hidden><h2>Mi proyecto más completo</h2><p>TaskFlow: un Kanban para equipos con permisos por rol y reordenamiento seguro dentro de una transacción. API con 98,9 % de cobertura.</p><p><a href="#taskflow">Ver TaskFlow</a></p></section>
         <section data-diapo hidden><h2>Pruebo lo que publico</h2><p>Cada app tiene pruebas automáticas y se despliega sola en Azure al llegar a main. Puedes ver en vivo cuáles responden.</p><p><a href="estado/">Estado de las apps</a> · <a href="arquitectura/">Arquitectura</a></p></section>
         <section data-diapo hidden><h2>Cómo trabajo con un cliente</h2><p>Levanto requisitos, documento decisiones y no paso a producción sin un piloto que cuadre al 100 %.</p><p><a href="a-pedido/">App a pedido</a></p></section>

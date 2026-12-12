@@ -496,7 +496,7 @@ section.wrap {
   margin: 1.4rem 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1rem;
 }
 
@@ -1342,40 +1342,10 @@ a:hover {
 }
 
 /* ---------- Cómo trabajo ---------- */
-.trabajo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 1rem;
-}
 
-.trabajo-tarjeta {
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  padding: 1.3rem;
-  border: 1px solid var(--linea);
-  border-radius: 10px;
-  background: var(--superficie);
-  color: var(--texto);
-  text-decoration: none;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
 
-.trabajo-tarjeta:hover,
-.trabajo-tarjeta:focus-visible {
-  transform: translateY(-3px);
-  border-color: var(--morado);
-  box-shadow: var(--brillo-morado);
-}
 
-.trabajo-tarjeta strong {
-  font-size: 1.2rem;
-}
 
-.trabajo-tarjeta span:last-child {
-  color: var(--texto-suave);
-  font-size: 0.95rem;
-}
 
 .trabajo-tipo {
   color: var(--morado-fuerte);
@@ -1520,9 +1490,6 @@ a:hover {
 }
 
 @media (max-width: 900px) {
-  .trabajo-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .linea-tiempo {
     grid-template-columns: minmax(0, 1fr);
@@ -1690,4 +1657,144 @@ a:hover {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* ---------- Módulos destacados ---------- */
+.modulos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.4rem;
+}
+
+.modulo {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--superficie);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.modulo:hover,
+.modulo:focus-within {
+  border-color: var(--morado);
+  box-shadow: var(--brillo-morado);
+}
+
+.modulo-visual {
+  display: block;
+  border-bottom: 1px solid var(--linea);
+  background: var(--fondo);
+  overflow: hidden;
+}
+
+.modulo-visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.modulo:hover .modulo-visual img {
+  transform: scale(1.03);
+}
+
+.modulo-texto {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: clamp(1.2rem, 3vw, 1.7rem);
+}
+
+.modulo-texto h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.7rem);
+}
+
+.modulo-texto > p:not(.trabajo-tipo, .links) {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.modulo-datos {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.modulo-datos li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+
+.modulo-datos strong {
+  font: 600 1.5rem var(--mono);
+  color: var(--acento);
+  text-shadow: var(--brillo-rojo);
+}
+
+.modulo-datos span {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--texto-suave);
+}
+
+/* ---------- Cómo trabajo (método a pedido) ---------- */
+.metodo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.metodo li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0.3rem 0.9rem;
+  padding: 1.2rem;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.metodo-num {
+  grid-row: span 2;
+  font: 600 1.6rem/1 var(--mono);
+  color: var(--morado-fuerte);
+}
+
+.metodo strong {
+  font-size: 1.1rem;
+}
+
+.metodo li > span:last-child {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.metodo-acciones {
+  margin-top: 1.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modulo,
+  .modulo-visual img {
+    transition: none;
+  }
+  .modulo:hover .modulo-visual img {
+    transform: none;
+  }
 }

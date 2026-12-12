@@ -187,7 +187,7 @@ window.PORTFOLIO_PROJECTS = [
     code: "portal/laboratorio-ia",
     goal: "Comparar algoritmos de búsqueda, ordenamiento, planificación y simulación sobre los mismos datos.",
     features:
-      "Edita una bodega, busca valores, ordena trabajos, planifica reservas y compras o juega al gato contra minimax, azar, Monte Carlo y MCTS.",
+      "Edita una bodega, optimiza una ruta de reparto, busca valores, ordena trabajos, planifica reservas y compras o juega al gato contra minimax, azar, Monte Carlo y MCTS.",
     architecture:
       "JavaScript local con lógica independiente de la interfaz, trazas paso a paso y simulaciones reproducibles y cancelables.",
     learning:

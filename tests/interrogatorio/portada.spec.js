@@ -303,7 +303,7 @@ test('la versión en inglés enlaza las dos lenguas', async ({ page }) => {
   await page.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.en-proyecto')).toHaveCount(10);
+  await expect(page.locator('.en-proyecto')).toHaveCount(11);
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL');
 });
