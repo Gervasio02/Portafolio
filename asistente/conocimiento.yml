@@ -550,8 +550,9 @@ intenciones:
       Tengo aplicaciones completas con demo pública: TaskFlow (Kanban para
       equipos), ReservaYa (reserva de canchas), TiendaNova (comercio
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
-      (juego de deducción) y BodegaNet (inventario y kardex en .NET), más
-      tres herramientas en FastAPI: DataLab, DocFlow y CloudOps. Todas están en el [catálogo](proyectos/).
+      (juego de deducción), BodegaNet (inventario y kardex en .NET) y Control
+      de Flota (vehículos, vencimientos y gastos con Node.js), más tres
+      herramientas en FastAPI: DataLab, DocFlow y CloudOps. Todas están en el [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
   - id: proyecto_destacado
@@ -1143,6 +1144,51 @@ intenciones:
       una prueba lanza 10 salidas simultáneas y comprueba que solo pasan las
       que caben. [Ver BodegaNet](bodeganet/) (puedes entrar como invitado).
     sugerencias: [concurrencia, otros_lenguajes]
+
+  - id: flota
+    boton: "¿Qué es Control de Flota?"
+    boton_informal: "¿Qué es Control de Flota?"
+    claves: [control de flota, flota, vehículos, vehiculos, patentes, conductores, mantenciones, vencimientos, soap, revisión técnica, permiso de circulación, node sqlite]
+    ejemplos:
+      - ¿qué es control de flota?
+      - háblame de la app de flota
+      - ¿tienes un proyecto de vehículos?
+      - ¿cómo controlas los vencimientos de los autos?
+      - la app de los vehículos
+      - ¿usaste node:sqlite?
+      - ¿qué hace la app de flota?
+      - proyecto de conductores y mantenciones
+    respuesta: >-
+      Control de Flota es un portal para administrar vehículos, conductores,
+      kilometraje, mantenciones, gastos e incidentes, con alertas de permiso de
+      circulación, SOAP, revisión técnica y seguro. Lo hice completo con
+      Node.js 24 y SQLite integrado (una sola dependencia externa), roles
+      Administrador, Operador y Consulta validados en el servidor y Turnstile
+      contra bots. La demo usa una flota ficticia y entras como invitado.
+      [Ver el caso](casos/flota/).
+    sugerencias: [proyectos, a_pedido]
+
+  - id: a_pedido
+    boton: "¿Puede hacer una app para mi negocio?"
+    boton_informal: "¿Me podí hacer una app?"
+    claves: [app a pedido, a medida, para mi negocio, para mi empresa, cliente, cotizar, desarrollar una app, cómo trabajas, metodología de trabajo, freelance]
+    ejemplos:
+      - ¿puedes hacer una app para mi negocio?
+      - necesito un sistema para mi empresa
+      - ¿cómo trabajas con un cliente?
+      - ¿haces aplicaciones a medida?
+      - quiero cotizar una app
+      - ¿cómo sería desarrollar algo conmigo?
+      - ¿trabajas como freelance?
+      - ¿cuál es tu proceso de trabajo?
+    respuesta: >-
+      Sí. Trabajo en seis etapas: levantamiento con un cuestionario, requisitos
+      con criterio de aceptación, decisiones registradas, construcción por
+      entregas semanales, pruebas con un piloto que cuadre al 100 % y entrega
+      con respaldo y plan de reversa. Es el método que usé en mi práctica.
+      [Míralo con un caso de ejemplo](a-pedido/) o escríbeme desde el
+      formulario de contacto de la portada.
+    sugerencias: [flota, proyectos]
 
   - id: metodologias
     claves: [scrum, ágil, agile, metodologías ágiles, kanban, sprints, jira, trello]

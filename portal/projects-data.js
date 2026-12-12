@@ -113,6 +113,24 @@ window.PORTFOLIO_PROJECTS = [
       "Que el stock nunca quede negativo con salidas simultáneas y que el costo promedio se recalcule bien en cada movimiento.",
   },
   {
+    id: "flota",
+    name: "Control de Flota",
+    type: "Gestión de flota",
+    stack: ["Node.js 24", "SQLite", "Docker", "Turnstile"],
+    image: "flota-720.webp",
+    ficha: "../casos/flota/",
+    live: "https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/",
+    health: "https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud",
+    featured: true,
+    goal: "Saber qué vehículo vence qué documento, cuánto cuesta cada uno y quién lo maneja.",
+    features:
+      "Vehículos, conductores, kilometraje, mantenciones, gastos por categoría, incidentes, alertas de permiso, SOAP, revisión técnica y seguro, y exportación a CSV.",
+    architecture:
+      "Node.js 24 sin framework con node:sqlite; sesiones con cookie HttpOnly, roles validados en el servidor, Turnstile contra bots y contenedor Docker. La demo usa una flota ficticia.",
+    learning:
+      "Calcular bien los vencimientos con fechas de Chile y mantener la app con una sola dependencia externa.",
+  },
+  {
     id: "cloudops",
     name: "CloudOps",
     type: "Observabilidad",
