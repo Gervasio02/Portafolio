@@ -21,6 +21,7 @@ const paginas = [
   '/laboratorio-ia/',
   '/metricas/',
   '/novedades/',
+  '/en/',
 ];
 
 const canonicas = new Map([
@@ -43,6 +44,7 @@ const canonicas = new Map([
   ['/laboratorio-ia/', 'https://gervasio.sbs/laboratorio-ia/'],
   ['/metricas/', 'https://gervasio.sbs/metricas/'],
   ['/novedades/', 'https://gervasio.sbs/novedades/'],
+  ['/en/', 'https://gervasio.sbs/en/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -114,7 +116,7 @@ for (const [ruta, canonical] of canonicas) {
     expect(descripcionSocial?.trim().length, `descripción social insuficiente en ${ruta}`).toBeGreaterThanOrEqual(20);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      'https://gervasio.sbs/capturas/gervasio-social.jpg',
+      /^https:\/\/gervasio\.sbs\/capturas\/[a-z-]+-social\.jpg$/,
     );
     await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
     await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
