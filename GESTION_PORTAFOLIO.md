@@ -29,6 +29,7 @@ pruebas, el historial y la recuperación que sí ofrece GitHub.
 | Interrogatorio | <https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/ready` |
 | Laboratorios | <https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/datalab> | `/health` |
 | BodegaNet | <https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/health` |
+| Control de Flota | <https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/salud` |
 
 Las cuatro aplicaciones contenedorizadas están en el grupo
 `rg-portafolio-gervasio`. Un cambio de las carpetas `taskflow/`, `reservaya/`,

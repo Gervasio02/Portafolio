@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: seis aplicaciones y tres herramientas publicadas, con su código."
+      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: siete aplicaciones y tres herramientas publicadas, con su código."
     />
     <meta name="theme-color" content="#0b0812" />
     <meta
@@ -29,7 +29,7 @@
     <meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gervasio Torres · Portafolio" />
-    <meta name="twitter:description" content="Seis aplicaciones y tres laboratorios de desarrollo full stack." />
+    <meta name="twitter:description" content="Siete aplicaciones y tres laboratorios de desarrollo full stack." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
     <link rel="stylesheet" href="tema-claro.css" />
     <script src="tema-modo.js"></script>
@@ -121,7 +121,7 @@
 
       <!-- ============ CIFRAS ============ -->
       <section class="wrap cifras" id="logros" aria-label="Cifras medidas en las pruebas">
-        <p><strong>9</strong><span>proyectos publicados</span></p>
+        <p><strong>10</strong><span>proyectos publicados</span></p>
         <p><strong>98,9 %</strong><span>cobertura de la API de TaskFlow</span></p>
         <p><strong>95,8 %</strong><span>cobertura del backend de ReservaYa</span></p>
         <p><strong>111</strong><span>pruebas en el backend de Interrogatorio</span></p>
@@ -198,6 +198,39 @@
               <a href="https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
               <a href="bodeganet/">Cómo funciona</a>
               <a href="https://github.com/Gervasio02/Portafolio/tree/main/bodeganet" target="_blank" rel="noopener noreferrer">Código</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="proyecto" id="flota" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">
+          <figure class="proyecto-img">
+            <picture>
+              <source type="image/webp" srcset="capturas/flota-720.webp 720w, capturas/flota-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
+              <img src="capturas/flota.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Panel de Control de Flota con vehículos, alertas de vencimientos e incidentes de una flota ficticia" />
+            </picture>
+          </figure>
+          <div class="proyecto-texto">
+            <p class="proyecto-meta"><span>Gestión de flota</span><span class="estado" data-estado></span></p>
+            <h3>Control de Flota</h3>
+            <p class="resumen">
+              Lleva el registro de vehículos, conductores, kilometraje,
+              mantenciones, gastos e incidentes, y avisa antes de que venzan el
+              permiso de circulación, el SOAP, la revisión técnica o el seguro.
+              Lo construí completo para un cliente; aquí corre con una flota
+              ficticia y entras como invitado.
+            </p>
+            <h4>Lo difícil</h4>
+            <p>
+              Mantenerlo simple de operar: usa el SQLite que trae Node.js 24 y
+              una sola dependencia externa. Los roles (Administrador, Operador y
+              Consulta) se validan en el servidor, las sesiones van en cookies
+              HttpOnly y el acceso tiene Turnstile y límite de intentos.
+            </p>
+            <ul class="stack"><li>Node.js 24</li><li>node:sqlite</li><li>Docker</li><li>Turnstile</li></ul>
+            <p class="links">
+              <a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
+              <a href="casos/flota/">Cómo funciona</a>
+              <a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Código</a>
             </p>
           </div>
         </article>
@@ -383,7 +416,7 @@
               <li>
                 <span class="fecha">nov 2026</span>
                 <h4>Proyecto personal · este portafolio</h4>
-                <p>Nueve proyectos con pruebas automatizadas, integración continua y despliegue en Azure.</p>
+                <p>Diez proyectos con pruebas automatizadas, integración continua y despliegue en Azure.</p>
               </li>
               <li>
                 <span class="fecha">ene – abr 2023</span>
@@ -415,7 +448,7 @@
           <li><span class="fecha">2022 – 2024</span><strong>PHP, SQL Server y datos</strong><p>Ramos de web y bases de datos, un data warehouse y metodología Scrum.</p></li>
           <li><span class="fecha">2024</span><strong>Inteligencia artificial</strong><p>Algoritmos de búsqueda, grafos y métricas de clasificación en Python.</p></li>
           <li><span class="fecha">2026</span><strong>Automatización para una empresa</strong><p>El bot de facturas de mi práctica, con 18 decisiones documentadas.</p></li>
-          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: nueve proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
+          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: diez proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
         </ol>
         <p class="nota-historia">
           Antes de programar trabajé en construcción, en packing agrícola y

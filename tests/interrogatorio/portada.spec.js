@@ -236,6 +236,8 @@ test('los enlaces cortos llevan a la pantalla de carga', async ({ page }) => {
   await page.route('**/*.azurecontainerapps.io/**', (ruta) => ruta.abort());
   await page.goto('/tf/');
   await expect(page).toHaveURL(/\/cargando\/\?app=taskflow$/);
+  await page.goto('/fl/');
+  await expect(page).toHaveURL(/\/cargando\/\?app=flota$/);
 });
 
 test('el cuestionario de App a pedido valida y resume', async ({ page }) => {

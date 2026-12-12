@@ -35,6 +35,18 @@
         "El kardex calcula el costo promedio en cada movimiento.",
       ],
     },
+    flota: {
+      nombre: "Control de Flota",
+      tipo: "Gestión de flota",
+      url: `${azure("flota")}/`,
+      salud: `${azure("flota")}/salud`,
+      stack: "Node.js 24 · SQLite · Docker",
+      datos: [
+        "Avisa antes de que venzan el permiso, el SOAP o la revisión técnica.",
+        "Los roles se validan en el servidor, no solo en la pantalla.",
+        "Usa el SQLite integrado de Node.js: una sola dependencia externa.",
+      ],
+    },
     reservaya: {
       nombre: "ReservaYa",
       tipo: "Reservas",

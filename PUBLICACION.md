@@ -72,6 +72,15 @@ de un PostgreSQL (`postgres://usuario:clave@host:5432/base?sslmode=require`) y
 vuelve a ejecutar *Actions → BodegaNet → Run workflow* en `main`. El flujo lo
 pasa como `DATABASE_URL` solo si existe; las migraciones se aplican al arrancar.
 
+## 5b. Control de Flota (Node.js)
+
+`flota-gervasio-std` la crea el flujo `flota.yml` la primera vez que llega a
+`main`, igual que BodegaNet. Corre con `FLOTA_DEMO=1`: siembra una flota
+ficticia (patentes `DEMO01`–`DEMO10`), habilita «Entrar como invitado» y no
+pide Turnstile ni correo. Los datos viven en SQLite dentro del contenedor y se
+vuelven a sembrar cada vez que la app despierta. No usa el dominio ni el logo
+del proyecto original.
+
 ## 6. Panel privado de visitas
 
 1. GitHub → *Settings → Secrets and variables → Actions → New repository secret*:
@@ -108,6 +117,7 @@ Desde un teléfono y un computador que no sean el tuyo:
 3. Interrogatorio: entra como invitado, interroga y acusa.
 4. TaskFlow, ReservaYa, TiendaNova: usa las credenciales de demo de cada README.
    BodegaNet: «Entrar como invitado», registra una salida y revisa el kardex.
+   Control de Flota: «Entrar como invitado» y revisa las alertas de vencimientos.
 5. Laboratorios: procesa los datos de ejemplo en DataLab, extrae una factura en
    DocFlow y ejecuta una comprobación en CloudOps.
 6. Descarga el CV en PDF desde la sección de contacto.
