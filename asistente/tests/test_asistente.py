@@ -97,6 +97,14 @@ def test_conocimiento_valido(intenciones):
         assert len(intencion["ejemplos"]) >= 6, intencion["id"]
 
 
+def test_prioriza_solo_preguntas_revisadas_sin_ambiguedad(intenciones):
+    revisadas = entrenar.preguntas_revisadas(intenciones)
+    assert revisadas[normalizar("¿QUÉ tecnologías usas?")] == "stack"
+    assert revisadas[normalizar("¿Qué tecnologías domina?")] == "stack"
+    repetidas = [{"id": "a", "ejemplos": ["¿Cómo va?"]}, {"id": "b", "ejemplos": ["como va"]}]
+    assert not entrenar.preguntas_revisadas(repetidas)
+
+
 def test_normalizar_quita_tildes_y_signos():
     assert normalizar("¿Qué ESTUDIASTE, Gervasio?") == "que estudiaste gervasio"
     assert normalizar("Holaaaa, siiii!!") == "hola si"

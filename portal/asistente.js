@@ -297,12 +297,12 @@
       return;
     }
     if (red.esInformal(pregunta)) registro = "informal";
-    const { vacio, resultado } = red.predecir(pregunta);
-    const [mejor, segunda] = resultado;
+    const { vacio, resultado, revisada } = red.predecir(pregunta);
+    const mejor = revisada || resultado[0];
     await new Promise((r) => setTimeout(r, 250));
     escribiendo.remove();
 
-    const sinRespuesta = vacio || mejor.probabilidad < red.umbral;
+    const sinRespuesta = !revisada && (vacio || mejor.probabilidad < red.umbral);
     if (!sinRespuesta && agente?.ejecutar(mejor.intencion.id)) return;
     if (sinRespuesta || mejor.intencion.id === "fuera_de_tema") {
       aprender(pregunta, mejor, "sin_respuesta");
@@ -327,7 +327,7 @@
       msg.append(confianza(mejor.probabilidad));
       // Si la red tiene alguna pista, ofrece sus dos mejores candidatas;
       // si no, los temas generales.
-      const opciones = [mejor, segunda]
+      const opciones = resultado.slice(0, 2)
         .filter((p) => p.probabilidad >= 0.2 && p.intencion.id !== "fuera_de_tema")
         .map((p) => p.intencion.id);
       if (opciones.length) sugerencias(opciones, texto("quisiste"));
@@ -337,6 +337,11 @@
 
     const elegida = (informal() && mejor.intencion.respuesta_informal) || mejor.intencion.respuesta;
     const msg = burbuja("bot", conEnlaces(completar(elegida, pregunta)));
+    if (revisada) {
+      const nota = document.createElement("small");
+      nota.textContent = " · Pregunta revisada";
+      msg.append(nota);
+    }
     msg.append(confianza(mejor.probabilidad));
     const charla = ["saludo", "despedida", "gracias", "acuse", "como_estas", "hora", "fuera_de_tema"];
     if (!charla.includes(mejor.intencion.id)) {

@@ -250,6 +250,17 @@ def exportar_intencion(intencion: dict) -> dict:
     return salida
 
 
+def preguntas_revisadas(intenciones: list[dict]) -> dict[str, str]:
+    """Solo ejemplos y botones inequívocos del conocimiento revisado a mano."""
+    destinos: dict[str, set[str]] = {}
+    for i in intenciones:
+        for frase in [*i["ejemplos"], i.get("boton", ""), i.get("boton_informal", "")]:
+            clave = normalizar(frase)
+            if clave:
+                destinos.setdefault(clave, set()).add(i["id"])
+    return {clave: next(iter(ids)) for clave, ids in destinos.items() if len(ids) == 1}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--informe", action="store_true", help="muestra las preguntas de validación que falló")
@@ -301,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
             "b2": [round(float(v), 5) for v in red.p["b2"]],
         },
         "chilenismos": chilenismos(),
+        "revisadas": preguntas_revisadas(intenciones),
         # Huellas de las preguntas de entrenamiento: el panel las usa para
         # separar las preguntas ya aprendidas de las que faltan por enseñar.
         "huellas": sorted({format(fnv1a(normalizar(e)), "08x") for i in intenciones for e in i["ejemplos"]}),

@@ -137,7 +137,10 @@
       });
       const resultado = Array.from(prob, (p, k) => ({ intencion: modelo.intenciones[k], probabilidad: p / suma }));
       resultado.sort((a, b) => b.probabilidad - a.probabilidad);
-      return { vacio: x.size === 0, resultado };
+      // El probador sigue mostrando las probabilidades originales de la red.
+      const id = modelo.revisadas?.[normalizar(texto)];
+      const revisada = id ? resultado.find(p => p.intencion.id === id) : undefined;
+      return { vacio: x.size === 0, resultado, revisada };
     }
 
     const informales = new Set(modelo.informales || []);
