@@ -73,9 +73,11 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - `flota/` (Control de Flota) se publica como demo con `FLOTA_DEMO=1`: flota
   ficticia, acceso de invitado, sin el logo ni el dominio del proyecto
   original. No agregues patentes, nombres ni montos reales.
-- `portal/laboratorio-ia/`: gato con minimax y poda alfa-beta, A* contra
-  búsqueda en anchura y rutas de reparto (`rutas.js`: vecino más cercano,
-  2-opt y reubicación, comparado con el óptimo exacto hasta 8 paradas).
+- `portal/laboratorio-ia/`: cinco familias de algoritmos (búsqueda,
+  ordenamiento, voraces, programación dinámica y probabilísticos) con
+  escenas en `ia.js` (`vistas` y `titulos`). La escena «Reparto» de Voraces
+  vive en `rutas.js`: vecino más cercano, 2-opt y reubicación, comparado con
+  el óptimo exacto hasta 8 paradas.
 - Portada, de arriba abajo: proyectos (las 7 apps y, aparte, «Herramientas
   más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
   «Módulos destacados» (automatización de facturas y Taller 3D, con captura),

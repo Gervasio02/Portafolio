@@ -69,8 +69,8 @@
   display: flex;
   flex-direction: column;
   width: min(380px, calc(100vw - 2rem));
-  height: min(560px, calc(100vh - 2rem));
-  height: min(560px, calc(100dvh - 2rem));
+  height: min(660px, calc(100vh - 2rem));
+  height: min(660px, calc(100dvh - 2rem));
   background: var(--asis-superficie);
   border: 1px solid var(--asis-linea);
   border-top: 2px solid var(--asis-rojo);
@@ -130,6 +130,7 @@
 }
 
 .asis-mensajes {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -242,6 +243,102 @@
   box-shadow: 0 0 14px rgb(168 85 247 / 35%);
 }
 
+.asis-acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.asis-tarea {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--asis-linea);
+  border-radius: 12px;
+  background: var(--asis-superficie-2);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.asis-tarea p {
+  color: var(--asis-texto);
+  margin: 0;
+}
+
+.asis-tarea .asis-aviso {
+  color: var(--asis-suave);
+  font-size: 0.8rem;
+}
+
+.asis-acciones button,
+.asis-tarea button,
+.asis-tarea a {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--asis-morado-claro);
+  border: 1px solid var(--asis-morado);
+  border-radius: 9px;
+  background: var(--asis-fondo);
+  overflow-wrap: anywhere;
+}
+
+.asis-tarea a:first-of-type,
+.asis-pedido > button:first-of-type,
+.asis-aporte button[type="submit"] {
+  color: var(--asis-texto);
+  background: var(--asis-superficie);
+  border-color: var(--asis-rojo);
+}
+
+.asis-tarea a:hover,
+.asis-acciones button:hover,
+.asis-tarea button:enabled:hover {
+  border-color: var(--asis-morado-claro);
+  box-shadow: 0 0 14px rgb(168 85 247 / 25%);
+}
+
+.asis-tarea button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.asis-producto {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 44px auto 44px;
+  gap: 0.5rem;
+}
+
+.asis-aporte {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.asis-aporte input,
+.asis-aporte textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.45rem;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--asis-linea);
+  border-radius: 6px;
+  background: var(--asis-fondo);
+  color: var(--asis-texto);
+}
+
+.asis-aporte textarea {
+  resize: vertical;
+}
+
 .asis-formulario {
   display: flex;
   gap: 0.5rem;
@@ -275,6 +372,14 @@
   background: var(--asis-rojo);
   border: 0;
   border-radius: 8px;
+}
+
+.asis-formulario .asis-menu {
+  padding: 0;
+  width: 44px;
+  background: var(--asis-superficie-2);
+  color: var(--asis-morado-claro);
+  font-size: 1.5rem;
 }
 
 .asis-pie {
@@ -317,8 +422,8 @@
 
   .asis-panel {
     width: 100%;
-    height: min(80vh, 560px);
-    height: min(80dvh, 560px);
+    height: min(calc(100vh - 1rem), 660px);
+    height: min(calc(100dvh - 1rem), 660px);
   }
 }
 

@@ -32,6 +32,7 @@ const datos = {
     ],
   }],
   asistente: {
+    propuestas: [{ hora: '27-11 10:03', pregunta: '¿Dónde simulo una compra?', respuesta: 'Abre TiendaNova.' }],
     total: 2, sin_respuesta: 2, no_sirvio: 0,
     frecuentes: [['cm tay', 1], ['¿sabes cobol?', 1]],
     recientes: [
@@ -57,6 +58,7 @@ test('el panel muestra recorridos, ubicación y separa preguntas aprendidas', as
   await expect(page.locator('.recorrido').first()).toContainText('tras 42 s, bajó 80 %');
   // «cm tay» ya está en el entrenamiento; «¿Sabes COBOL?» no.
   await expect(page.locator('#asistente-recientes')).toContainText('COBOL');
+  await expect(page.locator('#asistente-propuestas')).toContainText('Abre TiendaNova.');
   await expect(page.locator('#asistente-recientes')).not.toContainText('cm tay');
   await expect(page.locator('#aprendidas-total')).toHaveText('(1)');
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

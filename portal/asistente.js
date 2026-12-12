@@ -4,7 +4,7 @@
 // en el navegador. La red (asistente/red.js) y sus pesos
 // (asistente/modelo.json) se cargan recién cuando alguien abre el chat.
 //
-// Las preguntas que la red no supo responder, y las respuestas marcadas
+// Las preguntas que la red no supo responder y las respuestas marcadas
 // como «no me sirvió», se envían de forma anónima a Labs para que Gervasio
 // las revise en su panel y le enseñe a la red (asistente/conocimiento.yml).
 
@@ -20,22 +20,23 @@
   let red = null;
   let cargando = null;
   let abierto = false;
+  let agente;
   // Registro de la conversación: empieza formal (pensado para reclutadores)
   // y pasa a coloquial si el visitante escribe con chilenismos o abreviaturas.
   let registro = "formal";
   const informal = () => registro === "informal";
   const T = {
     bienvenida: {
-      formal: "Bienvenido o bienvenida. Soy el asistente del portafolio de Gervasio Torres, una red neuronal que él programó. ¿En qué le puedo ayudar? Puede consultarme por su experiencia, proyectos, tecnologías o disponibilidad.",
+      formal: "¡Hola! Soy el agente de Gervasio. Puedo guiarle por el sitio, simular un pedido o preparar un correo.",
       informal: "¡Wena! Soy el asistente del portafolio de Gervasio. Pregúntame lo que quieras.",
     },
     noSe: {
       formal:
-        "No estoy seguro de haber entendido y prefiero no darle una respuesta inexacta. Registré su pregunta para que Gervasio me enseñe. " +
+        "No estoy seguro de haber entendido. Puede proponer una respuesta con «Enseñarme». " +
         "Mientras tanto, puede [buscarlo en la web](https://www.google.com/search?q={pregunta}) o escribirle a " +
         "[Gervasiot19@gmail.com](mailto:Gervasiot19@gmail.com).",
       informal:
-        "Uf, no te caché bien y no te quiero inventar nada. Guardé tu pregunta para que Gervasio me enseñe. " +
+        "Uf, no te caché bien. Puedes proponer una respuesta con «Enseñarme». " +
         "Mientras, puedes [buscarlo en la web](https://www.google.com/search?q={pregunta}) o escribirle a " +
         "[Gervasiot19@gmail.com](mailto:Gervasiot19@gmail.com).",
     },
@@ -66,20 +67,21 @@
       <header class="asis-cabecera">
         <div>
           <h2 id="asis-titulo">Pregúntale a mi portafolio</h2>
-          <p>Red neuronal propia · corre en tu navegador</p>
+          <p>Agente del portafolio · Red neuronal propia</p>
         </div>
         <button class="asis-cerrar" type="button" aria-label="Cerrar el chat">×</button>
       </header>
       <div class="asis-mensajes" role="log" aria-live="polite" aria-relevant="additions"></div>
       <form class="asis-formulario" autocomplete="off">
         <label class="asis-oculto" for="asis-entrada">Escribe tu pregunta</label>
+        <button class="asis-menu" type="button" aria-label="Mostrar acciones" title="Mostrar acciones">+</button>
         <input id="asis-entrada" name="pregunta" type="text" maxlength="200"
-          placeholder="Ej.: ¿Qué tecnologías domina?" required />
+          placeholder="Abre el CV" required />
         <button type="submit">Enviar</button>
       </form>
       <p class="asis-pie">
-        Si no sé responder, uso un modelo de IA externo (Groq) y guardo la
-        pregunta sin datos personales para aprenderla. <a href="${new URL("asistente/", base).pathname}">Cómo funciono</a>
+        Si no sé responder, puedo consultar a Groq y guardar la pregunta.
+        Evite datos personales. <a href="${new URL("asistente/index.html", base).pathname}">Cómo funciono</a>
       </p>
     </section>`;
   document.body.append(raiz);
@@ -93,7 +95,6 @@
   /* ---------- carga perezosa de la red ---------- */
   function cargarScript(url) {
     return new Promise((resolver, rechazar) => {
-      if (window.RedAsistente) return resolver();
       const s = document.createElement("script");
       s.src = url;
       s.onload = resolver;
@@ -105,7 +106,7 @@
   function cargarRed() {
     cargando ??= (async () => {
       const [, respuesta] = await Promise.all([
-        cargarScript(new URL("asistente/red.js", base)),
+        window.RedAsistente || cargarScript(new URL("asistente/red.js", base)),
         fetch(new URL("asistente/modelo.json", base)),
       ]);
       if (!respuesta.ok) throw new Error("No se pudo cargar el modelo");
@@ -285,6 +286,8 @@
     const pregunta = escrito.trim();
     if (!pregunta) return;
     burbuja("usuario", pregunta);
+    await acciones;
+    if (agente?.interpretar(pregunta)) return;
     const escribiendo = burbuja("bot asis-escribiendo", "…");
     try {
       await cargarRed();
@@ -294,12 +297,13 @@
       return;
     }
     if (red.esInformal(pregunta)) registro = "informal";
-    const { vacio, resultado } = red.predecir(pregunta);
-    const [mejor, segunda] = resultado;
+    const { vacio, resultado, revisada } = red.predecir(pregunta);
+    const mejor = revisada || resultado[0];
     await new Promise((r) => setTimeout(r, 250));
     escribiendo.remove();
 
-    const sinRespuesta = vacio || mejor.probabilidad < red.umbral;
+    const sinRespuesta = !revisada && (vacio || mejor.probabilidad < red.umbral);
+    if (!sinRespuesta && agente?.ejecutar(mejor.intencion.id)) return;
     if (sinRespuesta || mejor.intencion.id === "fuera_de_tema") {
       aprender(pregunta, mejor, "sin_respuesta");
       const pensando = burbuja("bot asis-escribiendo", texto("consultando"));
@@ -323,7 +327,7 @@
       msg.append(confianza(mejor.probabilidad));
       // Si la red tiene alguna pista, ofrece sus dos mejores candidatas;
       // si no, los temas generales.
-      const opciones = [mejor, segunda]
+      const opciones = resultado.slice(0, 2)
         .filter((p) => p.probabilidad >= 0.2 && p.intencion.id !== "fuera_de_tema")
         .map((p) => p.intencion.id);
       if (opciones.length) sugerencias(opciones, texto("quisiste"));
@@ -333,15 +337,25 @@
 
     const elegida = (informal() && mejor.intencion.respuesta_informal) || mejor.intencion.respuesta;
     const msg = burbuja("bot", conEnlaces(completar(elegida, pregunta)));
+    if (revisada) {
+      const nota = document.createElement("small");
+      nota.textContent = " · Pregunta revisada";
+      msg.append(nota);
+    }
     msg.append(confianza(mejor.probabilidad));
     const charla = ["saludo", "despedida", "gracias", "acuse", "como_estas", "hora", "fuera_de_tema"];
     if (!charla.includes(mejor.intencion.id)) {
       msg.append(valoracion(pregunta, mejor));
     }
     sugerencias(mejor.intencion.sugerencias.slice(0, 3));
+    if (["contacto", "a_pedido", "disponibilidad"].includes(mejor.intencion.id)) {
+      agente?.contactar(mejor.intencion.id === "disponibilidad");
+    }
+    if (["tiendanova", "ayuda", "asistente"].includes(mejor.intencion.id)) agente?.menu();
   }
 
   /* ---------- abrir y cerrar ---------- */
+  let acciones;
   async function abrir() {
     abierto = true;
     panel.hidden = false;
@@ -350,11 +364,23 @@
     entrada.focus();
     if (!mensajes.childElementCount) {
       burbuja("bot", texto("bienvenida"));
-      try {
-        await cargarRed();
+      acciones = cargarScript(new URL("asistente/agente.js", base)).then(() => {
+        agente = window.crearAgente({ base, mensajes, burbuja, cerrar, api: API_APRENDER, enProduccion });
+        agente.menu();
+      }).catch(() => {
+        raiz.querySelector(".asis-menu").hidden = true;
+        burbuja("bot", "No pude cargar las acciones. Puede seguir haciendo preguntas.");
+      });
+      const modelo = cargarRed().catch(() => null);
+      await acciones;
+      if (location.hash === "#pedido-demo" && window.TiendaDePrueba) {
+        agente?.ejecutar("simular_pedido");
+        return;
+      }
+      await modelo;
+      if (!mensajes.querySelector(".asis-usuario, .asis-tarea")) {
         sugerencias(INICIO);
-      } catch {
-        /* se informa al preguntar */
+        mensajes.scrollTop = 0;
       }
     }
   }
@@ -368,6 +394,10 @@
   }
 
   boton.addEventListener("click", () => (abierto ? cerrar() : abrir()));
+  raiz.querySelector(".asis-menu").addEventListener("click", async () => {
+    await acciones;
+    agente?.menu();
+  });
   raiz.querySelector(".asis-cerrar").addEventListener("click", cerrar);
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") cerrar();
@@ -380,7 +410,7 @@
   });
 
   // Permite abrir el chat con un enlace a #preguntame.
-  if (location.hash === "#preguntame") abrir();
+  if (location.hash === "#preguntame" || (location.hash === "#pedido-demo" && window.TiendaDePrueba)) abrir();
   window.addEventListener("hashchange", () => {
     if (location.hash === "#preguntame" && !abierto) abrir();
   });

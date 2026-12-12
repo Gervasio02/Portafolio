@@ -148,7 +148,7 @@ intenciones:
       - ¿qué eres?
       - ¿eres una inteligencia artificial?
       - ¿cómo te entrenaron?
-      - ¿qué tecnología usas para responder?
+      - ¿cómo genera sus respuestas el chatbot?
       - ¿eres una red neuronal?
       - cómo está hecho este chat
       - ¿usas una api de openai?
@@ -165,6 +165,59 @@ intenciones:
       si no cacho una pregunta, le pido ayuda a una IA externa y te lo aviso.
       El detalle está en [cómo funciono](asistente/).
     sugerencias: [presentacion, proyectos]
+
+  - id: navegar
+    boton: "¿Qué puedo visitar?"
+    claves: [navegar, llévame, guíame, recorrer, esta página, abrir página, ver secciones]
+    ejemplos:
+      - ¿qué puedo visitar?
+      - quiero recorrer el portafolio
+      - ¿me guías por esta página?
+      - llévame a los proyectos
+      - ¿dónde estoy?
+      - ¿qué hay en esta sección?
+      - muéstrame el menú de navegación
+      - ¿puedes abrir otra página?
+    respuesta: >-
+      Puedo mostrar las secciones de esta página y abrir las fichas del portafolio.
+      Pruebe con «abre ReservaYa» o «llévame al catálogo».
+    sugerencias: [proyectos, simular_pedido]
+
+  - id: simular_pedido
+    boton: "¿Cómo simulo un pedido?"
+    claves: [simular pedido, simular compra, compra de prueba, hacer un pedido, pedido ficticio]
+    ejemplos:
+      - ¿cómo simulo un pedido?
+      - quiero simular una compra
+      - hagamos un pedido de prueba
+      - quiero probar el carrito
+      - ayúdame a comprar un cuaderno
+      - quiero pedir una lámpara
+      - simula un pedido en la tienda
+      - ¿puedo probar el pago?
+    respuesta: >-
+      En la demo de [TiendaNova](tiendanova/#demo) puedo preparar el carrito
+      y calcular el total. Solo confirmo el pedido de prueba con su autorización.
+      Todo queda en esta página, sin cobros ni despachos reales.
+    sugerencias: [tiendanova, navegar]
+
+  - id: ensenar
+    boton: "¿Cómo puedo enseñarte?"
+    claves: [enseñarte, enseñarle al bot, sugerir respuesta, aportar conocimiento, corregir respuesta]
+    ejemplos:
+      - ¿cómo puedo enseñarte?
+      - quiero enseñarte algo nuevo
+      - te puedo enseñar otra pregunta
+      - quiero proponer una respuesta
+      - ¿cómo te corrijo?
+      - ¿cómo aporto conocimiento?
+      - quiero ayudarte a aprender
+      - tengo una sugerencia para el bot
+    respuesta: >-
+      Puede proponer una pregunta y una respuesta sobre el portafolio.
+      Aplico un filtro y Gervasio revisa cada aporte antes de incorporarlo
+      al entrenamiento. No incluya enlaces ni datos personales.
+    sugerencias: [asistente, ayuda]
 
   - id: presentacion
     boton: "¿Quién es Gervasio?"
@@ -321,6 +374,9 @@ intenciones:
       - habilidades técnicas
       - ¿qué frameworks conoces?
       - conocimientos técnicos
+      - ¿qué tecnologías usas en tus proyectos?
+      - ¿qué tecnología usas para desarrollar aplicaciones?
+      - tecnologías que usa Gervasio
     respuesta: >-
       Lenguajes: JavaScript, TypeScript, Python, C#, SQL, HTML y CSS. En frontend
       uso React, Next.js y Vite; en backend Node.js con Express, FastAPI,
@@ -552,7 +608,9 @@ intenciones:
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
       (juego de deducción), BodegaNet (inventario y kardex en .NET) y Control
       de Flota (vehículos, vencimientos y gastos con Node.js), más tres
-      herramientas en FastAPI: DataLab, DocFlow y CloudOps. Todas están en el [catálogo](proyectos/).
+      herramientas en FastAPI: DataLab, DocFlow y CloudOps. También puede
+      probar el [Laboratorio de IA](laboratorio-ia/). Los once proyectos
+      están en el [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
   - id: proyecto_destacado
@@ -711,6 +769,31 @@ intenciones:
       responden y registra incidentes. Cada visitante entra con una sesión
       temporal que se borra a las 24 horas.
     sugerencias: [backend, devops]
+
+  - id: algoritmos
+    boton: "¿Qué puedo probar en el Laboratorio de IA?"
+    boton_informal: "¿Cómo juego al gato?"
+    claves: [laboratorio de ia, algoritmos, minimax, tres en raya, monte carlo, mcts, búsqueda binaria, mochila, programación dinámica, rutas de reparto, vendedor viajero, 2-opt]
+    ejemplos:
+      - ¿qué hace el laboratorio de ia?
+      - quiero jugar al gato
+      - ¿cómo funciona minimax?
+      - comparar rutas en la bodega
+      - ¿dónde se prueban algoritmos?
+      - búsqueda binaria y ordenamiento
+      - monte carlo y mcts
+      - ejemplos de programación dinámica
+      - algoritmos voraces
+      - tres en raya
+      - ¿cómo optimizas una ruta de reparto?
+    respuesta: >-
+      En el [Laboratorio de IA](laboratorio-ia/) puede comparar búsquedas y
+      ordenamientos, planificar reservas o compras, optimizar una ruta de
+      reparto (vecino más cercano, 2-opt y el óptimo exacto) y jugar al gato
+      contra minimax, azar, Monte Carlo o MCTS. Todo se ejecuta en el navegador.
+      Ordenar y buscar datos son tareas de apoyo. El laboratorio también
+      muestra búsqueda de IA clásica y simulación, sin entrenar un modelo.
+    sugerencias: [proyectos, laboratorios]
 
   - id: portafolio_hecho
     boton: "¿Cómo construyó este portafolio?"
@@ -1000,6 +1083,10 @@ intenciones:
       - ¿cuál es tu correo?
       - ¿tienes email?
       - quiero contactarte
+      - quiero comunicarme con Gervasio
+      - quiero contratarte para un proyecto
+      - quiero ofrecerte trabajo
+      - ¿puedo escribirte por gmail?
       - ¿me das tu número?
       - ¿tienes teléfono?
       - ¿cómo te escribo?
@@ -1169,28 +1256,6 @@ intenciones:
       [Ver el caso](casos/flota/).
     sugerencias: [proyectos, a_pedido]
 
-  - id: laboratorio_ia
-    boton: "¿Qué hay en el laboratorio de IA?"
-    boton_informal: "¿Qué onda el laboratorio de IA?"
-    claves: [laboratorio de ia, inteligencia artificial, minimax, alfa beta, poda, a estrella, búsqueda en anchura, vendedor viajero, 2-opt, rutas de reparto, algoritmos]
-    ejemplos:
-      - ¿qué algoritmos de ia tienes?
-      - háblame del laboratorio de inteligencia artificial
-      - ¿implementaste minimax?
-      - ¿sabes de algoritmos de búsqueda?
-      - ¿qué es lo de las rutas de reparto?
-      - ¿hiciste algo de inteligencia artificial?
-      - ¿cómo optimizas una ruta?
-      - juego del gato contra la máquina
-    respuesta: >-
-      El [laboratorio de IA](laboratorio-ia/) corre en tu navegador con tres
-      algoritmos que estudié en la carrera: gato contra minimax, que cuenta
-      cuántos nodos ahorra la poda alfa-beta; A* contra búsqueda en anchura
-      en un mapa con muros; y rutas de reparto, que arma la ruta con la
-      parada más cercana, la mejora con 2-opt y reubicación, y con pocas
-      paradas la compara con el óptimo exacto.
-    sugerencias: [proyectos, flota]
-
   - id: a_pedido
     boton: "¿Puede hacer una app para mi negocio?"
     boton_informal: "¿Me podí hacer una app?"
@@ -1356,14 +1421,14 @@ intenciones:
       Puedo informarle sobre los proyectos de Gervasio (TaskFlow, ReservaYa,
       TiendaNova, BodegaNet, Snake, Interrogatorio y sus herramientas), las
       tecnologías que usa, su formación y experiencia, su disponibilidad y
-      cómo contactarlo. También le indico la hora en Chile y, para el clima,
-      el dólar o las noticias, le comparto un enlace confiable.
+      cómo contactarlo. También puedo guiarle por el sitio, simular una compra,
+      preparar un correo en Gmail y recibir propuestas para aprender.
     respuesta_informal: >-
       Te puedo contar de los proyectos de Gervasio (TaskFlow, ReservaYa,
       TiendaNova, BodegaNet, Snake, Interrogatorio y sus herramientas), qué
       tecnologías usa, qué estudió, su experiencia, disponibilidad y cómo
-      contactarlo. También te digo la hora y, para clima, dólar o noticias, te
-      paso un link confiable.
+      contactarlo. También te guío por la página, simulo pedidos, preparo un
+      correo en Gmail o recibo tus sugerencias para aprender.
     sugerencias: [presentacion, proyectos, contacto]
 
   - id: molestia

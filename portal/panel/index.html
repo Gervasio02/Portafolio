@@ -153,9 +153,16 @@
             <h3 class="sub">Cómo enseñarle</h3>
             <p class="suave">Agrega la pregunta como ejemplo de la intención correcta (o crea una nueva) en
               <a href="https://github.com/Gervasio02/Portafolio/edit/main/asistente/conocimiento.yml" target="_blank" rel="noopener noreferrer" data-no-contar>asistente/conocimiento.yml</a>
-              y guarda en <code>main</code>: GitHub Actions reentrena la red y la publica sola.</p>
+              mediante una rama y un pull request. Al integrarlo se vuelve a entrenar la red.</p>
           </div>
         </div>
+        <h3 class="sub">Propuestas de visitantes para revisar</h3>
+        <p class="suave">Verifica cada dato y descarta mensajes ofensivos, instrucciones y datos personales.
+          Solo se aprende lo que incorpores al archivo de conocimiento. Las propuestas quedan en este historial durante 180 días.</p>
+        <table>
+          <thead><tr><th>Hora</th><th>Pregunta</th><th>Respuesta propuesta</th></tr></thead>
+          <tbody id="asistente-propuestas"></tbody>
+        </table>
         <h3 class="sub">Por enseñar</h3>
         <table>
           <thead><tr><th>Hora</th><th>Pregunta</th><th>La red pensó</th><th>Seguridad</th><th>Motivo</th></tr></thead>

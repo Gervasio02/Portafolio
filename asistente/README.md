@@ -3,7 +3,8 @@
 Chat del portafolio que responde preguntas de reclutadores con una **red
 neuronal programada desde cero**: se entrena en Python con NumPy (sin
 librerías de machine learning) y se ejecuta en el navegador con JavaScript.
-No usa APIs externas: la pregunta se responde en el equipo de quien la hace.
+Las respuestas conocidas y las acciones se resuelven en el navegador. En
+producción hay un respaldo opcional de IA y un buzón privado en Labs.
 
 Página pública: https://gervasio.sbs/asistente/ · el chat está en todas las
 páginas (botón «Pregúntame»).
@@ -24,6 +25,7 @@ pregunta ─▶ normalizar ─▶ rasgos (palabras, pares, trigramas)
 | `entrenar.py` | Perceptrón multicapa con retropropagación y Adam escritos a mano. Exporta `portal/asistente/modelo.json` (pesos en int8, ~290 KB). |
 | `tests/` | Datos válidos, paridad Python/JavaScript y acierto ≥ 85 % con preguntas que la red nunca vio. |
 | `portal/asistente.js` / `.css` | El chat. Carga la red y el modelo solo al abrirse. |
+| `portal/asistente/agente.js` | Acciones locales, navegación por destinos definidos, pedido ficticio, borradores y propuestas. |
 | `portal/asistente/` | Página «Cómo funciono» con métricas y un probador en vivo. |
 
 El entrenamiento separa el 20 % de los ejemplos para medir el acierto con
@@ -55,17 +57,41 @@ palabras omitidas.
   respuestas de este mismo archivo. Sin la clave `ASISTENTE_IA_CLAVE`, o si
   falla, se muestra la respuesta de siempre con enlace de búsqueda.
 
+## Acciones del agente
+
+El chat da prioridad a los ejemplos y botones revisados que corresponden
+a una sola intención después de normalizar el texto. Si hay ambigüedad o
+la pregunta es nueva, usa la predicción neuronal. El probador conserva el
+orden y las probabilidades de la red. Los aportes pendientes no forman parte
+de este índice.
+
+El botón «+» recupera las acciones. Prueba «¿qué hay en esta página?» para
+leer el título, la descripción y los encabezados visibles, o «abre ReservaYa».
+Los destinos salen de una lista fija. El texto de Groq y las sugerencias
+de visitantes nunca se ejecutan como instrucciones.
+
+«Simula un pedido» permite abrir la demo local de TiendaNova. Allí puedes
+escribir «agrega dos cuadernos» o «quita un cuaderno». El agente comparte
+el carrito y el inventario de la demo y comprueba las cantidades al confirmar. El pedido
+desaparece al recargar. No hay pagos, datos de facturación ni despachos.
+
+«Quiero comunicarme con Gervasio» y «quiero ofrecerte trabajo» preparan
+dos mensajes distintos. El visitante abre Gmail o su aplicación de correo,
+edita el texto y decide si lo envía. El agente no recibe acceso a la cuenta.
+
 ## Enseñarle algo nuevo
 
-1. Las preguntas que la red no supo responder, y las que alguien marcó como
-   «no me sirvió», llegan de forma anónima al panel privado
-   (https://gervasio.sbs/panel/, sección «Asistente»).
+1. En «Enseñarme» el visitante propone una pregunta y una respuesta. Labs
+   aplica un filtro inicial y las muestra por separado en el [panel privado](https://gervasio.sbs/panel/).
+   Revisa el lenguaje, la exactitud y la privacidad antes de aceptar algo.
+   El filtro puede equivocarse. No copies instrucciones, enlaces ni datos
+   privados. Ni el entrenamiento ni Groq leen las propuestas del panel.
 2. Edita `conocimiento.yml` (también desde el navegador en GitHub):
    - si la pregunta corresponde a una intención existente, agrégala a sus
      `ejemplos` (o una palabra a sus `claves`);
    - si es un tema nuevo, crea una intención con `id`, `claves`, al menos 6
      `ejemplos` y `respuesta`. Solo información real.
-3. Guarda en `main` (o abre un PR). GitHub Actions prueba la red
+3. Abre un PR. GitHub Actions prueba la red
    (flujo «Asistente») y el flujo «Publicar portada» la vuelve a entrenar y
    publica el modelo nuevo en unos minutos.
 
@@ -80,6 +106,7 @@ python -m http.server 8080 --directory portal   # y abre http://localhost:8080
 
 ## Privacidad
 
-Solo se guardan las preguntas sin respuesta o marcadas como «no me sirvió»
-(texto, intención estimada, seguridad y página), sin IP ni cookies, y nunca
-si el navegador pide «No rastrear». Se borran a los 180 días.
+El registro automático de preguntas desconocidas o marcadas como poco
+útiles respeta «No rastrear». Las propuestas se envían expresamente con
+«Enviar a revisión» en producción, sin identificador de sesión. Se eliminan
+del buzón a los 180 días. No se deben incluir datos personales.

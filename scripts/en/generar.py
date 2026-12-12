@@ -24,8 +24,8 @@ P=[
   "Extracts data from fictional invoices in text, PDF or scanned images (OCR). Nothing is approved without human review.","FastAPI · Python · OCR"),
  ("CloudOps","Tool",A("labs")+"/cloudops",A("labs")+"/health","../laboratorio.html",
   "Checks whether the portfolio's apps respond and how long they take, with incidents and alerts per service.","FastAPI · Python"),
- ("AI algorithms","Tool","../laboratorio-ia/",None,None,
-  "Tic-tac-toe against minimax with alpha-beta pruning, A* against breadth-first search and optimized delivery routes. Runs entirely in your browser.","JavaScript · Canvas"),
+ ("AI lab","Lab","../laboratorio-ia/",None,None,
+  "Five families of algorithms on fictional data: warehouse and delivery routes, search, sorting, bookings, a knapsack budget and tic-tac-toe against minimax or Monte Carlo. Runs entirely in your browser.","JavaScript · Canvas"),
 ]
 cards=[]
 for n,t,url,sal,ficha,txt,stack in P:

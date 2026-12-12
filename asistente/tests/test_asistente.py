@@ -23,6 +23,9 @@ RED_JS = RAIZ / "portal" / "asistente" / "red.js"
 # Preguntas que NO están en conocimiento.yml, redactadas como las haría un
 # reclutador. Miden si la red generaliza en vez de memorizar.
 PREGUNTAS_NUEVAS = [
+    ("quiero hacer una compra de prueba", "simular_pedido"),
+    ("¿puedo enseñarte una respuesta?", "ensenar"),
+    ("ayúdame a navegar por esta página", "navegar"),
     ("¿qué carrera estudiaste?", "formacion"),
     ("¿en qué lenguajes de programación tienes experiencia?", "stack"),
     ("¿has trabajado con react?", "frontend"),
@@ -92,6 +95,14 @@ def test_conocimiento_valido(intenciones):
     assert "fuera_de_tema" in ids
     for intencion in intenciones:
         assert len(intencion["ejemplos"]) >= 6, intencion["id"]
+
+
+def test_prioriza_solo_preguntas_revisadas_sin_ambiguedad(intenciones):
+    revisadas = entrenar.preguntas_revisadas(intenciones)
+    assert revisadas[normalizar("¿QUÉ tecnologías usas?")] == "stack"
+    assert revisadas[normalizar("¿Qué tecnologías domina?")] == "stack"
+    repetidas = [{"id": "a", "ejemplos": ["¿Cómo va?"]}, {"id": "b", "ejemplos": ["como va"]}]
+    assert not entrenar.preguntas_revisadas(repetidas)
 
 
 def test_normalizar_quita_tildes_y_signos():

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Algoritmos clásicos de inteligencia artificial en vivo: gato contra minimax con poda alfa-beta y búsqueda de rutas con A* comparada con búsqueda en anchura.">
+  <meta name="description" content="Explora búsqueda, ordenamiento, estrategias voraces, programación dinámica y simulación con rutas, reservas y tres en raya en tu navegador.">
   <meta name="theme-color" content="#0b0812">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="canonical" href="https://gervasio.sbs/laboratorio-ia/">
   <meta property="og:title" content="Laboratorio de IA · Gervasio Torres">
-  <meta property="og:description" content="Juega al gato contra minimax y mira cuántos nodos ahorra la poda alfa-beta; dibuja muros y compara A* con búsqueda en anchura.">
+  <meta property="og:description" content="Explora búsqueda, ordenamiento, estrategias voraces, programación dinámica y simulación con rutas, reservas y tres en raya en tu navegador.">
   <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/laboratorio-ia/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
   <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
   <title>Laboratorio de IA · Gervasio Torres</title>
@@ -23,6 +23,9 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="manifest" href="../site.webmanifest">
   <script src="../tema-modo.js"></script>
+  <script src="algoritmos.js" defer></script>
+  <script src="gato.js" defer></script>
+  <script src="partida.js" defer></script>
   <script src="ia.js" defer></script>
   <script src="rutas.js" defer></script>
   <script src="../analitica.js" defer></script>
@@ -37,63 +40,152 @@
   </header>
 
   <main class="shell ia" id="contenido">
-    <section class="ia-lead">
-      <p class="eyebrow">Laboratorio de IA</p>
-      <h1>Algoritmos que piensan, en vivo.</h1>
-      <p class="project-summary">Tres algoritmos que estudié en Inteligencia Artificial, escritos en JavaScript y corriendo en tu navegador. Cada uno muestra cuánto trabajo hizo para decidir.</p>
+    <div class="entrada">
+      <div>
+        <h1>Laboratorio de <span>IA</span></h1>
+        <p>Prueba cinco familias de algoritmos con datos ficticios. Cambia las entradas y sigue cada decisión.</p>
+      </div>
+      <details class="contexto">
+        <summary>¿Todo esto es IA?</summary>
+        <p>Las familias se superponen. La búsqueda voraz, por ejemplo, también es una forma de explorar rutas. Ordenar o hacer búsqueda binaria son tareas de apoyo y por sí solas no son IA. La IA clásica usa búsqueda y planificación para decidir, como en A* y minimax. Monte Carlo estima resultados por simulación y MCTS combina simulación y búsqueda. Aquí ejecuto reglas en tu navegador, sin entrenar un modelo.</p>
+      </details>
+    </div>
+    <div id="familias" role="group" aria-label="Familias de algoritmos">
+      <button data-familia="busqueda"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Búsqueda</button>
+      <button data-familia="orden"><svg viewBox="0 0 24 24"><path d="M3 5h11M3 11h8M3 17h5M18 4v16m-4-4 4 4 4-4"/></svg>Ordenamiento</button>
+      <button data-familia="voraces"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>Voraces</button>
+      <button data-familia="dinamica"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 3v18m6-6h6m-6 0v6"/></svg>Programación dinámica</button>
+      <button data-familia="probabilidad"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.2M16 8h.2M12 12h.2M8 16h.2M16 16h.2" stroke-width="3"/></svg>Probabilísticos</button>
+    </div>
+    <noscript>Activa JavaScript para usar los experimentos.</noscript>
+    <div class="cabecera">
+      <h2 id="titulo"></h2>
+      <div id="escenas" class="fila" role="group" aria-label="Experimentos"></div>
+    </div>
+
+    <section id="bodega" class="doble" aria-label="Rutas de bodega" hidden>
+      <div class="panel">
+        <div class="fila" id="herramientas" role="group" aria-label="Editar mapa">
+          <button aria-pressed="true">Obstáculo</button><button>Origen</button><button>Destino</button>
+          <button id="r-limpiar">Limpiar</button><button id="r-ejemplo">Reiniciar</button>
+        </div>
+        <p>Toca el mapa o usa las flechas y Espacio para editar una celda.</p>
+        <div id="rejilla" role="grid" aria-label="Bodega de once columnas y siete filas"></div>
+        <div class="leyenda"><span>O · Origen</span><span>D · Destino</span><span class="explorada">● Explorada</span><span class="frontera">◇ Frontera</span><span class="trazo">━ Ruta</span></div>
+        <div id="r-pasos"></div>
+        <p id="r-lectura" role="status"></p>
+      </div>
+      <div class="panel">
+        <h3>Comparación de rutas</h3>
+        <p>Elige un método para ver su recorrido. Cada movimiento horizontal o vertical cuesta un paso. La frontera contiene las celdas pendientes de explorar.</p>
+        <div id="resultados-ruta"></div>
+        <p id="r-estado" class="nota" role="status"></p>
+        <p id="criterio"></p>
+        <div class="fila"><button id="r-buscar" class="principal">Buscar ruta</button><button id="r-laberinto">Muros al azar</button></div>
+      </div>
     </section>
 
-    <section class="ia-bloque" aria-labelledby="gato-titulo">
-      <div class="ia-texto">
-        <h2 id="gato-titulo">Gato contra minimax</h2>
-        <p>La máquina revisa todas las partidas posibles y elige la jugada que mejor resiste tu mejor respuesta. Con poda alfa-beta descarta ramas que no pueden cambiar la decisión: misma jugada, muchos menos nodos.</p>
-        <dl class="ia-datos">
-          <div><dt>Nodos sin poda</dt><dd id="g-sin">–</dd></div>
-          <div><dt>Nodos con poda</dt><dd id="g-con">–</dd></div>
-          <div><dt>Ahorro</dt><dd id="g-ahorro">–</dd></div>
-        </dl>
-        <p class="ia-estado" id="g-estado" role="status" aria-live="polite">Te toca: eres la X.</p>
-        <p class="ia-acciones"><button type="button" class="ia-boton" id="g-reiniciar">Nueva partida</button><button type="button" class="ia-boton ia-sec" id="g-maquina">Que empiece la máquina</button></p>
+    <section id="reparto" class="doble" aria-label="Rutas de reparto" hidden>
+      <div class="panel">
+        <canvas class="tsp" id="tsp" width="640" height="400" role="img" aria-label="Mapa con la bodega (cuadrado verde), las paradas y la ruta del furgón. Toca para agregar una parada."></canvas>
+        <label class="ia-rango">Paradas <output id="t-cantidad-valor">8</output>
+          <input type="range" id="t-cantidad" min="4" max="30" value="8"></label>
+        <p>Toca el mapa para sumar paradas.</p>
       </div>
-      <div class="gato" id="gato" role="grid" aria-label="Tablero del gato"></div>
-    </section>
-
-    <section class="ia-bloque" aria-labelledby="ruta-titulo">
-      <div class="ia-texto">
-        <h2 id="ruta-titulo">A* contra búsqueda en anchura</h2>
-        <p>Toca las celdas para poner o quitar muros y busca la ruta de la esquina verde a la roja. A* usa la distancia que falta como pista; la búsqueda en anchura avanza parejo en todas direcciones. Las dos encuentran el camino más corto, pero A* revisa menos celdas.</p>
-        <dl class="ia-datos">
-          <div><dt>Celdas con A*</dt><dd id="r-astar">–</dd></div>
-          <div><dt>Celdas en anchura</dt><dd id="r-bfs">–</dd></div>
-          <div><dt>Largo de la ruta</dt><dd id="r-largo">–</dd></div>
-        </dl>
-        <p class="ia-estado" id="r-estado" role="status" aria-live="polite">Dibuja muros o busca directo.</p>
-        <p class="ia-acciones"><button type="button" class="ia-boton" id="r-buscar">Buscar ruta</button><button type="button" class="ia-boton ia-sec" id="r-laberinto">Muros al azar</button><button type="button" class="ia-boton ia-sec" id="r-limpiar">Limpiar</button></p>
-      </div>
-      <div class="rejilla-caja">
-        <div class="rejilla" id="rejilla" aria-label="Mapa para buscar la ruta"></div>
-        <ul class="leyenda" aria-label="Colores del mapa"><li class="l-inicio">Inicio</li><li class="l-meta">Meta</li><li class="l-muro">Muro</li><li class="l-visto">Revisada por A*</li><li class="l-ruta">Ruta</li></ul>
-      </div>
-    </section>
-
-    <section class="ia-bloque" aria-labelledby="tsp-titulo">
-      <div class="ia-texto">
-        <h2 id="tsp-titulo">Rutas de reparto</h2>
-        <p>Un furgón sale de la bodega (el cuadrado verde), pasa por todas las paradas y vuelve. Primero arma la ruta yendo siempre a la parada más cercana; después la mejora con búsqueda local: 2-opt invierte un tramo y la reubicación mueve una parada a otro punto, mientras la ruta se acorte. Con hasta 8 paradas también prueba todas las rutas posibles para comparar con el óptimo exacto.</p>
+      <div class="panel">
+        <h3>Ruta del furgón</h3>
+        <p>El furgón sale de la bodega, pasa por todas las paradas y vuelve. Primero va siempre a la parada más cercana (una decisión voraz); después la mejora con búsqueda local: 2-opt invierte un tramo y la reubicación mueve una parada, mientras la ruta se acorte. Con hasta 8 paradas también prueba todas las rutas posibles para compararla con el óptimo exacto.</p>
         <dl class="ia-datos">
           <div><dt>Más cercana primero</dt><dd id="t-vecino">–</dd></div>
           <div><dt>Tras mejorar</dt><dd id="t-2opt">–</dd></div>
           <div><dt>Óptimo exacto</dt><dd id="t-optimo">–</dd></div>
         </dl>
-        <label class="ia-rango">Paradas <output id="t-cantidad-valor">8</output>
-          <input type="range" id="t-cantidad" min="4" max="30" value="8"></label>
-        <p class="ia-estado" id="t-estado" role="status" aria-live="polite">Pulsa «Optimizar ruta».</p>
-        <p class="ia-acciones"><button type="button" class="ia-boton" id="t-optimizar">Optimizar ruta</button><button type="button" class="ia-boton ia-sec" id="t-nuevas">Nuevas paradas</button></p>
+        <p id="t-estado" class="nota" role="status" aria-live="polite">Pulsa «Optimizar ruta».</p>
+        <div class="fila"><button id="t-optimizar" class="principal">Optimizar ruta</button><button id="t-nuevas">Nuevas paradas</button></div>
       </div>
-      <canvas class="tsp" id="tsp" width="640" height="400" aria-label="Mapa con la bodega, las paradas y la ruta del furgón. Toca para agregar una parada." role="img"></canvas>
+    </section>
+
+    <section id="lista" class="panel" aria-label="Búsqueda de datos" hidden>
+      <p>Escribe hasta 20 enteros separados por comas o deja la lista vacía. Los índices parten en cero.</p>
+      <form id="l-form" class="fila">
+        <label class="flexible">Lista<input id="datos" maxlength="150" autocomplete="off"></label>
+        <label>Objetivo<input id="objetivo" type="number" required min="-9999" max="9999"></label>
+        <button class="principal">Comparar</button>
+      </form>
+      <div class="fila" id="ejemplos-lista"></div>
+      <div id="l-pasos"></div>
+      <div id="busquedas" class="par" role="status"></div>
+      <p>Las complejidades indican el peor caso de la búsqueda. Una comparación equivale a consultar un índice frente al objetivo. La validación del orden recorre la lista aparte en O(n). Nunca reordeno tus datos.</p>
+    </section>
+
+    <section id="ordenes" class="panel" aria-label="Órdenes de trabajo" hidden>
+      <p>Ordena por prioridad ascendente. Cada letra identifica una orden. Un método estable mantiene el orden original de las letras con igual prioridad.</p>
+      <div class="fila">
+        <label>Conjunto<select id="conjunto"><option>Con duplicados</option><option>Ordenado</option><option>Invertido</option></select></label>
+        <button id="medir" class="principal">Volver a medir</button><button id="o-reset">Reiniciar</button>
+      </div>
+      <div id="entrada-orden"></div>
+      <div id="o-pasos"></div>
+      <div id="ordenamientos" role="status"></div>
+      <p>Cuento una comparación por par de prioridades consultado y una escritura por asignación a la lista principal. Un intercambio escribe dos veces y puede mostrar una letra repetida entre ambas. Omito las copias auxiliares.</p>
+      <p>El tiempo es el promedio de 500 ejecuciones sin traza ni dibujo. Varía entre equipos y mediciones. Una muestra pequeña no determina un ganador universal.</p>
+    </section>
+
+    <section id="agenda" class="panel" aria-label="Reservas de una cancha" hidden>
+      <p>Una reserva puede empezar justo al terminar la anterior. Cambia el objetivo sin modificar las reservas.</p>
+      <div class="fila">
+        <label>Agenda<select id="jornada"><option>Mañana</option><option>Día completo</option></select></label>
+        <button id="cantidad">Más reservas</button><button id="ingresos">Más ingresos</button><button id="a-reset">Reiniciar</button>
+      </div>
+      <div id="planes" class="par" role="status"></div>
+      <div id="decisiones"></div>
+    </section>
+
+    <section id="presupuesto" class="panel" aria-label="Mochila 0/1" hidden>
+      <p>Equipa una bodega con hasta 100 créditos. Puedes comprar cada artículo una sola vez. Intenta superar los 12 puntos del lector.</p>
+      <div class="fila">
+        <label class="flexible">Presupuesto en créditos<input type="range" min="0" max="100" value="10" id="credito"></label>
+        <output for="credito" id="saldo"></output><button id="m-reset">Reiniciar</button>
+      </div>
+      <div id="mochila" role="status"></div>
+    </section>
+
+    <section id="juego" aria-label="Tres en raya" hidden>
+      <div class="doble">
+        <div class="panel">
+          <div class="fila">
+            <label>Posición inicial<select id="posicion"><option>Tablero vacío</option><option>Victoria inmediata</option><option>Amenaza a bloquear</option><option>Empate a una jugada</option><option>Empate final</option><option>Partida ganada</option></select></label>
+            <button id="g-reiniciar">Nueva partida</button>
+          </div>
+          <div class="gato" id="gato" role="group" aria-label="Casillas del gato"></div>
+          <p id="g-estado" role="status"></p>
+          <div class="fila"><button id="g-maquina">Que empiece la máquina</button><button id="ceder">Juega por mí</button></div>
+        </div>
+        <div class="panel">
+          <h3>Juega contra la máquina</h3>
+          <p>Elige rival y toca una casilla. La máquina responde automáticamente. También puedes comparar las jugadas del turno actual sin mover fichas.</p>
+          <div class="fila">
+            <label>Rival<select id="rival"><option>MCTS</option><option>Monte Carlo</option><option>Azar</option><option>Minimax</option></select></label>
+            <label>Simulaciones por método (9 a 100.000)<input id="total" type="number" min="9" max="100000" value="900" required></label>
+            <label>Semilla<input id="semilla" type="number" min="0" max="4294967295" value="42" required></label>
+          </div>
+          <div class="fila"><button id="comparar" class="principal">Comparar jugadas</button><button id="cancelar" disabled>Cancelar</button></div>
+          <p id="avance" role="status"></p>
+          <div id="poda">
+            <h3>Minimax y poda alfa-beta</h3>
+            <p>Minimax prevé la mejor respuesta del rival. La poda omite ramas que ya no pueden cambiar la decisión. Compara los nodos de la última jugada de minimax.</p>
+            <dl><div><dt>Sin poda</dt><dd id="g-sin">–</dd></div><div><dt>Con poda</dt><dd id="g-con">–</dd></div><div><dt>Ahorro</dt><dd id="g-ahorro">–</dd></div></dl>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Azar, Monte Carlo y MCTS</h3>
+        <p>Azar elige una casilla libre sin simular. Monte Carlo reparte las partidas por turnos entre las jugadas y elige la mejor media. MCTS selecciona con UCT, expande una rama, simula al azar y propaga el resultado según quién jugó en cada nivel. Combina buenas medias con exploración de jugadas poco probadas y elige la más visitada.</p>
+        <p>Cada partida vale 1 por ganar, ½ por empatar y 0 por perder. La media estima puntos, sin garantizar el resultado. Repite la comparación con la misma posición, semilla y presupuesto para reproducirla.</p>
+        <div id="estadisticas"></div>
+      </div>
     </section>
   </main>
-
   <footer class="shell footer"><span>Laboratorio de IA · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
 </body>
 </html>

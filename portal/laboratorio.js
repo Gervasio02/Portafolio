@@ -275,10 +275,59 @@ function cancelReservation(entry, focusKey) {
   refresh(`Horario ${entry.hour} liberado.`, focusKey);
 }
 
-function renderStore() {
-  const store = state.tiendanova;
+function resumenCarrito(store) {
   const count = store.cart.reduce((sum, amount) => sum + amount, 0);
   const total = products.reduce((sum, product, index) => sum + product.price * store.cart[index], 0);
+  return { count, total };
+}
+
+function confirmarPedido(store) {
+  const { count, total } = resumenCarrito(store);
+  if (!count || store.cart.some((quantity, index) => quantity > store.stock[index])) return;
+  const order = { id: store.orders.length + 1, quantities: [...store.cart], total, stage: 0 };
+  store.orders.unshift(order);
+  store.cart.forEach((quantity, index) => {
+    store.stock[index] -= quantity;
+    store.cart[index] = 0;
+  });
+  store.view = "pedidos";
+  refresh(`Pedido de prueba ${order.id} confirmado.`, "view-pedidos");
+  return order.id;
+}
+
+// El agente trabaja sobre la misma demo y comprueba de nuevo el carrito
+// antes de confirmar, por si el visitante lo editó fuera del chat.
+if (document.body.dataset.demo === "tiendanova") {
+  window.TiendaDePrueba = {
+    consultar() {
+      const tienda = state.tiendanova;
+      return {
+        productos: products.map((p, i) => ({
+          nombre: p.name, precio: money.format(p.price),
+          unidades: tienda.cart[i], disponibles: tienda.stock[i],
+        })),
+        total: money.format(resumenCarrito(tienda).total),
+      };
+    },
+    cambiar(indice, cambio) {
+      const tienda = state.tiendanova;
+      if (!products[indice] || !Number.isInteger(cambio)) return;
+      const unidades = tienda.cart[indice] + cambio;
+      if (unidades < 0 || unidades > tienda.stock[indice]) return;
+      tienda.cart[indice] = unidades;
+      tienda.view = "carrito";
+      refresh("Carrito de prueba actualizado.");
+    },
+    confirmar(unidades) {
+      const tienda = state.tiendanova;
+      if (tienda.cart.every((n, i) => n === unidades[i])) return confirmarPedido(tienda);
+    },
+  };
+}
+
+function renderStore() {
+  const store = state.tiendanova;
+  const { count, total } = resumenCarrito(store);
   const nav = node("div", "", "store-views");
   nav.setAttribute("role", "group");
   nav.setAttribute("aria-label", "Vistas de TiendaNova");
@@ -376,17 +425,9 @@ function renderCart(store, grid, count, total) {
   }
 
   const summary = node("section", "", "lab-cell");
-  const buy = button("Aprobar pago", () => {
-    if (!count || store.cart.some((quantity, index) => quantity > store.stock[index])) return;
-    const order = { id: store.orders.length + 1, quantities: [...store.cart], total, stage: 0 };
-    store.orders.unshift(order);
-    store.cart.forEach((quantity, index) => {
-      store.stock[index] -= quantity;
-      store.cart[index] = 0;
-    });
-    store.view = "pedidos";
-    refresh(`Pedido de prueba ${order.id} confirmado.`, "view-pedidos");
-  }, { primary: true, disabled: !count, key: "payment" });
+  const buy = button("Aprobar pago", () => confirmarPedido(store), {
+    primary: true, disabled: !count, key: "payment",
+  });
   const decline = button("Rechazar pago", () => {
     feedback.textContent = "Pago de prueba rechazado. El carrito y el stock siguen iguales.";
   }, { disabled: !count });
