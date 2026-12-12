@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Taller 3D: modelos construidos con código en Three.js (el emblema GE, un furgón de la flota y un rack de bodega) con vista de material, malla, aristas, explosión por piezas y fabricación por capas.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/3d/">
+  <meta property="og:title" content="Taller 3D · Gervasio Torres">
+  <meta property="og:description" content="Modelos 3D hechos con código: gíralos, ábrelos por piezas y míralos fabricarse capa por capa.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/3d/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Taller 3D · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="taller.css">
+  <link rel="stylesheet" href="../tema-claro.css" />
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../tema-modo.js"></script>
+  <script type="module" src="taller.js"></script>
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a href="../a-pedido/">A pedido</a><a href="../arquitectura/">Arquitectura</a><a href="../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell taller" id="contenido">
+    <section class="taller-lead">
+      <p class="eyebrow">Taller 3D</p>
+      <h1>Modelos hechos con código.</h1>
+      <p class="project-summary">Cada modelo está construido pieza por pieza con Three.js, sin archivos externos: geometrías, materiales y luces escritos a mano. Arrastra para girar, usa la rueda o pellizca para acercar y cambia cómo lo ves.</p>
+    </section>
+
+    <section class="taller-zona" aria-label="Visor 3D">
+      <div class="taller-visor" id="visor">
+        <canvas id="lienzo" aria-label="Modelo 3D interactivo" role="img"></canvas>
+        <p class="taller-aviso" id="aviso" hidden></p>
+        <p class="taller-ayuda" aria-hidden="true">Arrastra para girar · rueda o pellizco para acercar</p>
+      </div>
+      <div class="taller-panel">
+        <fieldset>
+          <legend>Modelo</legend>
+          <div class="taller-opciones" id="modelos">
+            <button type="button" data-modelo="emblema" aria-pressed="true">Emblema GE</button>
+            <button type="button" data-modelo="furgon" aria-pressed="false">Furgón de la flota</button>
+            <button type="button" data-modelo="rack" aria-pressed="false">Rack de bodega</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Vista</legend>
+          <div class="taller-opciones" id="vistas">
+            <button type="button" data-vista="material" aria-pressed="true">Material</button>
+            <button type="button" data-vista="malla" aria-pressed="false">Malla</button>
+            <button type="button" data-vista="aristas" aria-pressed="false">Aristas</button>
+            <button type="button" data-vista="capas" aria-pressed="false">Capas</button>
+          </div>
+        </fieldset>
+        <label class="taller-rango">Explosión por piezas <output id="explosion-valor">0 %</output>
+          <input type="range" id="explosion" min="0" max="100" value="0"></label>
+        <label class="taller-check"><input type="checkbox" id="girar" checked> Giro automático</label>
+        <dl class="taller-datos" aria-live="polite">
+          <div><dt>Piezas</dt><dd id="d-piezas">–</dd></div>
+          <div><dt>Vértices</dt><dd id="d-vertices">–</dd></div>
+          <div><dt>Triángulos</dt><dd id="d-triangulos">–</dd></div>
+        </dl>
+        <p class="taller-nota" id="nota">El emblema de mi marca: marco hexagonal, cubo y una flecha que sube a producción.</p>
+      </div>
+    </section>
+
+    <section class="taller-bloque">
+      <h2>Qué muestra cada vista</h2>
+      <ul>
+        <li><strong>Material:</strong> luz de estudio con metales, plásticos y vidrio físicamente correctos.</li>
+        <li><strong>Malla:</strong> los triángulos que la tarjeta gráfica dibuja realmente.</li>
+        <li><strong>Aristas:</strong> solo los bordes duros, como un plano técnico.</li>
+        <li><strong>Capas:</strong> un plano de corte sube como una impresora 3D y revela el modelo de abajo hacia arriba. Es una ilustración, no un archivo para imprimir.</li>
+      </ul>
+      <p>El furgón es de mi app <a href="../casos/flota/">Control de Flota</a> y el rack de <a href="../bodeganet/">BodegaNet</a>. El código está en <a href="https://github.com/Gervasio02/Portafolio/blob/main/portal/modelos3d.js" target="_blank" rel="noopener noreferrer">modelos3d.js</a>.</p>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>Taller 3D · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

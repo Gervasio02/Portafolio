@@ -31,6 +31,8 @@
     <meta name="twitter:title" content="Gervasio Torres · Portafolio" />
     <meta name="twitter:description" content="Seis aplicaciones y tres laboratorios de desarrollo full stack." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
+    <link rel="stylesheet" href="tema-claro.css" />
+    <script src="tema-modo.js"></script>
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -49,6 +51,7 @@
     <link rel="stylesheet" href="asistente.css" />
     <script src="asistente.js" defer></script>
     <script src="schema.js" defer></script>
+    <script type="module" src="hero3d.js"></script>
   </head>
     <body>
     <div class="fondo-particulas" aria-hidden="true"><canvas></canvas></div>
@@ -102,6 +105,8 @@
           </p>
         </div>
 
+        <div class="inicio-lateral">
+        <div class="hero-3d" aria-hidden="true" title="Haz clic para girar el emblema"><img class="hero-3d-respaldo" src="marca/emblema.svg" width="200" height="200" alt="" /><canvas></canvas></div>
         <aside class="ficha" aria-labelledby="ficha-titulo">
           <h2 id="ficha-titulo">En resumen</h2>
           <dl>
@@ -111,6 +116,7 @@
           </dl>
           <a class="ficha-correo" href="mailto:Gervasiot19@gmail.com">Gervasiot19@gmail.com</a>
         </aside>
+        </div>
       </section>
 
       <!-- ============ CIFRAS ============ -->
@@ -354,6 +360,8 @@
           <a class="trabajo-tarjeta" href="a-pedido/"><span class="trabajo-tipo">Método</span><strong>App a pedido</strong><span>Seis etapas, del cuestionario inicial a la entrega con plan de reversa, con un caso ficticio que puedes recorrer.</span></a>
           <a class="trabajo-tarjeta" href="casos/flota/"><span class="trabajo-tipo">Proyecto propio</span><strong>Control de Flota</strong><span>Vehículos, conductores, vencimientos y gastos con roles validados en el servidor. Node.js 24 y SQLite.</span></a>
           <a class="trabajo-tarjeta" href="casos/automatizacion/"><span class="trabajo-tipo">Práctica profesional</span><strong>Automatización de facturas</strong><span>Un bot que recorre un portal, no duplica, se recupera solo y deja auditoría. 97 pruebas.</span></a>
+          <a class="trabajo-tarjeta" href="3d/"><span class="trabajo-tipo">Laboratorio</span><strong>Taller 3D</strong><span>Modelos hechos con código en Three.js: gíralos, ábrelos por piezas y míralos fabricarse capa por capa.</span></a>
+          <a class="trabajo-tarjeta" href="laboratorio-ia/"><span class="trabajo-tipo">Laboratorio</span><strong>Algoritmos de IA</strong><span>Juega al gato contra minimax con poda alfa-beta y compara A* con búsqueda en anchura.</span></a>
         </div>
       </section>
 

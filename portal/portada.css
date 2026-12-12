@@ -1344,7 +1344,7 @@ a:hover {
 /* ---------- Cómo trabajo ---------- */
 .trabajo-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
 }
 
@@ -1540,5 +1540,52 @@ a:hover {
 @media (prefers-reduced-motion: reduce) {
   .recorrido[open] {
     animation: none;
+  }
+}
+
+/* ---------- Emblema 3D del inicio (hero3d.js) ----------
+   En escritorio la columna derecha muestra el emblema sobre la ficha. Sin
+   WebGL o con «reducir movimiento» queda el SVG; con 3D, el lienzo lo
+   reemplaza con un fundido. El espacio se reserva siempre: no hay saltos. */
+.inicio-lateral {
+  display: grid;
+  gap: 1rem;
+}
+
+.hero-3d {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 15rem;
+  cursor: pointer;
+}
+
+.hero-3d-respaldo {
+  width: 9.5rem;
+  height: 9.5rem;
+  filter: drop-shadow(0 0 28px rgb(20 224 210 / 30%));
+  transition: opacity 0.8s ease;
+}
+
+.hero-3d canvas {
+  position: absolute;
+  inset: -2rem -3rem;
+  width: calc(100% + 6rem);
+  height: calc(100% + 4rem);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.hero-3d.lista canvas {
+  opacity: 1;
+}
+
+.hero-3d.lista .hero-3d-respaldo {
+  opacity: 0;
+}
+
+@media (max-width: 900px) {
+  .hero-3d {
+    display: none;
   }
 }

@@ -1,0 +1,134 @@
+/* Tema claro opcional. El sitio es oscuro por defecto (estilo del
+   portafolio); este tema solo se aplica cuando la persona lo elige con el
+   botón de la cabecera (tema-modo.js guarda la elección). Redefine las
+   variables de portada.css, tema.css y asistente.css, y corrige los pocos
+   fondos escritos a mano. */
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+  /* portada.css */
+  --fondo: #f7f4fc;
+  --superficie: #ffffff;
+  --superficie-2: #efe9f8;
+  --linea: #d9cfe9;
+  --linea-suave: #e8e1f3;
+  --texto: #1b1428;
+  --texto-suave: #564a6b;
+  --acento: #d4144a;
+  --acento-fuerte: #b3103d;
+  --acento-tinta: #ffffff;
+  --ok: #0c8a5d;
+  --aviso: #9a6200;
+  --error: #c62842;
+  --morado: #7c3aed;
+  --morado-fuerte: #6d28d9;
+  --brillo-rojo: 0 0 14px rgb(212 20 74 / 25%);
+  --brillo-morado: 0 0 18px rgb(124 58 237 / 18%);
+  /* tema.css (interiores) */
+  --bg: #f7f4fc;
+  --panel: #ffffff;
+  --panel-2: #efe9f8;
+  --text: #1b1428;
+  --muted: #564a6b;
+  --line: #d9cfe9;
+  --line-soft: #e8e1f3;
+  --mint: #d4144a;
+  --accent: #d4144a;
+  --wash: #efe9f8;
+}
+
+:root[data-tema="claro"] .asis {
+  --asis-fondo: #f7f4fc;
+  --asis-superficie: #ffffff;
+  --asis-superficie-2: #efe9f8;
+  --asis-linea: #d9cfe9;
+  --asis-texto: #1b1428;
+  --asis-suave: #564a6b;
+  --asis-rojo: #d4144a;
+  --asis-morado: #7c3aed;
+  --asis-morado-claro: #6d28d9;
+}
+
+:root[data-tema="claro"] body {
+  background-color: var(--fondo, var(--bg));
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(124 58 237 / 9%), transparent 70%),
+    linear-gradient(rgb(124 58 237 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(124 58 237 / 5%) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+
+/* El fondo espacial se atenúa: sobre claro solo quedan las líneas. */
+:root[data-tema="claro"] .fondo-particulas {
+  opacity: 0.28;
+  filter: invert(1) hue-rotate(180deg);
+}
+
+:root[data-tema="claro"] h1,
+:root[data-tema="claro"] .neon,
+:root[data-tema="claro"] .cifras strong,
+:root[data-tema="claro"] .caso-cifras strong {
+  text-shadow: none;
+}
+
+@media (min-width: 901px) {
+  :root[data-tema="claro"] .top {
+    background: rgb(247 244 252 / 88%);
+  }
+}
+
+:root[data-tema="claro"] .recorrido::backdrop {
+  background: rgb(27 20 40 / 45%);
+}
+
+:root[data-tema="claro"] .catalog-filters,
+:root[data-tema="claro"] .catalog-card {
+  background: var(--panel);
+}
+
+:root[data-tema="claro"] .catalog-filters input,
+:root[data-tema="claro"] .catalog-filters select {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+:root[data-tema="claro"] .taller-visor {
+  background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #e9e2f5 75%);
+}
+
+/* Botón de tema que agrega tema-modo.js en la navegación. */
+.boton-tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.boton-tema:hover {
+  background: rgb(127 127 127 / 12%);
+}
+
+:root[data-tema="claro"] .consola,
+:root[data-tema="claro"] .ficha,
+:root[data-tema="claro"] .pie-serpiente,
+:root[data-tema="claro"] .pie-serpiente span {
+  background: rgb(255 255 255 / 88%);
+}
+
+:root[data-tema="claro"] .top nav .volver-inicio {
+  color: var(--text);
+  border-color: var(--morado, #7c3aed);
+}
+
+:root[data-tema="claro"] .boton-tema:hover {
+  background: rgb(124 58 237 / 10%);
+}
