@@ -1,0 +1,23 @@
+/* Métricas públicas. Usa las variables de tema.css. */
+.metricas { padding: clamp(2rem, 6vw, 4rem) 0 3rem; }
+.metricas h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.06; margin: 0.4rem 0 1rem; }
+.metricas-lead .project-summary { max-width: 64ch; color: var(--muted); }
+.metricas-estado { color: var(--muted); font: 400 0.9rem var(--mono); }
+.metricas-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0; padding: 1.2rem 0; border-block: 1px solid var(--line-soft); }
+.metricas-cifras p { display: grid; margin: 0; }
+.metricas-cifras strong { font: 600 2rem/1.1 var(--mono); text-shadow: 0 0 18px rgb(255 46 99 / 35%); }
+.metricas-cifras span { color: var(--muted); font-size: 0.9rem; }
+.metricas-bloque { margin-top: 2rem; }
+.metricas-bloque h2 { font-size: 1.2rem; }
+.m-grafico { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; align-items: end; height: 10rem; padding-top: 0.5rem; border-bottom: 1px solid var(--line); }
+.m-grafico span { height: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--accent), #a855f7); transform-origin: bottom; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.metricas-columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.m-barras { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.m-barras li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; font-size: 0.92rem; }
+.m-barras span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.m-barras strong { font-family: var(--mono); }
+.m-barras i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--accent); transform-origin: left; }
+.metricas-nota { margin-top: 2.4rem; color: var(--muted); font-size: 0.88rem; }
+@media (max-width: 860px) { .metricas-columnas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .metricas-cifras { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .m-grafico span { transition: none; } }

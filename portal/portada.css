@@ -1589,3 +1589,105 @@ a:hover {
     display: none;
   }
 }
+
+/* ---------- Formulario de contacto ---------- */
+.contacto {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 40rem;
+  margin-top: 2rem;
+  padding: 1.4rem;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.contacto h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.contacto-fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.contacto label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.contacto input,
+.contacto select,
+.contacto textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 1rem var(--sans);
+}
+
+.contacto textarea {
+  resize: vertical;
+}
+
+.contacto [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.contacto .boton {
+  justify-self: start;
+}
+
+.contacto-trampa {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contacto-estado {
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 600;
+}
+
+.contacto-estado[data-tipo="error"] {
+  color: var(--error);
+}
+
+.contacto-estado[data-tipo="ok"] {
+  color: var(--ok);
+}
+
+.contacto-nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .contacto-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.colofon-enlaces {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.colofon-enlaces a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

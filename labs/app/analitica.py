@@ -139,6 +139,18 @@ class Almacen:
                     id {clave}, creado TEXT NOT NULL, pregunta TEXT NOT NULL,
                     intencion TEXT, confianza REAL, motivo TEXT NOT NULL, ruta TEXT)"""
             )
+            # Mensajes del formulario de contacto y mediciones de disponibilidad
+            # que hacen los navegadores de los visitantes (ver publico.py).
+            c.execute(
+                f"""CREATE TABLE IF NOT EXISTS contacto_mensajes(
+                    id {clave}, creado TEXT NOT NULL, nombre TEXT NOT NULL, correo TEXT NOT NULL,
+                    tipo TEXT NOT NULL, mensaje TEXT NOT NULL, leido INTEGER NOT NULL DEFAULT 0)"""
+            )
+            c.execute(
+                f"""CREATE TABLE IF NOT EXISTS disponibilidad(
+                    id {clave}, creado TEXT NOT NULL, servicio TEXT NOT NULL, ok INTEGER NOT NULL, ms INTEGER)"""
+            )
+            c.execute("CREATE INDEX IF NOT EXISTS disponibilidad_creado ON disponibilidad(creado)")
             # Columnas agregadas después: se suman sin perder los datos guardados.
             for tabla, columnas in NUEVAS_COLUMNAS.items():
                 if self.postgres:
@@ -190,11 +202,28 @@ class Almacen:
             nombres = [d[0] for d in cursor.description]
             return [dict(zip(nombres, fila)) for fila in cursor.fetchall()]
 
+    def guardar_fila(self, tabla: str, fila: dict):
+        """Inserta en una de las tablas propias (nombres fijos, nunca del usuario)."""
+        assert tabla in ("contacto_mensajes", "disponibilidad")
+        campos = tuple(fila)
+        with self._conexion() as c:
+            c.execute(
+                self._sql(f"INSERT INTO {tabla}({','.join(campos)}) VALUES({','.join('?' * len(campos))})"),
+                tuple(fila.values()),
+            )
+
+    def leer(self, consulta: str, parametros: tuple = ()) -> list[dict]:
+        with self._conexion() as c:
+            cursor = c.execute(self._sql(consulta), parametros)
+            nombres = [d[0] for d in cursor.description]
+            return [dict(zip(nombres, fila)) for fila in cursor.fetchall()]
+
     def purgar(self):
         limite = (datetime.now(timezone.utc) - timedelta(days=RETENCION_DIAS)).isoformat()
         with self._conexion() as c:
             c.execute(self._sql("DELETE FROM portafolio_eventos WHERE creado<?"), (limite,))
             c.execute(self._sql("DELETE FROM asistente_preguntas WHERE creado<?"), (limite,))
+            c.execute(self._sql("DELETE FROM disponibilidad WHERE creado<?"), (limite,))
 
 
 MOTIVOS = {"sin_respuesta", "no_sirvio"}
@@ -240,7 +269,7 @@ def _categoria(destino: str) -> str:
 
 
 def _proyecto(destino: str) -> str:
-    for nombre in ("taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "datalab", "docflow", "cloudops", "labs"):
+    for nombre in ("taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "flota", "datalab", "docflow", "cloudops", "labs"):
         if nombre in destino.lower():
             return nombre
     return ""
@@ -411,7 +440,7 @@ def resumir_detalle(eventos: list[dict], preguntas: list[dict], dias: int, ahora
     }
 
 
-def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> None:
+def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen":
     almacen = Almacen(sqlite_path)
     intentos: dict[str, deque] = defaultdict(deque)
     visitas_ip: dict[str, deque] = defaultdict(deque)
@@ -554,6 +583,11 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> None:
         datos = resumir([dict(e) for e in eventos], dias)
         datos["asistente"] = resumir_preguntas(preguntas)
         datos.update(resumir_detalle(eventos, preguntas, dias))
+        datos["mensajes"] = almacen.leer(
+            "SELECT creado,nombre,correo,tipo,mensaje FROM contacto_mensajes ORDER BY creado DESC LIMIT 50"
+        )
         respuesta = JSONResponse(datos)
         respuesta.headers["Cache-Control"] = "no-store"
         return cors(request, respuesta)
+
+    return almacen

@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Novedades · Portafolio de Gervasio Torres</title>
+    <link>https://gervasio.sbs/novedades/</link>
+    <atom:link href="https://gervasio.sbs/novedades/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Cada cambio que llega a producción en gervasio.sbs y sus apps.</description>
+    <language>es-cl</language>
+    <item>
+      <title>BodegaNet: enlaces directos a su app en Azure, como las demás</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/30</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/30</guid>
+      <pubDate>Sat, 12 Dec 2026 02:22:02 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada: pantalla de carga, estado, arquitectura, fluidez y logo GE</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/29</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/29</guid>
+      <pubDate>Sat, 12 Dec 2026 01:54:37 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada: partículas fluidas, sin tirones ni reacomodos</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/28</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/28</guid>
+      <pubDate>Fri, 27 Nov 2026 17:53:16 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada: estrellas, planetas y estrellas fugaces en el fondo</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/27</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/27</guid>
+      <pubDate>Fri, 27 Nov 2026 17:12:38 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada: partículas conectadas en toda la página</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/26</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/26</guid>
+      <pubDate>Fri, 27 Nov 2026 16:48:37 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada: partículas conectadas, línea neón en la cabecera y serpiente en el pie</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/25</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/25</guid>
+      <pubDate>Fri, 27 Nov 2026 14:07:09 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>wip panel detallado</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/24</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/24</guid>
+      <pubDate>Fri, 27 Nov 2026 05:31:13 +0000</pubDate>
+      <category>Portada, Asistente, Laboratorios</category>
+    </item>
+    <item>
+      <title>Navegación: botón «← Portafolio» en todas las apps y páginas interiores</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/23</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/23</guid>
+      <pubDate>Fri, 27 Nov 2026 05:13:00 +0000</pubDate>
+      <category>Portada, Laboratorios, BodegaNet, TaskFlow, ReservaYa, TiendaNova, Snake, Interrogatorio</category>
+    </item>
+    <item>
+      <title>Asistente: empieza formal y se adapta al tono del visitante</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/22</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/22</guid>
+      <pubDate>Fri, 27 Nov 2026 05:11:46 +0000</pubDate>
+      <category>Portada, Asistente, Laboratorios</category>
+    </item>
+    <item>
+      <title>Portadas ilustradas para Snake e Interrogatorio</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/21</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/21</guid>
+      <pubDate>Fri, 27 Nov 2026 04:31:49 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Asistente: escritura abreviada y aprendizaje de las preguntas del panel</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/20</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/20</guid>
+      <pubDate>Fri, 27 Nov 2026 00:15:32 +0000</pubDate>
+      <category>Portada, Asistente, Laboratorios</category>
+    </item>
+    <item>
+      <title>Labs: respaldo con IA responde cultura general y cambia de modelo sin cupo</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/19</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/19</guid>
+      <pubDate>Thu, 26 Nov 2026 23:49:53 +0000</pubDate>
+      <category>Laboratorios</category>
+    </item>
+    <item>
+      <title>Labs: el respaldo con IA prueba otros modelos de Groq si no hay acceso</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/18</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/18</guid>
+      <pubDate>Thu, 26 Nov 2026 23:44:26 +0000</pubDate>
+      <category>Laboratorios</category>
+    </item>
+    <item>
+      <title>Labs: registra el código de error del proveedor de IA (sin la clave)</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/17</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/17</guid>
+      <pubDate>Thu, 26 Nov 2026 23:38:10 +0000</pubDate>
+      <category>Laboratorios</category>
+    </item>
+    <item>
+      <title>Estabiliza el reintento de publicación en GitHub Pages</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/16</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/16</guid>
+      <pubDate>Thu, 26 Nov 2026 21:17:49 +0000</pubDate>
+      <category>Integración continua</category>
+    </item>
+    <item>
+      <title>Simplifica el uso de BodegaNet</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/15</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/15</guid>
+      <pubDate>Thu, 26 Nov 2026 21:03:41 +0000</pubDate>
+      <category>Portada, Asistente, BodegaNet</category>
+    </item>
+    <item>
+      <title>Asistente: chilenismos, 67 temas, datos en vivo y respaldo con IA</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/14</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/14</guid>
+      <pubDate>Thu, 26 Nov 2026 20:46:50 +0000</pubDate>
+      <category>Portada, Asistente, Laboratorios, Integración continua</category>
+    </item>
+    <item>
+      <title>Labs: ANALITICA_DB_URL acepta cadenas de Prisma y no tumba la app si falla</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/13</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/13</guid>
+      <pubDate>Thu, 26 Nov 2026 19:50:18 +0000</pubDate>
+      <category>Laboratorios</category>
+    </item>
+    <item>
+      <title>BodegaNet en el portafolio: ficha, página, catálogo, CV y asistente</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/12</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/12</guid>
+      <pubDate>Thu, 26 Nov 2026 19:27:11 +0000</pubDate>
+      <category>Portada, Asistente</category>
+    </item>
+    <item>
+      <title>Asistente: primera ronda de enseñanza y BodegaNet</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/11</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/11</guid>
+      <pubDate>Thu, 26 Nov 2026 15:32:59 +0000</pubDate>
+      <category>Portada, Asistente</category>
+    </item>
+    <item>
+      <title>BodegaNet: inventario y kardex en ASP.NET Core 10</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/10</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/10</guid>
+      <pubDate>Thu, 26 Nov 2026 15:07:40 +0000</pubDate>
+      <category>BodegaNet, Integración continua</category>
+    </item>
+    <item>
+      <title>Asistente «Pregúntale a mi portafolio» con red neuronal propia</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/9</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/9</guid>
+      <pubDate>Thu, 26 Nov 2026 15:02:54 +0000</pubDate>
+      <category>Portada, Asistente, Laboratorios, Integración continua</category>
+    </item>
+    <item>
+      <title>Paleta gamer neón, animaciones en la portada y práctica terminada</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/8</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/8</guid>
+      <pubDate>Thu, 26 Nov 2026 14:15:36 +0000</pubDate>
+      <category>Portada</category>
+    </item>
+    <item>
+      <title>Portada más clara y panel privado de visitas</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/7</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/7</guid>
+      <pubDate>Thu, 26 Nov 2026 14:01:07 +0000</pubDate>
+      <category>Portada, Laboratorios, Integración continua</category>
+    </item>
+    <item>
+      <title>CV en el portafolio, apps sin espera y despliegue de los 8 proyectos</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/3</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/3</guid>
+      <pubDate>Wed, 25 Nov 2026 19:42:43 +0000</pubDate>
+      <category>General</category>
+    </item>
+    <item>
+      <title>Portada gamer, enlaces corregidos y publicación en GitHub Pages</title>
+      <link>https://github.com/Gervasio02/Portafolio/pull/2</link>
+      <guid isPermaLink="true">https://github.com/Gervasio02/Portafolio/pull/2</guid>
+      <pubDate>Wed, 25 Nov 2026 19:05:18 +0000</pubDate>
+      <category>General</category>
+    </item>
+  </channel>
+</rss>

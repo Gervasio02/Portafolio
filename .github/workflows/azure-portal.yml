@@ -80,6 +80,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -89,6 +90,8 @@ jobs:
         run: |
           pip install -r asistente/requirements.txt
           python asistente/entrenar.py
+      - name: Generar novedades y RSS desde los PR fusionados
+        run: python scripts/novedades.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         id: subir-pages

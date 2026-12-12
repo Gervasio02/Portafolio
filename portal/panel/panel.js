@@ -188,7 +188,36 @@ function grafico(porDia) {
   }
 }
 
+const TIPOS_MENSAJE = { empleo: "Vacante o entrevista", proyecto: "Proyecto o app a pedido", consulta: "Pregunta" };
+
+function pintarMensajes(lista) {
+  const ul = $("mensajes");
+  ul.replaceChildren();
+  if (!lista || !lista.length) {
+    const li = document.createElement("li");
+    li.textContent = "Sin mensajes todavía.";
+    ul.append(li);
+    return;
+  }
+  for (const m of lista) {
+    const li = document.createElement("li");
+    const cabecera = document.createElement("p");
+    const fecha = new Date(m.creado).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" });
+    cabecera.textContent = `${fecha} · ${TIPOS_MENSAJE[m.tipo] || m.tipo} · ${m.nombre} `;
+    const correo = document.createElement("a");
+    correo.href = `mailto:${encodeURIComponent(m.correo).replace("%40", "@")}`;
+    correo.textContent = m.correo;
+    cabecera.append(correo);
+    const texto = document.createElement("p");
+    texto.className = "mensaje-texto";
+    texto.textContent = m.mensaje;
+    li.append(cabecera, texto);
+    ul.append(li);
+  }
+}
+
 function pintar(datos) {
+  pintarMensajes(datos.mensajes);
   const t = datos.totales;
   $("t-activos").textContent = numero(t.activos_5min);
   $("t-hoy").textContent = numero(t.vistas_hoy);

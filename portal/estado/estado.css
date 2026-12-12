@@ -153,3 +153,26 @@
   .estado-indicador::before { animation: none !important; }
   .estado-barra { transition: none; }
 }
+
+.estado-historia { margin-top: 2.6rem; }
+.estado-historia h2 { font-size: 1.4rem; }
+.estado-historia > p { max-width: 68ch; color: var(--muted); }
+.historia { display: grid; gap: 0.9rem; margin: 1rem 0; }
+.historia-vacia { color: var(--muted); }
+.historia-fila { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0.4rem 1rem; align-items: center; }
+.historia-info { display: grid; }
+.historia-info span { color: var(--muted); font: 400 0.78rem var(--mono); }
+.historia-barras { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; height: 2rem; }
+.historia-barras span { border-radius: 2px; }
+.h-ok { background: var(--ok); }
+.h-parcial { background: var(--aviso); }
+.h-caida { background: var(--error); }
+.h-sin { background: var(--line-soft); }
+.leyenda-historia { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.82rem; }
+.leyenda-historia li::before { content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; border-radius: 2px; vertical-align: -0.1rem; background: inherit; }
+.leyenda-historia li { background: none; }
+.leyenda-historia .h-ok::before { background: var(--ok); }
+.leyenda-historia .h-parcial::before { background: var(--aviso); }
+.leyenda-historia .h-caida::before { background: var(--error); }
+.leyenda-historia .h-sin::before { background: var(--line-soft); }
+@media (max-width: 640px) { .historia-fila { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,13 @@
+/* Novedades. Usa las variables de tema.css. */
+.novedades { padding: clamp(2rem, 6vw, 4rem) 0 3rem; max-width: 900px; }
+.novedades h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.06; margin: 0.4rem 0 1rem; }
+.novedades-lead .project-summary { max-width: 64ch; color: var(--muted); }
+.novedades-acciones { color: var(--muted); }
+.novedades-filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1.6rem 0; }
+.novedades-filtros button { min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 22px; background: transparent; color: var(--muted); font: 500 0.88rem var(--sans); cursor: pointer; }
+.novedades-filtros button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--acento-tinta); }
+.novedades-lista { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--line); }
+.novedades-lista li { position: relative; padding: 0.9rem 0 0.9rem 1.4rem; }
+.novedades-lista li::before { content: ""; position: absolute; left: -7px; top: 1.3rem; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); }
+.novedades-lista h2 { margin: 0.2rem 0 0.3rem; font-size: 1.1rem; }
+.novedad-meta { margin: 0; color: #c084fc; font: 500 0.8rem var(--mono); }

@@ -439,3 +439,8 @@ th:not(:first-child) {
 #t-duracion {
   font-size: 1.5rem;
 }
+
+.mensajes { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.mensajes li { padding: 0.8rem 1rem; border: 1px solid #33264a; border-radius: 8px; background: #14101f; }
+.mensajes p { margin: 0; }
+.mensaje-texto { margin-top: 0.4rem !important; white-space: pre-wrap; color: #b3a8c9; }

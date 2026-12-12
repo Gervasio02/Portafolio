@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Métricas públicas y anónimas del portafolio de Gervasio Torres: visitas de los últimos 30 días, páginas más vistas, dispositivos y apps más abiertas.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/metricas/">
+  <meta property="og:title" content="Métricas del portafolio · Gervasio Torres">
+  <meta property="og:description" content="Las visitas de mi portafolio en los últimos 30 días, agregadas y sin datos personales.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/metricas/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Métricas del portafolio · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="metricas.css">
+  <link rel="stylesheet" href="../tema-claro.css" />
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../tema-modo.js"></script>
+  <script src="../apps.js" defer></script>
+  <script src="metricas.js" defer></script>
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a href="../a-pedido/">A pedido</a><a href="../arquitectura/">Arquitectura</a><a href="../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell metricas" id="contenido">
+    <section class="metricas-lead">
+      <p class="eyebrow">Métricas públicas</p>
+      <h1>Cómo se usa este portafolio.</h1>
+      <p class="project-summary">Los mismos datos que veo en mi panel privado, pero solo agregados: sin ubicaciones, sin sesiones y sin IP. Los mido con mi propia analítica, sin cookies ni servicios de terceros.</p>
+      <p class="metricas-estado" id="m-estado" role="status" aria-live="polite">Cargando datos de los últimos 30 días…</p>
+    </section>
+    <section class="metricas-cifras" aria-label="Totales de 30 días">
+      <p><strong id="m-vistas">–</strong><span>páginas vistas</span></p>
+      <p><strong id="m-visitantes">–</strong><span>visitas distintas</span></p>
+      <p><strong id="m-promedio">–</strong><span>vistas por día en promedio</span></p>
+    </section>
+    <section class="metricas-bloque" aria-labelledby="m-dias-t">
+      <h2 id="m-dias-t">Vistas por día</h2>
+      <div class="m-grafico" id="m-dias" role="img" aria-label="Vistas por día en los últimos 30 días"></div>
+    </section>
+    <div class="metricas-columnas">
+      <section class="metricas-bloque" aria-labelledby="m-paginas-t"><h2 id="m-paginas-t">Páginas más vistas</h2><ul class="m-barras" id="m-paginas"></ul></section>
+      <section class="metricas-bloque" aria-labelledby="m-apps-t"><h2 id="m-apps-t">Apps más abiertas</h2><ul class="m-barras" id="m-apps"></ul></section>
+      <section class="metricas-bloque" aria-labelledby="m-disp-t"><h2 id="m-disp-t">Dispositivos</h2><ul class="m-barras" id="m-dispositivos"></ul></section>
+    </div>
+    <p class="metricas-nota">Los datos se actualizan cada 5 minutos. El código de la analítica es abierto: <a href="https://github.com/Gervasio02/Portafolio/blob/main/labs/app/publico.py" target="_blank" rel="noopener noreferrer">publico.py</a>.</p>
+  </main>
+
+  <footer class="shell footer"><span>Métricas · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

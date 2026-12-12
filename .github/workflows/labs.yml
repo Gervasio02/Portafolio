@@ -51,6 +51,7 @@ jobs:
           PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
           ANALITICA_DB_URL: ${{ secrets.ANALITICA_DB_URL }}
           ASISTENTE_IA_CLAVE: ${{ secrets.ASISTENTE_IA_CLAVE }}
+          CONTACTO_WEBHOOK: ${{ secrets.CONTACTO_WEBHOOK }}
         run: |
           extra=()
           if [[ -n "${PANEL_CLAVE:-}" ]]; then
@@ -67,6 +68,9 @@ jobs:
             extra+=("ASISTENTE_IA_CLAVE=$ASISTENTE_IA_CLAVE")
           else
             echo "::warning::Sin ASISTENTE_IA_CLAVE: el asistente no usará el respaldo con IA."
+          fi
+          if [[ -n "${CONTACTO_WEBHOOK:-}" ]]; then
+            extra+=("CONTACTO_WEBHOOK=$CONTACTO_WEBHOOK")
           fi
           scripts/azure-desplegar-app.sh labs labs /health 8001 \
             APP_ENV=production LABS_GUEST_MODE=on RATE_LIMIT=on PORTAL_URL=https://gervasio.sbs \

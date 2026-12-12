@@ -19,6 +19,8 @@ const paginas = [
   '/casos/automatizacion/',
   '/3d/',
   '/laboratorio-ia/',
+  '/metricas/',
+  '/novedades/',
 ];
 
 const canonicas = new Map([
@@ -39,6 +41,8 @@ const canonicas = new Map([
   ['/casos/automatizacion/', 'https://gervasio.sbs/casos/automatizacion/'],
   ['/3d/', 'https://gervasio.sbs/3d/'],
   ['/laboratorio-ia/', 'https://gervasio.sbs/laboratorio-ia/'],
+  ['/metricas/', 'https://gervasio.sbs/metricas/'],
+  ['/novedades/', 'https://gervasio.sbs/novedades/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -262,4 +266,26 @@ test('minimax no pierde y la poda ahorra nodos', async ({ page }) => {
   const sin = Number((await page.locator('#g-sin').textContent()).replace(/\D/g, ''));
   const con = Number((await page.locator('#g-con').textContent()).replace(/\D/g, ''));
   expect(con).toBeLessThan(sin);
+});
+
+test('el formulario de contacto valida y confirma el envío', async ({ page }) => {
+  await page.route('**/api/contacto', (ruta) => ruta.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await page.route('**/*.azurecontainerapps.io/**/health', (ruta) => ruta.abort());
+  await page.goto('/');
+  const form = page.locator('#contacto-form');
+  await form.getByRole('button', { name: 'Enviar mensaje' }).click();
+  await expect(page.locator('#contacto-estado')).toContainText('Escribe tu nombre');
+  await form.locator('input[name=nombre]').fill('Ana Pérez');
+  await form.locator('input[name=correo]').fill('ana@ejemplo.cl');
+  await form.locator('select[name=tipo]').selectOption('proyecto');
+  await form.locator('textarea[name=mensaje]').fill('Necesito una app para el inventario de mi local.');
+  await form.getByRole('button', { name: 'Enviar mensaje' }).click();
+  await expect(page.locator('#contacto-estado')).toContainText('Recibí tu mensaje');
+});
+
+test('las novedades se listan y filtran', async ({ page }) => {
+  await page.goto('/novedades/');
+  await expect(page.locator('#lista li').first()).toContainText('pull request');
+  await page.locator('#filtros button', { hasText: 'Portada' }).click();
+  await expect(page.locator('#lista li').first()).toBeVisible();
 });

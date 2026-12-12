@@ -136,5 +136,11 @@
     return null;
   };
 
-  window.APPS_PORTAFOLIO = Object.freeze({ apps, idDeEnlace });
+  // Servicio al que pertenece una ruta de salud («labs» para las tres herramientas).
+  const servicioDe = (salud) => new URL(salud).hostname.split("-gervasio")[0];
+
+  // API pública de labs: contacto, disponibilidad y métricas.
+  const api = azure("labs");
+
+  window.APPS_PORTAFOLIO = Object.freeze({ apps, idDeEnlace, servicioDe, api });
 })();
