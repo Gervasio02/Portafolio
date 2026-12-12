@@ -11,6 +11,9 @@ Demo: <https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecon
 **se reinicia** cada vez que la app se apaga por inactividad y vuelve a sembrar
 los datos de ejemplo.
 
+La página de acceso (`/Login`) funciona como portada: además del botón de
+invitado explica el objetivo, las funciones y por qué cuadran los números.
+
 ## Stack
 
 - ASP.NET Core 10 con **Razor Pages** (HTML renderizado en el servidor, sin

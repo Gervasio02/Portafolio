@@ -267,6 +267,67 @@ function App() {
                 </button>
               </div>
             </div>
+            <div className="expediente" aria-label="Sobre el juego">
+              <section>
+                <div className="section-title">EL OBJETIVO</div>
+                <p>
+                  Descubrir quién lo hizo antes de acusar. Si aciertas, partes
+                  con 100 puntos y pierdes 2 por cada pregunta; si culpas a un
+                  inocente, el caso se cierra con 0.
+                </p>
+              </section>
+              <section>
+                <div className="section-title">CÓMO SE JUEGA</div>
+                <ol className="pasos">
+                  <li>
+                    <span>
+                      <strong>Abre un caso.</strong> Elige la dificultad: de 3 a 5
+                      sospechosos.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <strong>Interroga.</strong> Pregunta por coartadas y
+                      presenta pruebas para encontrar contradicciones.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <strong>Anota y conecta.</strong> Tus notas y tu avance se
+                      guardan para seguir otro día.
+                    </span>
+                  </li>
+                  <li>
+                    <span>
+                      <strong>Acusa.</strong> Si aciertas, tu puntaje entra al
+                      ranking.
+                    </span>
+                  </li>
+                </ol>
+              </section>
+              <section>
+                <div className="section-title">UN JUEGO JUSTO</div>
+                <ul className="confianza">
+                  <li>
+                    <strong>3</strong> familias de casos generadas en el
+                    servidor a partir de una semilla.
+                  </li>
+                  <li>
+                    <strong>0</strong> pistas ocultas en tu navegador: la API
+                    solo entrega lo que ya descubriste.
+                  </li>
+                  <li>
+                    <strong>111</strong> pruebas automatizadas en el backend.
+                  </li>
+                </ul>
+                <p className="pie-expediente">
+                  Proyecto de Gervasio Torres ·{" "}
+                  <a href="https://gervasio.sbs/interrogatorio/">
+                    Cómo está hecho
+                  </a>
+                </p>
+              </section>
+            </div>
           </section>
         ) : !game ? (
           <section className="start">
