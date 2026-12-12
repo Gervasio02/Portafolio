@@ -1,0 +1,66 @@
+/* Versión en inglés: tarjetas de proyecto compactas sobre los estilos de la portada. */
+.en-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+
+.en-proyecto {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1.3rem;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--superficie);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.en-proyecto:hover,
+.en-proyecto:focus-within {
+  border-color: var(--morado);
+  box-shadow: var(--brillo-morado);
+}
+
+.en-proyecto h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.en-proyecto p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.en-proyecto .trabajo-tipo {
+  color: var(--morado-fuerte);
+}
+
+.en-stack {
+  font: 500 0.82rem var(--mono);
+}
+
+.en-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  margin-top: 0.4rem;
+}
+
+.en-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--texto);
+}
+
+.en-aviso {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .en-proyecto { transition: none; }
+}
