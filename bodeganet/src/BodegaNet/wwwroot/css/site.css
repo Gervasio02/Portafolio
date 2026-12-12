@@ -755,6 +755,57 @@ select:focus {
   margin-bottom: 0.8rem;
 }
 
+/* Portada pública bajo el acceso */
+.portada-info {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.portada-objetivo h2 {
+  margin: 0.3rem 0 0.5rem;
+  font-size: clamp(1.4rem, 1rem + 1.6vw, 2rem);
+  max-width: 30ch;
+}
+
+.portada-titulo {
+  margin: 1.4rem 0 0;
+  font-size: 1.3rem;
+}
+
+.portada-funciones,
+.portada-cifras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.portada-funciones h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.portada-funciones p {
+  margin: 0;
+}
+
+.portada-cifras li {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.portada-cifras strong {
+  font: 600 2.2rem var(--mono);
+  color: var(--acento);
+}
+
+.portada-pie a {
+  color: var(--morado-claro);
+}
+
 /* Bodegas */
 .bodegas {
   display: grid;
@@ -868,4 +919,10 @@ select:focus {
   .volver-portafolio {
     display: none;
   }
+}
+
+.portada-funciones .tarjeta,
+.portada-cifras .tarjeta,
+.portada-objetivo {
+  margin-bottom: 0;
 }

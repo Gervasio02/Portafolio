@@ -39,6 +39,7 @@ import { createApi } from "./api.js";
 import { TaskCalendar } from "./TaskCalendar.jsx";
 import { ControlCenter } from "./ControlCenter.jsx";
 import { useLiveRefresh } from "./live.js";
+import { Portada } from "./Portada.jsx";
 
 const priorities = { HIGH: "Alta", MEDIUM: "Media", LOW: "Baja" };
 const roles = { OWNER: "Dueño", EDITOR: "Editor", VIEWER: "Lector" };
@@ -75,8 +76,13 @@ function Logo() {
   );
 }
 
-export function AuthPage({ pendingInvitation, signIn }) {
-  const [mode, setMode] = useState("login");
+export function AuthPage({
+  pendingInvitation,
+  signIn,
+  initialMode = "login",
+  onBack,
+}) {
+  const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(method, fields) {
@@ -180,6 +186,11 @@ export function AuthPage({ pendingInvitation, signIn }) {
               }
             >
               Entrar como invitado de demo
+            </button>
+          )}
+          {onBack && (
+            <button className="button ghost full" onClick={onBack}>
+              Volver a la portada
             </button>
           )}
         </section>
@@ -858,6 +869,7 @@ export function App() {
   const [view, setView] = useState("board");
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [acceso, setAcceso] = useState("");
   const [theme, setTheme] = useState(
     () => localStorage.getItem("taskflow-theme") || "light",
   );
@@ -974,10 +986,37 @@ export function App() {
         <p>Cargando espacio de trabajo…</p>
       </main>
     );
+  if (!user && !invitation() && !acceso)
+    return (
+      <Portada
+        entrar={() => setAcceso("login")}
+        crear={() => setAcceso("register")}
+        ocupado={busy}
+        error={error}
+        invitado={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            await enter(
+              await api.signIn("login", {
+                email: "demo@taskflow.example",
+                password: "TaskFlow-demo-2026",
+              }),
+            );
+          } catch (failure) {
+            setError(failure.message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    );
   if (!user)
     return (
       <AuthPage
         pendingInvitation={invitation()}
+        initialMode={acceso || "login"}
+        onBack={invitation() ? undefined : () => setAcceso("")}
         signIn={async (method, fields) =>
           enter(await api.signIn(method, fields))
         }

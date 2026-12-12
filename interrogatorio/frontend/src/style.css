@@ -558,3 +558,61 @@ footer {
     display: none;
   }
 }
+
+/* Portada: lo que hay que saber antes de entrar */
+.expediente {
+  display: grid;
+  gap: 28px;
+  margin-top: 56px;
+  padding-top: 36px;
+  border-top: 1px solid #343b35;
+}
+.expediente p {
+  margin: 0;
+  max-width: 560px;
+}
+.pasos,
+.confianza {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.pasos {
+  counter-reset: paso;
+}
+.pasos li {
+  counter-increment: paso;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 4px 12px;
+}
+.pasos li::before {
+  content: counter(paso, decimal-leading-zero);
+  color: #bba879;
+  font-family: "Playfair Display", serif;
+  font-size: 18px;
+}
+.pasos strong,
+.confianza strong {
+  color: #e8e6db;
+}
+.confianza li {
+  padding: 14px 16px;
+  border: 1px solid #343b35;
+  background: #1a201d;
+}
+.confianza strong {
+  margin-right: 6px;
+  color: #c4b17e;
+  font-family: "Playfair Display", serif;
+  font-size: 22px;
+}
+.pie-expediente {
+  margin-top: 16px !important;
+  font-size: 14px;
+}
+.pie-expediente a {
+  color: #c4b17e;
+}

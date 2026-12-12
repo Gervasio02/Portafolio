@@ -13,6 +13,9 @@ El objetivo es detectar a tiempo el trabajo que puede bloquear una entrega.
 Cada tablero puede describir su objetivo y tiene su propio propietario,
 editores y lectores. PostgreSQL guarda tarjetas, prioridades, plazos y roles.
 
+Sin sesión se ve una **portada pública** (`src/Portada.jsx`): qué hace, el
+objetivo, las funciones y por qué confiar en los datos, con «Entrar como invitado».
+
 El **Centro de control** abre al iniciar sesión. Muestra avance y distribución
 por estado, prioridad y tablero, y ordena las tarjetas vencidas abiertas.
 Desde allí puedes ir al tablero correspondiente y trabajar la excepción.
