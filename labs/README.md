@@ -52,3 +52,15 @@ clave en la cabecera `Authorization: Bearer <clave>`.
 En producción las dos primeras salen de los secretos de GitHub con el mismo
 nombre (ver `PUBLICACION.md`). Cinco claves erradas bloquean esa IP 15 minutos.
 Los eventos se borran solos a los 180 días.
+
+### Propuestas para el agente
+
+`POST /api/asistente/preguntas` admite el motivo `propuesta` con `pregunta`
+(hasta 160 caracteres) y `respuesta` (hasta 320). Conserva los controles de
+origen, tamaño y frecuencia. El filtro inicial revisa los dos campos y responde
+422 cuando rechaza el texto. Un 204 indica recepción para revisión privada.
+Al iniciar se agrega la columna opcional `asistente_preguntas.propuesta` en
+SQLite o PostgreSQL. No requiere configuración adicional. Las propuestas
+aparecen en `asistente.propuestas` del resumen autenticado durante el período
+consultado. Solo la revisión manual y un cambio en `asistente/conocimiento.yml`
+pueden incorporarlas a la red. Publica Labs antes de activar el formulario.

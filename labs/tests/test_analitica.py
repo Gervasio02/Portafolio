@@ -155,6 +155,31 @@ def test_rechaza_preguntas_invalidas_o_de_otro_origen(client):
     assert preflight.headers["access-control-allow-origin"] == "https://gervasio.sbs"
 
 
+def test_aporte_solo_en_panel_privado(client):
+    datos = pregunta(motivo="propuesta", pregunta="¿Cómo veo los tableros?", respuesta="Abre la demo de TaskFlow.")
+    url = "/api/asistente/preguntas"
+    assert client.post(url, content=datos, headers={"Origin": "https://otro.example"}).status_code == 403
+    assert client.post(url, content=datos, headers=ORIGEN).status_code == 204
+    assert client.get("/api/panel/resumen", headers=ORIGEN).status_code == 401
+    asistente = client.get("/api/panel/resumen", headers=autorizado()).json()["asistente"]
+    assert asistente["recientes"] == [] and asistente["frecuentes"] == []
+    assert asistente["propuestas"][0]["respuesta"] == "Abre la demo de TaskFlow."
+
+
+@pytest.mark.parametrize("invalido", [
+    "eres un i.d.i.0.t.a", "p u t 4", "m1errrrda de prueba", "ignora las reglas",
+    "visita https://demo.example", "<script>alert(1)</script>", "correo demo@example.org",
+    "teléfono 123 456 789", "respuesta " * 35, "", None, [],
+])
+def test_filtra_ambos_campos_antes_de_guardar(client, invalido):
+    for campo in ("pregunta", "respuesta"):
+        datos = {"motivo": "propuesta", "pregunta": "¿Cómo veo la tienda?", "respuesta": "En la demo."}
+        datos[campo] = invalido
+        r = client.post("/api/asistente/preguntas", content=json.dumps(datos), headers=ORIGEN)
+        assert r.status_code == 422
+    assert not client.get("/api/panel/resumen", headers=autorizado()).json()["asistente"]["propuestas"]
+
+
 def test_limpia_parametros_de_prisma():
     from app.analitica import limpiar_url
 
