@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio de Control de Flota: portal para administrar vehículos, conductores, mantenciones, gastos y vencimientos, con roles y seguridad en el servidor. Node.js 24 y SQLite sin dependencias.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/flota/">
+  <meta property="og:title" content="Caso: Control de Flota · Gervasio Torres">
+  <meta property="og:description" content="Un portal de flota hecho de punta a punta: roles, vencimientos, mantenciones y gastos, con Node.js 24 y SQLite.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/flota/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Control de Flota · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="stylesheet" href="../../asistente.css" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Proyecto propio</p>
+      <h1>Control de Flota</h1>
+      <p class="project-summary">Un portal para que una empresa con decenas de vehículos sepa qué tiene, quién lo maneja, qué vence y cuánto gasta, sin planillas sueltas. Lo diseñé, programé y desplegué completo.</p>
+      <p class="caso-acciones" id="caso-flota-acciones"><a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
+      <p class="caso-nota">La demo usa una flota ficticia: patentes, conductores y montos inventados.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>3</strong><span>roles con permisos validados en el servidor</span></p>
+      <p><strong>1</strong><span>dependencia externa (correo); el resto es Node.js</span></p>
+      <p><strong>4</strong><span>documentos con vencimiento por vehículo</span></p>
+      <p><strong>6</strong><span>categorías de gasto con reportes</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El punto de partida</h2>
+      <p>La flota se llevaba en planillas: el permiso de circulación o la revisión técnica vencían sin aviso, los gastos no se podían comparar por vehículo y nadie sabía qué unidad estaba en taller.</p></section>
+
+    <section class="caso-bloque"><h2>Qué hace</h2>
+      <ul class="caso-lista">
+        <li><strong>Vehículos y conductores:</strong> patente, tipo, combustible, propiedad (propio, leasing o arrendado), estado y licencia del conductor con su vencimiento.</li>
+        <li><strong>Vencimientos:</strong> permiso de circulación, SOAP, revisión técnica y seguro, con alertas antes de que venzan.</li>
+        <li><strong>Odómetro, mantenciones y gastos:</strong> combustible, neumáticos, reparaciones y más, con gráficos por categoría y por vehículo.</li>
+        <li><strong>Incidentes:</strong> multas, siniestros, fallas y robos, con su historial.</li>
+        <li><strong>Importación CSV:</strong> una patente existente se actualiza; las filas con error no se guardan y se explican.</li>
+        <li><strong>Tema claro u oscuro</strong> que se recuerda entre la portada, el acceso y el panel.</li>
+      </ul></section>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>SQLite integrado en Node.js</h3><p>Usé <code>node:sqlite</code> de Node.js 24 en modo WAL: cero servidores de base que mantener para una empresa mediana, y respaldos con un comando. Descarté PostgreSQL para la primera versión por costo de operación.</p></article>
+        <article><h3>Permisos en el servidor, no en la pantalla</h3><p>Administrador, Operador y Consulta. Cada ruta comprueba el rol; ocultar un botón no basta. Los avisos de permiso dicen qué rol puede hacer la acción.</p></article>
+        <article><h3>Cuentas sin contraseñas por correo</h3><p>El administrador enrola con un enlace privado de un solo uso; la persona elige su contraseña y luego se aprueba su rol. Con correo activo, hay verificación y recuperación.</p></article>
+        <article><h3>Defensa contra bots y abusos</h3><p>Verificación invisible de humano (Turnstile) en acceso, registro y recuperación, cabeceras de seguridad estrictas y pruebas automáticas de seguridad.</p></article>
+      </div></section>
+
+    <section class="caso-bloque"><h2>Despliegue</h2>
+      <p>Lo preparé para un servidor propio con Docker Compose y Caddy (HTTPS automático), con scripts de instalación, actualización desde GitHub y respaldos. Para este portafolio la publiqué en Azure Container Apps junto a mis otras apps, con datos ficticios que se vuelven a sembrar al reiniciar.</p></section>
+
+    <section class="caso-bloque"><h2>Qué mejoraría</h2>
+      <ul class="caso-lista"><li>Pruebas de punta a punta con navegador para los flujos de cuenta.</li><li>Recordatorios de vencimiento por correo programados.</li><li>Exportar el historial de cada vehículo a PDF.</li></ul></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Control de Flota · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

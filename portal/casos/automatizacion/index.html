@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio anónimo de mi práctica profesional: un bot que descarga facturas electrónicas de un portal, sin duplicados, con reintentos y auditoría. Python, Playwright y pruebas.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/automatizacion/">
+  <meta property="og:title" content="Caso: automatización de facturas · Gervasio Torres">
+  <meta property="og:description" content="Un bot de facturas que no duplica, se recupera solo y deja auditoría: el caso de mi práctica, sin datos de la empresa.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/automatizacion/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: automatización de facturas · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="stylesheet" href="../../asistente.css" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Práctica profesional</p>
+      <h1>Automatización de facturas electrónicas</h1>
+      <p class="project-summary">En mi práctica construí un bot que entra cada día a un portal de facturación, recorre todas las empresas del grupo, descarga las facturas nuevas y las entrega sin duplicados. Lo cuento sin nombres de sistemas ni datos de la empresa.</p>
+      <p class="caso-nota">El código es de la empresa y no es público. Las cifras son de las pruebas locales.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>97</strong><span>pruebas automatizadas aprobadas</span></p>
+      <p><strong>18</strong><span>decisiones registradas como ADR</span></p>
+      <p><strong>0</strong><span>duplicados: cada XML se identifica por su huella SHA-256</span></p>
+      <p><strong>25 s → 3 s</strong><span>preparación de una corrida sin cambios</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El problema</h2>
+      <p>Alguien entraba a mano al portal, empresa por empresa, para descargar las facturas recibidas. Era lento, fácil de olvidar y no dejaba registro de qué se había bajado.</p></section>
+
+    <section class="caso-bloque"><h2>Cómo lo resolví</h2>
+      <ol class="caso-flujo">
+        <li><strong>Acceso</strong><span>Navegador automatizado con Playwright y credenciales fuera del código.</span></li>
+        <li><strong>Recorrido</strong><span>Lee el menú de empresas en cada corrida: una empresa nueva se incorpora sola, sin tocar el código.</span></li>
+        <li><strong>Exportación</strong><span>Solicita el reporte, espera su estado y retoma el mismo reporte si la descarga se corta.</span></li>
+        <li><strong>Cola local</strong><span>Cada XML pasa por una cola en SQLite con clave idempotente; solo se marca entregado cuando se confirma.</span></li>
+        <li><strong>Entrega y auditoría</strong><span>Resultados por corrida, errores depurados y tiempos de punta a punta, sin datos sensibles.</span></li>
+      </ol></section>
+
+    <section class="caso-bloque"><h2>Lo difícil</h2>
+      <p>Que el recorrido termine aunque el portal falle. Las empresas con error vuelven al final de la cola con pausas de 2, 4, 8, 16 y hasta 30 segundos; si el portal pide esperar, se respetan sus 15 minutos. Una empresa solo cuenta como completa con una descarga procesada o una búsqueda vacía confirmada, y el bot exige dos lecturas finales del menú antes de cerrar. Nunca declara éxito si queda una empresa pendiente.</p></section>
+
+    <section class="caso-bloque"><h2>Cómo trabajé</h2>
+      <ul class="caso-lista">
+        <li>Cuestionario de levantamiento con la empresa antes de escribir código.</li>
+        <li>Cada decisión con su registro: contexto, alternativas y consecuencias.</li>
+        <li>Bitácora por sesión con evidencia, bloqueos y siguiente acción.</li>
+        <li>Calidad: Ruff, mypy estricto y pytest en cada cambio.</li>
+        <li>Regla de avance: nada pasa a producción sin un piloto conciliado al 100 %.</li>
+      </ul>
+      <p><a href="../../a-pedido/">Así aplicaría el mismo método a tu negocio →</a></p></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso automatización · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

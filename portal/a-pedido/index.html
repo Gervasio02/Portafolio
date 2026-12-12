@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cómo desarrollo una aplicación a pedido para un negocio: levantamiento, requisitos, decisiones, construcción por etapas, pruebas con piloto y entrega con plan de reversa.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/a-pedido/">
+  <meta property="og:title" content="App a pedido · Gervasio Torres">
+  <meta property="og:description" content="Así trabajo una app a pedido: del cuestionario inicial a la entrega con reversa, con un caso ficticio completo.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/a-pedido/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>App a pedido · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="a-pedido.css">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../tema-modo.js"></script>
+  <script src="a-pedido.js" defer></script>
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a aria-current="page" href="../a-pedido/">A pedido</a><a href="../arquitectura/">Arquitectura</a><a href="../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell pedido" id="contenido">
+    <section class="pedido-lead" aria-labelledby="pedido-titulo">
+      <p class="eyebrow">App a pedido</p>
+      <h1 id="pedido-titulo">Así desarrollaría una app para tu negocio.</h1>
+      <p class="project-summary">
+        Es el mismo método que usé en mi práctica profesional, donde
+        automaticé la descarga de facturas para una empresa: primero entiendo
+        el problema, después decido con registro, construyo por etapas y no
+        paso a producción sin un piloto que cuadre al 100 %. Abajo lo recorro
+        con un caso inventado de principio a fin.
+      </p>
+      <p class="pedido-caso"><strong>Caso de ejemplo (ficticio):</strong> Ferretería El Roble lleva el inventario y las ventas en planillas. Se le descuadra el stock y no sabe qué reponer.</p>
+    </section>
+
+    <section class="pedido-etapas" aria-labelledby="etapas-titulo">
+      <h2 id="etapas-titulo">Seis etapas, un mismo objetivo</h2>
+      <div class="etapas-tabs" role="tablist" aria-label="Etapas del proyecto">
+        <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true">01 · Levantamiento</button>
+        <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1">02 · Requisitos</button>
+        <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1">03 · Decisiones</button>
+        <button role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1">04 · Construcción</button>
+        <button role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1">05 · Pruebas y piloto</button>
+        <button role="tab" id="tab-6" aria-controls="panel-6" aria-selected="false" tabindex="-1">06 · Entrega</button>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+        <h3>Primero entiendo qué duele y cuánto</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Te hago un cuestionario corto por bloques: negocio, sistemas que ya usas, datos, volumen y operación. Pido el proceso actual tal como lo haces hoy.</p></div>
+          <div><h4>Lo que aportas</h4><p>Quién decide, qué significa «listo» para ti, ejemplos reales con datos anonimizados y cifras: cuántos productos, cuántas ventas al día.</p></div>
+          <div><h4>Lo que recibes</h4><p>Un resumen de una página con el problema, el alcance de la primera entrega y lo que queda fuera.</p></div>
+        </div>
+        <form class="cuestionario" id="cuestionario" novalidate>
+          <p class="cuestionario-intro">Pruébalo: responde como si fueras la ferretería y mira el resumen que sale.</p>
+          <label>¿Qué quieres resolver primero?
+            <select name="problema" required>
+              <option value="">Elige una opción</option>
+              <option value="stock">El stock no cuadra</option>
+              <option value="ventas">No sé cuánto vendo por producto</option>
+              <option value="reponer">No sé qué reponer ni cuándo</option>
+            </select></label>
+          <label>¿Cuántos productos distintos manejas?
+            <input name="productos" type="number" min="1" max="100000" inputmode="numeric" placeholder="Ej.: 1200" required></label>
+          <label>¿Cuántas personas usarían la app?
+            <input name="usuarios" type="number" min="1" max="500" inputmode="numeric" placeholder="Ej.: 4" required></label>
+          <label>¿Dónde está hoy la información?
+            <select name="origen" required>
+              <option value="">Elige una opción</option>
+              <option value="planillas">Planillas Excel</option>
+              <option value="sistema">Un sistema que no conversa con nada</option>
+              <option value="papel">Cuaderno o papel</option>
+            </select></label>
+          <label class="cuestionario-ancho">¿Para cuándo lo necesitas?
+            <input name="fecha" type="text" maxlength="60" placeholder="Ej.: antes de marzo" required></label>
+          <p class="cuestionario-error" id="cuestionario-error" role="alert" hidden></p>
+          <button class="pedido-boton" type="submit">Generar resumen</button>
+        </form>
+        <article class="resumen-proyecto" id="resumen-proyecto" hidden aria-live="polite"></article>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+        <h3>Cada requisito con número y prueba de aceptación</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Convierto las respuestas en requisitos con un identificador estable y un criterio que se pueda comprobar.</p></div>
+          <div><h4>Lo que aportas</h4><p>Revisas que cada criterio diga lo que necesitas y priorizamos juntos.</p></div>
+          <div><h4>Lo que recibes</h4><p>Una lista firmada de lo que entra en la primera versión.</p></div>
+        </div>
+        <ul class="requisitos">
+          <li><span>REQ-001</span><strong>El stock nunca queda negativo.</strong><p>Si dos ventas llegan a la vez por el último producto, solo una se registra y la otra recibe un aviso claro.</p></li>
+          <li><span>REQ-002</span><strong>Alerta de reposición por producto.</strong><p>Cuando el stock baja del mínimo definido, el producto aparece en «Reponer» con la cantidad sugerida.</p></li>
+          <li><span>REQ-003</span><strong>Venta en menos de 10 segundos.</strong><p>Buscar un producto, indicar la cantidad y confirmar, en tres pasos desde el teléfono.</p></li>
+          <li><span>REQ-004</span><strong>Permisos por rol.</strong><p>Vendedor registra ventas; encargado ajusta stock; dueño ve reportes. El servidor valida cada acción.</p></li>
+          <li><span>REQ-005</span><strong>Importar la planilla actual.</strong><p>Una carga CSV con validación fila por fila; las filas con error no se guardan y se explican.</p></li>
+        </ul>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+        <h3>Las decisiones importantes quedan por escrito</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Cada decisión técnica que cuesta revertir queda en un registro (ADR): contexto, alternativas, decisión y consecuencias.</p></div>
+          <div><h4>Lo que aportas</h4><p>Apruebas las decisiones que afectan costo, plazos o cómo trabajas.</p></div>
+          <div><h4>Lo que recibes</h4><p>Un historial que explica por qué la app es como es, útil para quien la mantenga después.</p></div>
+        </div>
+        <div class="adrs">
+          <article><p class="adr-id">ADR-001 · Aceptada</p><h4>Cola local con clave idempotente</h4>
+            <p><strong>Contexto:</strong> el local pierde internet a ratos y no puede dejar de vender.</p>
+            <p><strong>Decisión:</strong> cada venta se guarda primero en el equipo con una clave única derivada de sus datos; se sincroniza cuando vuelve la conexión y solo se marca enviada cuando el servidor confirma.</p>
+            <p><strong>Consecuencia:</strong> una venta repetida por un corte nunca se cuenta dos veces. Descarté depender solo del servidor porque no cubre los cortes.</p></article>
+          <article><p class="adr-id">ADR-002 · Aceptada</p><h4>Reintentos con pausas crecientes</h4>
+            <p><strong>Contexto:</strong> el proveedor que entrega la lista de precios a veces no responde.</p>
+            <p><strong>Decisión:</strong> reintentar con pausas de 2, 4, 8, 16 y hasta 30 segundos; si el proveedor pide esperar, respetar su tiempo. Cada reintento queda auditado sin datos sensibles.</p>
+            <p><strong>Consecuencia:</strong> el proceso termina solo y no satura al proveedor. Nunca se declara éxito si algo quedó pendiente.</p></article>
+        </div>
+        <p class="nota-real">Estas dos decisiones las tomé de verdad en mi práctica, con otros datos: las reescribí para el caso de ejemplo.</p>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden>
+        <h3>Construcción por entregas que ya puedes usar</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Construyo primero el núcleo sin servicios externos, con pruebas automáticas desde el día uno. Cada cambio pasa por revisión e integración continua.</p></div>
+          <div><h4>Lo que aportas</h4><p>Pruebas cada entrega en un enlace de prueba y me dices qué ajustar.</p></div>
+          <div><h4>Lo que recibes</h4><p>Avances visibles cada semana, no una caja negra hasta el final.</p></div>
+        </div>
+        <ol class="linea-entregas">
+          <li><strong>Semana 1</strong><span>Productos y stock con importación de la planilla</span></li>
+          <li><strong>Semana 2</strong><span>Ventas desde el teléfono y stock que nunca queda negativo</span></li>
+          <li><strong>Semana 3</strong><span>Reposición sugerida y reportes del dueño</span></li>
+          <li><strong>Semana 4</strong><span>Roles, respaldo diario y ajustes del piloto</span></li>
+        </ol>
+        <p class="nota-real">Plazos de ejemplo para este caso; el plan real sale del levantamiento.</p>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden>
+        <h3>No paso a producción sin piloto que cuadre</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Pruebo con datos ficticios, después en un entorno de prueba y al final con un piloto acotado. Concilio cada número.</p></div>
+          <div><h4>Lo que aportas</h4><p>Un día o una sucursal para el piloto, y tu visto bueno escrito.</p></div>
+          <div><h4>Lo que recibes</h4><p>Evidencia: pruebas aprobadas, conciliación y métricas.</p></div>
+        </div>
+        <ol class="puertas">
+          <li><strong>Diseño</strong><span>Flujo, alcance, datos, riesgos y criterios aprobados.</span></li>
+          <li><strong>Desarrollo</strong><span>Pruebas automáticas, configuración fuera del código y sin secretos.</span></li>
+          <li><strong>Integración</strong><span>Accesos mínimos y entorno de prueba validado.</span></li>
+          <li><strong>Piloto</strong><span>Lote controlado, conciliación del 100 % y recuperación probada.</span></li>
+          <li><strong>Producción</strong><span>Autorización, respaldo, monitoreo, soporte y plan de reversa.</span></li>
+        </ol>
+      </div>
+
+      <div class="etapa" role="tabpanel" id="panel-6" aria-labelledby="tab-6" hidden>
+        <h3>Entrega con respaldo, soporte y reversa</h3>
+        <div class="etapa-roles">
+          <div><h4>Lo que hago</h4><p>Publico con una lista de verificación, dejo un plan para volver atrás si algo falla y documento cómo operar la app.</p></div>
+          <div><h4>Lo que aportas</h4><p>Las cuentas y dominios a tu nombre: la app es tuya.</p></div>
+          <div><h4>Lo que recibes</h4><p>La app en producción, el código, un manual corto y un periodo de soporte acordado.</p></div>
+        </div>
+        <ul class="checklist">
+          <li>Respaldo automático diario y restauración probada</li>
+          <li>Monitoreo de disponibilidad con aviso si cae</li>
+          <li>Plan de reversa: volver a la versión anterior en minutos</li>
+          <li>Accesos y contraseñas solo en manos del dueño</li>
+          <li>Manual de operación y registro de decisiones</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="pedido-plantillas" aria-labelledby="plantillas-titulo">
+      <h2 id="plantillas-titulo">Plantillas que uso</h2>
+      <p>Son las mismas que uso en mis proyectos, sin datos de clientes.</p>
+      <ul>
+        <li><a href="plantillas/levantamiento.md" download>Cuestionario de levantamiento (Markdown)</a></li>
+        <li><a href="plantillas/decision-adr.md" download>Registro de decisión ADR (Markdown)</a></li>
+      </ul>
+    </section>
+
+    <section class="pedido-cta" aria-labelledby="cta-titulo">
+      <h2 id="cta-titulo">¿Tienes un proceso que te quita tiempo?</h2>
+      <p>Cuéntamelo y te digo cómo lo resolvería.</p>
+      <p class="pedido-acciones"><a class="pedido-boton" href="../index.html#contacto">Contarme tu caso</a><a href="../casos/automatizacion/">Ver un caso real</a></p>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>App a pedido · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>
