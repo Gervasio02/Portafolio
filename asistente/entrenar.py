@@ -270,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.informe:
             for (frase, clase), fila in zip(prueba, prob):
                 if fila.argmax() != clase:
-                    print(f"  ✗ «{frase}» → {intenciones[fila.argmax()]['id']} (esperaba {intenciones[clase]['id']})")
+                    print(f"  Error en «{frase}» -> {intenciones[fila.argmax()]['id']} (esperaba {intenciones[clase]['id']})")
 
     # 2) Modelo final: entrena con todos los ejemplos.
     todos, _ = preparar(intenciones, SEMILLA, 0.0)
@@ -314,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Intenciones: {clases} · ejemplos: {modelo['metricas']['ejemplos']} "
         f"(+aumentados: {len(todos)}) · validación: {acierto:.1%} · "
         f"entrenamiento: {acierto_entrenamiento:.1%} · pérdida: {historial[-1]:.3f} · "
-        f"modelo: {peso:.0f} KB → {args.salida.relative_to(RAIZ) if args.salida.is_relative_to(RAIZ) else args.salida}"
+        f"modelo: {peso:.0f} KB -> {args.salida.relative_to(RAIZ) if args.salida.is_relative_to(RAIZ) else args.salida}"
     )
     return 0
 

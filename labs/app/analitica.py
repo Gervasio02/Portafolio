@@ -29,6 +29,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import geo
+from .aportes import validar_aporte
 
 ZONA = ZoneInfo("America/Santiago")
 RETENCION_DIAS = 180
@@ -36,7 +37,7 @@ TIPOS = {"vista", "clic", "salida"}
 COLUMNAS_EVENTOS = ("creado", "sesion", "tipo", "ruta", "destino", "etiqueta", "referente", "dispositivo", "idioma", "pais", "region", "ciudad", "red", "duracion", "scroll")
 NUEVAS_COLUMNAS = {
     "portafolio_eventos": {"pais": "TEXT", "region": "TEXT", "ciudad": "TEXT", "red": "TEXT", "duracion": "INTEGER", "scroll": "INTEGER"},
-    "asistente_preguntas": {"sesion": "TEXT"},
+    "asistente_preguntas": {"sesion": "TEXT", "propuesta": "TEXT"},
 }
 DISPOSITIVOS = {"movil", "tablet", "escritorio"}
 LIMITES = {"ruta": 200, "destino": 300, "etiqueta": 80, "referente": 120, "idioma": 12, "sesion": 40}
@@ -183,7 +184,7 @@ class Almacen:
             return [dict(zip(nombres, fila)) for fila in cursor.fetchall()]
 
     def guardar_pregunta(self, pregunta: dict):
-        campos = ("creado", "pregunta", "intencion", "confianza", "motivo", "ruta", "sesion")
+        campos = ("creado", "pregunta", "intencion", "confianza", "motivo", "ruta", "sesion", "propuesta")
         with self._conexion() as c:
             c.execute(
                 self._sql(f"INSERT INTO asistente_preguntas({','.join(campos)}) VALUES({','.join('?' * len(campos))})"),
@@ -194,7 +195,7 @@ class Almacen:
         with self._conexion() as c:
             cursor = c.execute(
                 self._sql(
-                    "SELECT creado,pregunta,intencion,confianza,motivo,ruta,sesion "
+                    "SELECT creado,pregunta,intencion,confianza,motivo,ruta,sesion,propuesta "
                     "FROM asistente_preguntas WHERE creado>=? ORDER BY creado"
                 ),
                 (inicio.isoformat(),),
@@ -232,8 +233,18 @@ MOTIVOS = {"sin_respuesta", "no_sirvio"}
 def resumir_preguntas(preguntas: list[dict], ahora: datetime | None = None) -> dict:
     """Lo que el asistente no supo responder, para enseñarle."""
     ahora = (ahora or datetime.now(timezone.utc)).astimezone(ZONA)
+    aportes = [p for p in preguntas if p["motivo"] == "propuesta"]
+    preguntas = [p for p in preguntas if p["motivo"] != "propuesta"]
     frecuentes = Counter(" ".join(p["pregunta"].lower().split()) for p in preguntas)
     return {
+        "propuestas": [
+            {
+                "hora": datetime.fromisoformat(p["creado"]).astimezone(ZONA).strftime("%d-%m %H:%M"),
+                "pregunta": p["pregunta"],
+                "respuesta": p["propuesta"],
+            }
+            for p in reversed(aportes)
+        ],
         "total": len(preguntas),
         "sin_respuesta": sum(p["motivo"] == "sin_respuesta" for p in preguntas),
         "no_sirvio": sum(p["motivo"] == "no_sirvio" for p in preguntas),
@@ -522,7 +533,7 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
 
     @app.post("/api/asistente/preguntas", status_code=204, tags=["analítica"])
     async def pregunta_asistente(request: Request):
-        """Guarda una pregunta que el asistente no supo responder (sin datos personales)."""
+        """Recibe preguntas y propuestas, sin modificar el modelo ni el contexto de IA."""
         origen = (request.headers.get("origin") or "").rstrip("/")
         if origen not in _origenes():
             raise HTTPException(403, "Origen no permitido")
@@ -533,8 +544,21 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             raise HTTPException(413, "Pregunta demasiado grande")
         try:
             datos = json.loads(crudo or b"{}")
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
             raise HTTPException(400, "JSON inválido")
+        if not isinstance(datos, dict):
+            raise HTTPException(422, "Datos inválidos")
+        if datos.get("motivo") == "propuesta":
+            aporte = validar_aporte(datos.get("pregunta"), datos.get("respuesta"))
+            if not aporte:
+                return cors(request, Response(status_code=422))
+            almacen.guardar_pregunta({
+                "creado": datetime.now(timezone.utc).isoformat(),
+                "pregunta": aporte[0],
+                "propuesta": aporte[1],
+                "motivo": "propuesta",
+            })
+            return cors(request, Response(status_code=204))
         pregunta = _texto(datos.get("pregunta"), 200)
         motivo = _texto(datos.get("motivo"), 20)
         intencion = _texto(datos.get("intencion"), 40)

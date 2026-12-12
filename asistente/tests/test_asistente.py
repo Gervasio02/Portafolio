@@ -23,6 +23,9 @@ RED_JS = RAIZ / "portal" / "asistente" / "red.js"
 # Preguntas que NO están en conocimiento.yml, redactadas como las haría un
 # reclutador. Miden si la red generaliza en vez de memorizar.
 PREGUNTAS_NUEVAS = [
+    ("quiero hacer una compra de prueba", "simular_pedido"),
+    ("¿puedo enseñarte una respuesta?", "ensenar"),
+    ("ayúdame a navegar por esta página", "navegar"),
     ("¿qué carrera estudiaste?", "formacion"),
     ("¿en qué lenguajes de programación tienes experiencia?", "stack"),
     ("¿has trabajado con react?", "frontend"),
