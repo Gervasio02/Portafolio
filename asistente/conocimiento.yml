@@ -192,9 +192,9 @@ intenciones:
     respuesta: >-
       Soy Gervasio Torres, analista programador titulado y egresado de
       Ingeniería Informática en INACAP Rancagua. Terminé mi práctica
-      profesional en Tuniche desarrollando bots de automatización y ahora
-      busco mi primer puesto como desarrollador full stack. Me gusta
-      trabajar en toda la aplicación: la interfaz, la API y la base de datos.
+      profesional en Tuniche desarrollando bots de automatización. Desarrollo
+      aplicaciones full stack completas y me gusta trabajar en toda la
+      aplicación: la interfaz, la API y la base de datos.
     sugerencias: [proyectos, stack, formacion]
 
   - id: formacion
@@ -864,7 +864,7 @@ intenciones:
     sugerencias: [proyecto_destacado, contacto]
 
   - id: busca
-    boton: "¿Qué tipo de puesto busca?"
+    boton: "¿En qué tipo de trabajo se enfoca?"
     boton_informal: "¿Qué pega andai buscando?"
     claves: [qué buscas, puesto, cargo, rol, trabajo de desarrollador, junior, pasantía, empleo]
     ejemplos:
@@ -881,9 +881,10 @@ intenciones:
       - ¿te interesa una pasantía?
       - ¿qué rol quieres?
     respuesta: >-
-      Busco mi primer puesto como desarrollador full stack, o con foco en
-      frontend o backend. Me interesan equipos donde pueda aportar y seguir
-      aprendiendo.
+      Trabajo como desarrollador full stack: puedo sumarme a un equipo, con
+      foco en frontend o backend si se necesita, o desarrollar una app a
+      pedido para tu negocio. Mira [cómo trabajo](a-pedido/) o escríbeme
+      desde el formulario de contacto.
     sugerencias: [disponibilidad, modalidad, contacto]
 
   - id: disponibilidad
@@ -1167,6 +1168,28 @@ intenciones:
       contra bots. La demo usa una flota ficticia y entras como invitado.
       [Ver el caso](casos/flota/).
     sugerencias: [proyectos, a_pedido]
+
+  - id: laboratorio_ia
+    boton: "¿Qué hay en el laboratorio de IA?"
+    boton_informal: "¿Qué onda el laboratorio de IA?"
+    claves: [laboratorio de ia, inteligencia artificial, minimax, alfa beta, poda, a estrella, búsqueda en anchura, vendedor viajero, 2-opt, rutas de reparto, algoritmos]
+    ejemplos:
+      - ¿qué algoritmos de ia tienes?
+      - háblame del laboratorio de inteligencia artificial
+      - ¿implementaste minimax?
+      - ¿sabes de algoritmos de búsqueda?
+      - ¿qué es lo de las rutas de reparto?
+      - ¿hiciste algo de inteligencia artificial?
+      - ¿cómo optimizas una ruta?
+      - juego del gato contra la máquina
+    respuesta: >-
+      El [laboratorio de IA](laboratorio-ia/) corre en tu navegador con tres
+      algoritmos que estudié en la carrera: gato contra minimax, que cuenta
+      cuántos nodos ahorra la poda alfa-beta; A* contra búsqueda en anchura
+      en un mapa con muros; y rutas de reparto, que arma la ruta con la
+      parada más cercana, la mejora con 2-opt y reubicación, y con pocas
+      paradas la compara con el óptimo exacto.
+    sugerencias: [proyectos, flota]
 
   - id: a_pedido
     boton: "¿Puede hacer una app para mi negocio?"

@@ -73,8 +73,15 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - `flota/` (Control de Flota) se publica como demo con `FLOTA_DEMO=1`: flota
   ficticia, acceso de invitado, sin el logo ni el dominio del proyecto
   original. No agregues patentes, nombres ni montos reales.
-- `portal/laboratorio-ia/`: gato con minimax y poda alfa-beta, y A* contra
-  búsqueda en anchura.
+- `portal/laboratorio-ia/`: gato con minimax y poda alfa-beta, A* contra
+  búsqueda en anchura y rutas de reparto (`rutas.js`: vecino más cercano,
+  2-opt y reubicación, comparado con el óptimo exacto hasta 8 paradas).
+- Portada, de arriba abajo: proyectos (las 7 apps y, aparte, «Herramientas
+  más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
+  «Módulos destacados» (automatización de facturas y Taller 3D, con captura),
+  «Cómo trabajo» (las seis etapas de App a pedido), trayectoria y contacto.
+  Gervasio ya se presenta como desarrollador full stack: no escribas que
+  busca su primer puesto.
 - `labs/app/publico.py` atiende a la portada sin datos personales:
   `/api/contacto` (formulario de la portada; los mensajes se ven en el panel
   privado y, si existe el secreto opcional `CONTACTO_WEBHOOK` con un webhook
@@ -108,8 +115,8 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - La portada (`portal/index.html`) es HTML estático escrito a mano.
   El catálogo (`portal/proyectos/`) se genera desde `portal/projects-data.js`.
   Si agregas o cambias un proyecto, actualiza **ambos**, y también la versión
-  en inglés `portal/en/` (enlazada con `hreflang`; el resto del sitio sigue en
-  español).
+  en inglés `portal/en/` (se genera con `python scripts/en/generar.py`, enlazada
+  con `hreflang`; el resto del sitio sigue en español).
 - Estilo visual: oscuro y de estilo gamer. Fondo negro violáceo `#0b0812`,
   superficies `#14101f`, texto `#f1ecfa`, acento rojo neón `#ff2e63` y
   morado neón `#a855f7`/`#c084fc` como segundo color. Los brillos

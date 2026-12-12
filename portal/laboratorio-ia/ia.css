@@ -33,3 +33,7 @@
 .leyenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.82rem; }
 .leyenda li::before { content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; border-radius: 2px; vertical-align: -0.1rem; background: var(--c); }
 .l-inicio { --c: var(--ok); } .l-meta { --c: var(--error); } .l-muro { --c: #6b5a8c; } .l-visto { --c: rgb(20 224 210 / 35%); } .l-ruta { --c: var(--accent); }
+.tsp { width: 100%; height: auto; aspect-ratio: 8 / 5; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: crosshair; touch-action: manipulation; }
+.ia-rango { display: grid; gap: 0.3rem; margin: 0.4rem 0 0.6rem; color: var(--muted); font-size: 0.9rem; }
+.ia-rango output { color: var(--text); font: 600 1rem var(--mono); }
+.ia-rango input { width: 100%; min-height: 44px; accent-color: var(--accent); }

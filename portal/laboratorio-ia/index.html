@@ -24,6 +24,7 @@
   <link rel="manifest" href="../site.webmanifest">
   <script src="../tema-modo.js"></script>
   <script src="ia.js" defer></script>
+  <script src="rutas.js" defer></script>
   <script src="../analitica.js" defer></script>
   <link rel="stylesheet" href="../asistente.css" />
   <script src="../asistente.js" defer></script>
@@ -39,7 +40,7 @@
     <section class="ia-lead">
       <p class="eyebrow">Laboratorio de IA</p>
       <h1>Algoritmos que piensan, en vivo.</h1>
-      <p class="project-summary">Dos algoritmos que estudié en Inteligencia Artificial, escritos en JavaScript y corriendo en tu navegador. Cada uno muestra cuánto trabajo hizo para decidir.</p>
+      <p class="project-summary">Tres algoritmos que estudié en Inteligencia Artificial, escritos en JavaScript y corriendo en tu navegador. Cada uno muestra cuánto trabajo hizo para decidir.</p>
     </section>
 
     <section class="ia-bloque" aria-labelledby="gato-titulo">
@@ -73,6 +74,23 @@
         <div class="rejilla" id="rejilla" aria-label="Mapa para buscar la ruta"></div>
         <ul class="leyenda" aria-label="Colores del mapa"><li class="l-inicio">Inicio</li><li class="l-meta">Meta</li><li class="l-muro">Muro</li><li class="l-visto">Revisada por A*</li><li class="l-ruta">Ruta</li></ul>
       </div>
+    </section>
+
+    <section class="ia-bloque" aria-labelledby="tsp-titulo">
+      <div class="ia-texto">
+        <h2 id="tsp-titulo">Rutas de reparto</h2>
+        <p>Un furgón sale de la bodega (el cuadrado verde), pasa por todas las paradas y vuelve. Primero arma la ruta yendo siempre a la parada más cercana; después la mejora con búsqueda local: 2-opt invierte un tramo y la reubicación mueve una parada a otro punto, mientras la ruta se acorte. Con hasta 8 paradas también prueba todas las rutas posibles para comparar con el óptimo exacto.</p>
+        <dl class="ia-datos">
+          <div><dt>Más cercana primero</dt><dd id="t-vecino">–</dd></div>
+          <div><dt>Tras mejorar</dt><dd id="t-2opt">–</dd></div>
+          <div><dt>Óptimo exacto</dt><dd id="t-optimo">–</dd></div>
+        </dl>
+        <label class="ia-rango">Paradas <output id="t-cantidad-valor">8</output>
+          <input type="range" id="t-cantidad" min="4" max="30" value="8"></label>
+        <p class="ia-estado" id="t-estado" role="status" aria-live="polite">Pulsa «Optimizar ruta».</p>
+        <p class="ia-acciones"><button type="button" class="ia-boton" id="t-optimizar">Optimizar ruta</button><button type="button" class="ia-boton ia-sec" id="t-nuevas">Nuevas paradas</button></p>
+      </div>
+      <canvas class="tsp" id="tsp" width="640" height="400" aria-label="Mapa con la bodega, las paradas y la ruta del furgón. Toca para agregar una parada." role="img"></canvas>
     </section>
   </main>
 

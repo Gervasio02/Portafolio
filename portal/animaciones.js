@@ -70,6 +70,8 @@ function revelar() {
     ".encabezado",
     ".proyecto",
     ".laboratorios",
+    ".modulo",
+    ".metodo li",
     ".historia-grid > div",
     ".tabla-herr > div",
     ".pie",

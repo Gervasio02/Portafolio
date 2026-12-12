@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gervasio Torres, programmer analyst and Computer Engineering graduate from Chile. Full-stack development with React, Node.js, Python, .NET and PostgreSQL: seven apps and three tools, live and open source."
+      content="Gervasio Torres, programmer analyst and Computer Engineering graduate from Chile. Full-stack development with React, Node.js, Python, .NET and PostgreSQL: seven apps and four tools, live and open source."
     />
     <meta name="theme-color" content="#0b0812" />
     <meta
@@ -30,7 +30,7 @@
     <meta property="og:image:alt" content="Gervasio Torres's development portfolio" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gervasio Torres · Portfolio" />
-    <meta name="twitter:description" content="Seven apps and three tools in full-stack development." />
+    <meta name="twitter:description" content="Seven apps and four tools in full-stack development." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
     <link rel="stylesheet" href="../tema-claro.css" />
     <script src="../tema-modo.js"></script>
@@ -75,9 +75,9 @@
           <h1 id="hello">Hi, I'm Gervasio.<br />I build <span class="neon">complete web apps</span>.</h1>
           <p class="bajada">
             I'm a certified programmer analyst and a Computer Engineering
-            graduate from INACAP, Chile. I finished my professional internship
-            building automation bots for a company, and I'm looking for my
-            first role as a developer.
+            graduate from INACAP, Chile. I build full-stack web apps end to
+            end, and in my professional internship I built bots that automate
+            a company's processes.
           </p>
           <p class="acciones">
             <a class="boton" href="#projects">See the projects</a>
@@ -97,7 +97,7 @@
           <aside class="ficha" aria-labelledby="summary-title">
             <h2 id="summary-title">In short</h2>
             <dl>
-              <div><dt>Looking for</dt><dd>My first role as a full-stack developer.</dd></div>
+              <div><dt>I build</dt><dd>Custom web apps, from the interface to the database, running in the cloud.</dd></div>
               <div><dt>I work with</dt><dd>React, TypeScript, Node.js, Python (FastAPI), C# (.NET), PostgreSQL, Docker.</dd></div>
               <div><dt>Location</dt><dd>O'Higgins Region, Chile · UTC−3</dd></div>
               <div><dt>Languages</dt><dd>Spanish (native), technical English.</dd></div>
@@ -108,7 +108,7 @@
       </section>
 
       <section class="wrap cifras" aria-label="Figures measured by the tests">
-        <p><strong>10</strong><span>live projects</span></p>
+        <p><strong>11</strong><span>live projects</span></p>
         <p><strong>98.9%</strong><span>TaskFlow API coverage</span></p>
         <p><strong>95.8%</strong><span>ReservaYa backend coverage</span></p>
         <p><strong>111</strong><span>Interrogatorio backend tests</span></p>
@@ -190,20 +190,59 @@
             <p class="en-stack">FastAPI · Python</p>
             <p class="en-links"><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../laboratorio.html" hreflang="es">Details (Spanish)</a></p>
           </article>
+          <article class="en-proyecto">
+            <p class="trabajo-tipo">Tool</p>
+            <h3>AI algorithms</h3>
+            <p>Tic-tac-toe against minimax with alpha-beta pruning, A* against breadth-first search and optimized delivery routes. Runs entirely in your browser.</p>
+            <p class="en-stack">JavaScript · Canvas</p>
+            <p class="en-links"><a href="../laboratorio-ia/" hreflang="es">Open the lab</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="wrap modulos" aria-labelledby="modules-title">
+        <header class="encabezado">
+          <h2 id="modules-title">Featured modules</h2>
+          <p>Two pieces of work beyond a web app: an automation built for a company and 3D models made with code.</p>
+        </header>
+        <div class="modulos-grid">
+          <article class="modulo">
+            <a class="modulo-visual" href="../casos/automatizacion/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/simulador-bot-720.webp 720w, ../capturas/simulador-bot-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" /><img src="../capturas/simulador-bot.png" width="720" height="433" loading="lazy" decoding="async" alt="" /></picture></a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Internship · Python · Playwright</p>
+              <h3>Invoice automation</h3>
+              <p>A bot that logs into an invoicing portal every day, walks every company, downloads what's new without duplicates and finishes even when the portal fails. Told anonymously, with a simulated run you can play.</p>
+              <ul class="modulo-datos"><li><strong>97</strong><span>tests</span></li><li><strong>18</strong><span>written decisions</span></li><li><strong>0</strong><span>duplicates</span></li></ul>
+              <p class="links"><a href="../casos/automatizacion/" hreflang="es">See the case (Spanish)</a></p>
+            </div>
+          </article>
+          <article class="modulo">
+            <a class="modulo-visual" href="../3d/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/taller3d-720.webp 720w, ../capturas/taller3d-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" /><img src="../capturas/taller3d.png" width="720" height="541" loading="lazy" decoding="async" alt="" /></picture></a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">3D graphics · Three.js · WebGL</p>
+              <h3>3D workshop</h3>
+              <p>Models built only with code: my brand emblem, a fleet van and a warehouse rack. Orbit them, explode them into parts, inspect the mesh and watch them print layer by layer.</p>
+              <ul class="modulo-datos"><li><strong>3</strong><span>models</span></li><li><strong>4</strong><span>views</span></li><li><strong>0</strong><span>3D files: all code</span></li></ul>
+              <p class="links"><a href="../3d/" hreflang="es">Open the 3D workshop</a></p>
+            </div>
+          </article>
         </div>
       </section>
 
       <section class="wrap trabajo" aria-labelledby="work-title">
         <header class="encabezado">
           <h2 id="work-title">How I work</h2>
-          <p>Beyond the demos: a method for building to order, a real automation and a few experiments.</p>
+          <p>How I build an app to order for a business: six stages where we define the essentials together. At each one you know what I do, what you bring and what you get, and my support continues after delivery.</p>
         </header>
-        <div class="trabajo-grid">
-          <a class="trabajo-tarjeta" href="../a-pedido/" hreflang="es"><span class="trabajo-tipo">Method</span><strong>Apps built to order</strong><span>Six stages, from the first questionnaire to a delivery with a rollback plan, shown with a fictional hardware store.</span></a>
-          <a class="trabajo-tarjeta" href="../casos/automatizacion/" hreflang="es"><span class="trabajo-tipo">Internship</span><strong>Invoice automation</strong><span>A bot that walks a web portal, never duplicates, recovers on its own and leaves an audit trail. 97 tests.</span></a>
-          <a class="trabajo-tarjeta" href="../3d/" hreflang="es"><span class="trabajo-tipo">Lab</span><strong>3D workshop</strong><span>Models built with code in Three.js: orbit them, explode them into parts and watch them being printed layer by layer.</span></a>
-          <a class="trabajo-tarjeta" href="../laboratorio-ia/" hreflang="es"><span class="trabajo-tipo">Lab</span><strong>AI algorithms</strong><span>Play tic-tac-toe against minimax with alpha-beta pruning and race A* against breadth-first search.</span></a>
-        </div>
+        <ol class="metodo">
+          <li><span class="metodo-num">01</span><strong>Discovery</strong><span>A short questionnaire to understand what hurts and how much. You get a one-page scope summary.</span></li>
+          <li><span class="metodo-num">02</span><strong>Requirements</strong><span>Each requirement numbered, with a criterion you can check. You decide what goes into version one.</span></li>
+          <li><span class="metodo-num">03</span><strong>Decisions</strong><span>What's costly to undo is written down, and you approve what affects cost or deadlines.</span></li>
+          <li><span class="metodo-num">04</span><strong>Building</strong><span>Weekly deliveries you can already try, with automated tests from day one.</span></li>
+          <li><span class="metodo-num">05</span><strong>Testing and pilot</strong><span>Nothing goes live without a pilot that reconciles 100%.</span></li>
+          <li><span class="metodo-num">06</span><strong>Delivery and support</strong><span>Live with daily backups, monitoring and a rollback plan. Accounts stay in your name and I keep supporting you.</span></li>
+        </ol>
+        <p class="acciones metodo-acciones"><a class="boton" href="../a-pedido/" hreflang="es">See the method with an example (Spanish)</a></p>
       </section>
 
       <section id="background" class="wrap historia" aria-labelledby="background-title">
@@ -215,7 +254,7 @@
             <h3 class="sub">Experience</h3>
             <ol class="hitos">
               <li><span class="fecha">Sep – Nov 2026</span><h4>Professional internship</h4><p>Built automation bots for a company (completed).</p></li>
-              <li><span class="fecha">Nov 2026</span><h4>Personal project · this portfolio</h4><p>Ten projects with automated tests, continuous integration and deployment on Azure.</p></li>
+              <li><span class="fecha">Nov 2026</span><h4>Personal project · this portfolio</h4><p>Eleven projects with automated tests, continuous integration and deployment on Azure.</p></li>
               <li><span class="fecha">Jan – Apr 2023</span><h4>IT internship · Sercotec Business Center</h4><p>Internship in the center's IT area.</p></li>
             </ol>
           </div>
@@ -255,8 +294,8 @@
       <div>
         <h2>Let's talk</h2>
         <p>
-          I'm looking for my first job as a developer. If you have an opening,
-          a project or a question about any of these projects, write to me.
+          If you have a project, an app your business needs, an opening or a
+          question about any of this work, write to me.
         </p>
         <p class="acciones">
           <a class="boton" href="mailto:Gervasiot19@gmail.com">Email me</a>
