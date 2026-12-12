@@ -64,8 +64,10 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - 3D: `portal/vendor/three.min.js` es Three.js r187 recortado (regenerar con
   `scripts/three/construir.sh`). `portal/modelos3d.js` construye los modelos con
   código; `hero3d.js` (emblema de la portada, solo escritorio, con respaldo SVG)
-  y `portal/3d/` (Taller 3D) los usan. Se cargan tarde, nunca con «reducir
-  movimiento» y solo se animan en pantalla.
+  y `portal/3d/` (Taller 3D) los usan. El emblema descarga Three.js recién con
+  la primera interacción (no en la carga inicial); nunca con «reducir
+  movimiento» y solo se anima en pantalla, a 30 cuadros por segundo. Si usas
+  una clase nueva de Three.js, agrégala a `scripts/three/entrada.js`.
 - Tema claro opcional: `tema-modo.js` (en el `<head>` de cada página) agrega el
   botón y aplica la elección; los colores claros viven en `tema-claro.css`.
   El tema oscuro sigue siendo el predeterminado. No uses `style="…"` en el HTML:
@@ -97,7 +99,9 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en
   el secreto `PANEL_CLAVE`). Enlaces que no deben contarse: `data-no-contar`.
 - `portal/asistente.js` es el chat «Pregúntale a mi portafolio»: va en toda
-  página pública (con `asistente.css`). Su conocimiento está en
+  página pública, con `<link rel="preload" href="asistente.css" as="style">`
+  (no bloquea el primer pintado: el script aplica la hoja antes de mostrar el
+  botón). Su conocimiento está en
   `asistente/conocimiento.yml` (solo datos reales de Gervasio); si cambias
   textos del portafolio que el asistente cita (proyectos, cifras, stack,
   formación), actualiza también ese archivo. `asistente/caracteristicas.py`
@@ -110,7 +114,9 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   navegador son `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e
   `icono-192.png`/`icono-512.png` (manifiesto) en la raíz de `portal/`. No
   edites esos SVG a mano: traen credenciales de contenido (C2PA).
-- Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px) con un
+- Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px; las
+  capturas de TaskFlow, BodegaNet y Control de Flota también en 1000 px para
+  teléfonos de alta densidad) con un
   PNG/JPG de respaldo solo cuando se use en `<picture>`.
 - La portada (`portal/index.html`) es HTML estático escrito a mano.
   El catálogo (`portal/proyectos/`) se genera desde `portal/projects-data.js`.
@@ -130,7 +136,15 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   fugaz ocasional y partículas conectadas) y la serpiente del pie (canvas que solo se
   anima en pantalla y con la pestaña visible). La línea neón de la cabecera es
   CSS. Todo debe verse igual sin JavaScript, respetar `prefers-reduced-motion`
-  y animar solo `transform`/`opacity` o canvas acotado.
+  y animar solo `transform`/`opacity` o canvas acotado. En los canvas: medidas
+  desde `ResizeObserver` (nunca leer `clientWidth` en medio del script), lo
+  quieto pintado una vez por tamaño y un solo ciclo de dibujo por efecto.
+- Carga inicial de la portada: solo bloquean `tema-claro.css`, `tema-modo.js`
+  (evita el parpadeo del tema) y `portada.css`, que trae copiadas las
+  `@font-face` de `fuentes/fuentes.css` (si cambias una, cambia la otra).
+- `despertar.js` junta las mediciones y las envía en un solo lote a
+  `/api/publico/medicion` cuando terminan los pings o al salir de la página,
+  nunca durante la carga.
 - El texto está en primera persona, concreto y con tono humano: cuenta qué
   hace cada proyecto y qué fue lo difícil. Evita frases de marketing, jerga
   vacía y datos personales que Gervasio no haya entregado. Los bloques
