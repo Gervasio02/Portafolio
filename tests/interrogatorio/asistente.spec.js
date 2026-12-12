@@ -14,6 +14,21 @@ test('el asistente responde una pregunta sobre el stack', async ({ page }) => {
   await expect(chat.locator('.asis-bot').last()).toContainText('seguridad');
 });
 
+test('una pregunta revisada prevalece aunque la red sugiera otra intención', async ({ page }) => {
+  await page.route('**/asistente/modelo.json', async ruta => {
+    const modelo = await (await ruta.fetch()).json();
+    expect(modelo.revisadas['que tecnologias usas']).toBe('stack');
+    modelo.pesos.b2[modelo.intenciones.findIndex(i => i.id === 'asistente')] += 100;
+    await ruta.fulfill({ json: modelo });
+  });
+  await page.goto('/taskflow/#preguntame');
+  await page.locator('#asis-entrada').fill('QUE TECNOLOGÍAS USAS');
+  await page.locator('#asis-entrada').press('Enter');
+  const respuesta = page.locator('.asis-bot').last();
+  await expect(respuesta).toContainText('React');
+  await expect(respuesta).toContainText('Pregunta revisada');
+});
+
 test('las sugerencias generan respuestas y el chat se cierra con Escape', async ({ page }) => {
   await page.goto('/taskflow/');
   await page.getByRole('button', { name: 'Pregúntame' }).click();

@@ -59,6 +59,12 @@ palabras omitidas.
 
 ## Acciones del agente
 
+El chat da prioridad a los ejemplos y botones revisados que corresponden
+a una sola intención después de normalizar el texto. Si hay ambigüedad o
+la pregunta es nueva, usa la predicción neuronal. El probador conserva el
+orden y las probabilidades de la red. Los aportes pendientes no forman parte
+de este índice.
+
 El botón «+» recupera las acciones. Prueba «¿qué hay en esta página?» para
 leer el título, la descripción y los encabezados visibles, o «abre ReservaYa».
 Los destinos salen de una lista fija. El texto de Groq y las sugerencias
