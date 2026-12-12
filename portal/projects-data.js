@@ -178,4 +178,19 @@ window.PORTFOLIO_PROJECTS = [
     learning:
       "Conservar datos ausentes y exigir revisión humana antes de aprobar.",
   },
+  {
+    id: "laboratorio-ia",
+    name: "Laboratorio de IA",
+    type: "Algoritmos",
+    stack: ["JavaScript", "HTML", "CSS"],
+    demo: "../laboratorio-ia/index.html",
+    code: "portal/laboratorio-ia",
+    goal: "Comparar algoritmos de búsqueda, ordenamiento, planificación y simulación sobre los mismos datos.",
+    features:
+      "Edita una bodega, busca valores, ordena trabajos, planifica reservas y compras o juega al gato contra minimax, azar, Monte Carlo y MCTS.",
+    architecture:
+      "JavaScript local con lógica independiente de la interfaz, trazas paso a paso y simulaciones reproducibles y cancelables.",
+    learning:
+      "Medir el costo de cada decisión y distinguir una solución óptima de una estimación.",
+  },
 ];

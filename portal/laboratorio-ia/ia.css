@@ -1,35 +1,194 @@
-/* Laboratorio de IA. Usa las variables de tema.css. */
-.ia { padding: clamp(2rem, 6vw, 4rem) 0 3rem; }
-.ia h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.06; margin: 0.4rem 0 1rem; }
-.ia-lead .project-summary { max-width: 64ch; color: var(--muted); }
-.ia-bloque { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: center; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line-soft); }
-.ia-texto p { color: var(--muted); }
-.ia-texto h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); }
-.ia-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0; }
-.ia-datos div { padding: 0.6rem; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--panel); }
-.ia-datos dt { color: var(--muted); font-size: 0.78rem; }
-.ia-datos dd { margin: 0; font: 600 1.2rem var(--mono); }
-.ia-estado { min-height: 1.6em; color: var(--text) !important; font-weight: 600; }
-.ia-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.ia-boton { min-height: 44px; padding: 0 1rem; border: 1px solid var(--accent); border-radius: var(--radio); background: var(--accent); color: var(--acento-tinta); font: 600 0.92rem var(--sans); cursor: pointer; }
-.ia-sec { background: transparent; color: var(--text); border-color: var(--line); }
-.gato { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; width: min(100%, 20rem); justify-self: center; }
-.gato button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: 600 clamp(2rem, 8vw, 3rem) var(--mono); cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
-.gato button:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent); }
-.gato button[data-v="X"] { color: var(--accent); }
-.gato button[data-v="O"] { color: #c084fc; }
-.gato button.gana { border-color: var(--ok); box-shadow: 0 0 14px rgb(78 230 163 / 45%); }
-.rejilla { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 2px; width: 100%; touch-action: none; }
-.rejilla .celda { aspect-ratio: 1; min-width: 0; border-radius: 3px; background: var(--panel); cursor: pointer; transition: background 0.15s ease; }
-.rejilla .celda.muro { background: #6b5a8c; }
-.rejilla .celda.visto { background: rgb(20 224 210 / 35%); }
-.rejilla .celda.ruta { background: var(--accent); }
-.rejilla .celda.inicio { background: var(--ok); }
-.rejilla .celda.meta { background: var(--error); }
-@media (max-width: 860px) { .ia-bloque { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 420px) { .ia-datos { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .gato button, .rejilla .celda { transition: none; } }
-.rejilla-caja { display: grid; gap: 0.6rem; }
-.leyenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.82rem; }
-.leyenda li::before { content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; border-radius: 2px; vertical-align: -0.1rem; background: var(--c); }
-.l-inicio { --c: var(--ok); } .l-meta { --c: var(--error); } .l-muro { --c: #6b5a8c; } .l-visto { --c: rgb(20 224 210 / 35%); } .l-ruta { --c: var(--accent); }
+/* El laboratorio avanza a demanda, también con movimiento reducido. */
+.ia {
+  --violeta: var(--morado, #c49aff);
+  --suave: color-mix(in srgb, var(--violeta) 11%, var(--panel));
+  --rosa: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  padding: 2.2rem 0 5rem;
+  overflow-wrap: anywhere;
+}
+.top nav { flex-wrap: wrap; }
+.top::after { animation: none; transform: none; background-size: 100% 100%; opacity: .45; }
+.ia [hidden] { display: none !important; }
+.ia :is(section, div, label, article) { min-width: 0; }
+.ia h1 { font-size: clamp(2rem, 4.4vw, 3.3rem); line-height: 1.1; margin: 0 0 .55rem; }
+.ia h1 span, .trazo { color: var(--acento-fuerte); }
+.ia h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 0; line-height: 1.25; }
+.ia h3 { font-size: 1.26rem; margin: 0 0 .45rem; }
+.ia p { color: var(--muted); margin: .55rem 0 1rem; line-height: 1.5; }
+.ia p:last-child, .entrada p { margin-bottom: 0; }
+.entrada, .cabecera, .fila, .leyenda { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.entrada, .cabecera { justify-content: space-between; gap: 1rem; }
+.entrada { align-items: end; }
+.contexto summary { cursor: pointer; color: var(--violeta); font-weight: 600; padding: .5rem 0; }
+.contexto[open] { flex-basis: 100%; }
+.ia :is(button, select, input) {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  font: 500 .95rem var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .55rem .88rem;
+}
+.ia :is(button, select, input[type=range]) { cursor: pointer; }
+.ia button:disabled:not([data-v]) { opacity: .45; cursor: default; }
+.ia button:is(:hover:not(:disabled), [aria-pressed=true]) {
+  border-color: var(--violeta);
+  background: var(--suave);
+  color: var(--violeta);
+}
+.ia button.principal {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--acento-tinta);
+  font-weight: 600;
+}
+.ia :focus-visible { outline: 3px solid var(--acento-fuerte); outline-offset: 2px; z-index: 2; }
+.ia label { display: grid; gap: .3rem; color: var(--muted); font-size: .92rem; }
+.flexible { flex: 1 1 16rem; }
+.ia :is(select, input) { width: 100%; font-size: 1rem; }
+.ia input[type=range] { accent-color: var(--accent); padding: 0; margin: 0; }
+.ia .fila { align-items: end; }
+.ia .fila > label { max-width: 100%; }
+#familias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1.65rem 0 1.8rem;
+}
+#familias button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .62rem;
+  flex: 1 0 auto;
+  min-height: 54px;
+  font-weight: 600;
+  background: var(--panel);
+}
+#familias svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--violeta); }
+#familias [aria-pressed=true], #resultados-ruta [aria-pressed=true] {
+  color: var(--acento-fuerte);
+  border-color: var(--accent);
+  background: var(--rosa);
+}
+#familias [aria-pressed=true] svg { color: currentColor; }
+.cabecera { margin-bottom: 1rem; }
+.doble, .par, #ordenamientos { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#bodega { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.panel, .ia article {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: 14px;
+  min-width: 0;
+}
+.par, #ordenamientos, .panel .fila + .fila, .pasos, #entrada-orden { margin-block: 1rem; }
+.ia article { background: var(--bg); padding: 1rem; }
+.ia article.activo { border-color: var(--violeta); background: var(--suave); }
+.ia .nota { color: var(--text); border-left: 3px solid var(--violeta); padding: .8rem 1rem; background: var(--suave); margin-block: 1.2rem; }
+.ia .pasos { align-items: center; gap: .4rem; }
+.pasos button { font: 500 1.25rem var(--mono); padding: 0; }
+.pasos input { flex: 1 1 4rem; }
+.ia output, #r-lectura, .ia dd { font: 500 .94rem var(--mono); color: var(--violeta); }
+#r-lectura { text-align: center; font-size: .85rem; }
+#resultados-ruta { display: grid; gap: .6rem; }
+#resultados-ruta button {
+  display: grid;
+  grid-template-columns: .7fr .9fr 1.2fr;
+  text-align: right;
+  align-items: center;
+  gap: .3rem;
+  padding: 1rem;
+  font: 500 .9rem var(--mono);
+}
+#resultados-ruta strong { font: 600 1.1rem var(--sans); text-align: left; }
+#resultados-ruta span:last-child { color: var(--muted); }
+#rejilla { display: grid; padding: 4px; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; gap: 3px; user-select: none; }
+#rejilla [role=row] { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
+#rejilla [role=gridcell] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  border-radius: 4px;
+  aspect-ratio: 1.22;
+  font: 600 clamp(.8rem, 1.6vw, 1.15rem) var(--mono);
+  cursor: pointer;
+}
+#rejilla [role=gridcell]:hover { outline: 2px solid var(--text); z-index: 2; }
+#rejilla .muro {
+  background: repeating-linear-gradient(135deg, #645776, #645776 4px, #544668 4px, #544668 8px);
+  box-shadow: inset 0 0 0 1px #817098;
+}
+#rejilla .vista { background: color-mix(in srgb, var(--violeta) 22%, var(--panel)); }
+.vista, .explorada { color: var(--violeta); }
+#rejilla .pendiente { background: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
+.pendiente, .frontera { color: var(--ok); }
+#rejilla .ruta { background: var(--rosa); }
+.ruta::before, .ruta::after { content: ""; position: absolute; background: var(--acento-fuerte); border-radius: 2px; }
+.ruta::before { height: 4px; left: calc(50% - 2px); right: calc(50% - 2px); }
+.ruta::after { width: 4px; top: calc(50% - 2px); bottom: calc(50% - 2px); }
+.ruta.este::before { right: -2px; }
+.ruta.oeste::before { left: -2px; }
+.ruta.norte::after { top: -2px; }
+.ruta.sur::after { bottom: -2px; }
+#rejilla :is(.origen, .destino) span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  aspect-ratio: 1;
+  height: 90%;
+  border-radius: 50%;
+  color: var(--bg);
+  background: var(--ok);
+}
+#rejilla .destino span { background: var(--acento-fuerte); }
+.leyenda { gap: .4rem 1rem; margin-top: .8rem; font-size: .85rem; justify-content: center; }
+.fichas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+.fichas span { display: grid; place-items: center; border-radius: 6px; padding: .5rem; min-width: 2.1rem; font: 600 1.08rem var(--mono); background: var(--panel-2); }
+.fichas small { font-size: .78rem; color: var(--muted); }
+.fichas .leida { outline: 1px solid var(--violeta); background: var(--suave); }
+.p1 { color: var(--ok); } .p2 { color: var(--violeta); } .p3 { color: var(--aviso); } .p4 { color: var(--acento-fuerte); }
+#ordenamientos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tabla { overflow-x: auto; margin: 1.25rem 0; }
+.ia table { width: 100%; font-variant-numeric: tabular-nums; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.ia caption { text-align: left; font-weight: 600; padding: .4rem 0; white-space: normal; }
+.ia :is(th, td) { padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+.ia thead { color: var(--violeta); background: var(--suave); }
+.gato { width: min(100%, 20rem); margin: 1rem auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+.gato button { aspect-ratio: 1; font: 500 1rem var(--mono); color: var(--muted); }
+.gato button[data-v=X], .gato button[data-v=O] { font-size: 2rem; cursor: default; color: var(--acento-fuerte); }
+.gato button[data-v=O] { color: var(--violeta); }
+#g-estado { text-align: center; font-weight: 600; color: var(--text); }
+#juego .fila { margin-bottom: 1rem; }
+#juego .fila label { flex: 1 1 9rem; }
+#juego > .panel { margin-top: 1rem; }
+.ia dl { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.ia dd { margin: 0; }
+@media (max-width: 940px) {
+  #bodega, #ordenamientos, .doble, .par { grid-template-columns: minmax(0, 1fr); }
+  #familias button { flex: 1 1 30%; }
+}
+@media (max-width: 600px) {
+  .ia { padding-top: 1.4rem; }
+  .ia :is(button, input, select, summary, [role=gridcell]) { scroll-margin-bottom: 5.5rem; }
+  .entrada { gap: .2rem; }
+  #familias { gap: .4rem; margin: 1rem 0 1.35rem; }
+  #familias button { flex: 1 0 44%; font-size: .88rem; padding: .35rem; gap: .35rem; min-height: 46px; }
+  #familias svg { width: 16px; flex: none; }
+  .ia .panel { padding: .78rem; }
+  #rejilla, #rejilla [role=row] { gap: 2px; }
+  #rejilla [role=gridcell] { aspect-ratio: .85; font-size: .75rem; }
+  #resultados-ruta button { padding: .65rem; font-size: .76rem; }
+  #resultados-ruta strong { font-size: .95rem; }
+  .ia .pasos { justify-content: center; }
+  .pasos output { flex-basis: 100%; text-align: center; }
+  .pasos input { flex-basis: 100%; order: -1; }
+  .ia .fila button { padding-inline: .65rem; }
+  .leyenda { gap: .35rem .65rem; }
+  .ia :is(th, td) { padding: .5rem; font-size: .88rem; }
+}

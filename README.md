@@ -1,9 +1,9 @@
 # Portafolio de Gervasio Torres
 
-Seis aplicaciones y tres laboratorios de ingeniería informática, con datos
+Siete aplicaciones, tres herramientas de datos y un laboratorio de IA, con datos
 ficticios y almacenamiento aislado. La portada en `portal/` presenta los
 proyectos en primera persona, con capturas, demos interactivas, un catálogo de
-ocho proyectos y una bitácora del repositorio. Abre `portal/index.html` para
+once proyectos y una bitácora del repositorio. Abre `portal/index.html` para
 verla; se publica en <https://gervasio.sbs> (ver [PUBLICACION.md](PUBLICACION.md)).
 Incluye un CV web (`portal/cv.html`) y su versión PDF.
 
@@ -53,6 +53,15 @@ Referencias oficiales: [PostgreSQL en Supabase](https://supabase.com/docs/guides
 Consulta [PUBLICACION.md](PUBLICACION.md) para preparar GitHub y Azure.
 
 ## Catálogo y laboratorios
+
+Abre [Laboratorio de IA](portal/laboratorio-ia/index.html) directamente o visita
+`/laboratorio-ia/` en el servidor estático del portal. No requiere cuentas, API
+ni instalación. Compara búsqueda en listas y rutas, ordenamiento de trabajos,
+estrategias voraces, programación dinámica y simulaciones de tres en raya.
+Los experimentos usan datos ficticios en memoria. Para repetir una simulación,
+usa la misma posición, semilla y cantidad de partidas. En `tests/interrogatorio`,
+ejecuta `npm ci`, `npx playwright install chromium` y `npm test`. Para probar
+solo el laboratorio usa `npm test -- algoritmos.spec.js laboratorio-ia.spec.js`.
 
 El catálogo en `portal/proyectos/` permite buscar por nombre, tipo y tecnologías
 y consultar arquitectura y aprendizajes. DataLab, DocFlow y CloudOps se ejecutan
