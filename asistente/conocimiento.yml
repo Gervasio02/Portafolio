@@ -552,7 +552,9 @@ intenciones:
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
       (juego de deducción), BodegaNet (inventario y kardex en .NET) y Control
       de Flota (vehículos, vencimientos y gastos con Node.js), más tres
-      herramientas en FastAPI: DataLab, DocFlow y CloudOps. Todas están en el [catálogo](proyectos/).
+      herramientas en FastAPI: DataLab, DocFlow y CloudOps. También puede
+      probar el [Laboratorio de IA](laboratorio-ia/). Los once proyectos
+      están en el [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
   - id: proyecto_destacado
@@ -711,6 +713,29 @@ intenciones:
       responden y registra incidentes. Cada visitante entra con una sesión
       temporal que se borra a las 24 horas.
     sugerencias: [backend, devops]
+
+  - id: algoritmos
+    boton: "¿Qué puedo probar en el Laboratorio de IA?"
+    boton_informal: "¿Cómo juego al gato?"
+    claves: [laboratorio de ia, algoritmos, minimax, tres en raya, monte carlo, mcts, búsqueda binaria, mochila, programación dinámica]
+    ejemplos:
+      - ¿qué hace el laboratorio de ia?
+      - quiero jugar al gato
+      - ¿cómo funciona minimax?
+      - comparar rutas en la bodega
+      - ¿dónde se prueban algoritmos?
+      - búsqueda binaria y ordenamiento
+      - monte carlo y mcts
+      - ejemplos de programación dinámica
+      - algoritmos voraces
+      - tres en raya
+    respuesta: >-
+      En el [Laboratorio de IA](laboratorio-ia/) puede comparar búsquedas y
+      ordenamientos, planificar reservas o compras y jugar al gato contra
+      minimax, azar, Monte Carlo o MCTS. Todo se ejecuta en el navegador.
+      Ordenar y buscar datos son tareas de apoyo. El laboratorio también
+      muestra búsqueda de IA clásica y simulación, sin entrenar un modelo.
+    sugerencias: [proyectos, laboratorios]
 
   - id: portafolio_hecho
     boton: "¿Cómo construyó este portafolio?"

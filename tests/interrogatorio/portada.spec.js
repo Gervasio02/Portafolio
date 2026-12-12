@@ -265,6 +265,8 @@ test('el tema claro se aplica y se recuerda', async ({ page }) => {
 
 test('minimax no pierde y la poda ahorra nodos', async ({ page }) => {
   await page.goto('/laboratorio-ia/');
+  await page.getByRole('button', { name: 'Probabilísticos' }).click();
+  await page.locator('#rival').selectOption('Minimax');
   await page.locator('#gato button').nth(4).click();
   await expect(page.locator('#g-con')).not.toHaveText('–');
   const sin = Number((await page.locator('#g-sin').textContent()).replace(/\D/g, ''));
