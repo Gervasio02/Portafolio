@@ -14,6 +14,9 @@ const paginas = [
   '/bodeganet/',
   '/arquitectura/',
   '/estado/',
+  '/a-pedido/',
+  '/casos/flota/',
+  '/casos/automatizacion/',
 ];
 
 const canonicas = new Map([
@@ -29,6 +32,9 @@ const canonicas = new Map([
   ['/bodeganet/', 'https://gervasio.sbs/bodeganet/'],
   ['/arquitectura/', 'https://gervasio.sbs/arquitectura/'],
   ['/estado/', 'https://gervasio.sbs/estado/'],
+  ['/a-pedido/', 'https://gervasio.sbs/a-pedido/'],
+  ['/casos/flota/', 'https://gervasio.sbs/casos/flota/'],
+  ['/casos/automatizacion/', 'https://gervasio.sbs/casos/automatizacion/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -216,4 +222,23 @@ test('abrir una app dormida pasa por la pantalla de carga', async ({ page, conte
     page.locator('#taskflow .links a').first().click(),
   ]);
   await expect(nueva).toHaveURL(/\/cargando\/\?app=taskflow$/);
+});
+
+test('los enlaces cortos llevan a la pantalla de carga', async ({ page }) => {
+  await page.route('**/*.azurecontainerapps.io/**', (ruta) => ruta.abort());
+  await page.goto('/tf/');
+  await expect(page).toHaveURL(/\/cargando\/\?app=taskflow$/);
+});
+
+test('el cuestionario de App a pedido valida y resume', async ({ page }) => {
+  await page.goto('/a-pedido/');
+  await page.getByRole('button', { name: 'Generar resumen' }).click();
+  await expect(page.locator('#cuestionario-error')).toContainText('Falta indicar');
+  await page.selectOption('select[name=problema]', 'stock');
+  await page.fill('input[name=productos]', '1200');
+  await page.fill('input[name=usuarios]', '4');
+  await page.selectOption('select[name=origen]', 'planillas');
+  await page.fill('input[name=fecha]', 'antes de marzo');
+  await page.getByRole('button', { name: 'Generar resumen' }).click();
+  await expect(page.locator('#resumen-proyecto')).toContainText('Que el stock cuadre siempre');
 });

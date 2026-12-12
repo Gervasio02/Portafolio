@@ -63,6 +63,7 @@
       <nav aria-label="Principal">
         <a href="#niveles">Proyectos</a>
         <a href="#historia">Trayectoria</a>
+        <a href="a-pedido/">A pedido</a>
         <a href="cv.html">CV</a>
         <a href="#contacto">Contacto</a>
       </nav>
@@ -86,6 +87,7 @@
             <a class="boton boton-sec" href="cv/Gervasio-Torres-CV.pdf" download>Descargar CV</a>
             <a class="boton boton-sec" href="https://github.com/Gervasio02" target="_blank" rel="noopener noreferrer">GitHub</a>
           </p>
+          <p class="recorrido-abrir"><button type="button" class="enlace-boton" data-recorrido>¿Tienes 2 minutos? Te muestro lo esencial →</button></p>
           <p class="bajada">
             Me gusta trabajar en toda la aplicación: la interfaz que usa la
             persona, la API que aplica las reglas y la base de datos que guarda
@@ -342,6 +344,19 @@
         </div>
       </section>
 
+      <!-- ============ CÓMO TRABAJO ============ -->
+      <section id="como-trabajo" class="wrap trabajo" aria-labelledby="trabajo-titulo">
+        <header class="encabezado">
+          <h2 id="trabajo-titulo">Cómo trabajo</h2>
+          <p>Más allá de las demos: un proyecto propio completo, una automatización hecha para una empresa y el método que uso para construir a pedido.</p>
+        </header>
+        <div class="trabajo-grid">
+          <a class="trabajo-tarjeta" href="a-pedido/"><span class="trabajo-tipo">Método</span><strong>App a pedido</strong><span>Seis etapas, del cuestionario inicial a la entrega con plan de reversa, con un caso ficticio que puedes recorrer.</span></a>
+          <a class="trabajo-tarjeta" href="casos/flota/"><span class="trabajo-tipo">Proyecto propio</span><strong>Control de Flota</strong><span>Vehículos, conductores, vencimientos y gastos con roles validados en el servidor. Node.js 24 y SQLite.</span></a>
+          <a class="trabajo-tarjeta" href="casos/automatizacion/"><span class="trabajo-tipo">Práctica profesional</span><strong>Automatización de facturas</strong><span>Un bot que recorre un portal, no duplica, se recupera solo y deja auditoría. 97 pruebas.</span></a>
+        </div>
+      </section>
+
       <!-- ============ TRAYECTORIA ============ -->
       <section id="historia" class="wrap historia" aria-labelledby="historia-titulo">
         <header class="encabezado">
@@ -385,6 +400,15 @@
             </ol>
           </div>
         </div>
+        <h3 class="sub linea-titulo">Cómo llegué hasta aquí</h3>
+        <ol class="linea-tiempo">
+          <li><span class="fecha">2020 – 2021</span><strong>Apps Android en Java</strong><p>Mantenedores con SQLite local y conexión a MySQL en un hosting, con inicio de sesión.</p></li>
+          <li><span class="fecha">2021 – 2023</span><strong>C# y .NET</strong><p>Sistemas de escritorio y web para una clínica y una agencia de viajes en la carrera.</p></li>
+          <li><span class="fecha">2022 – 2024</span><strong>PHP, SQL Server y datos</strong><p>Ramos de web y bases de datos, un data warehouse y metodología Scrum.</p></li>
+          <li><span class="fecha">2024</span><strong>Inteligencia artificial</strong><p>Algoritmos de búsqueda, grafos y métricas de clasificación en Python.</p></li>
+          <li><span class="fecha">2026</span><strong>Automatización para una empresa</strong><p>El bot de facturas de mi práctica, con 18 decisiones documentadas.</p></li>
+          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: nueve proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
+        </ol>
         <p class="nota-historia">
           Antes de programar trabajé en construcción, en packing agrícola y
           reparando bicicletas y máquinas. De esos trabajos saqué algo que uso
@@ -437,5 +461,18 @@
         Cuento las visitas de forma anónima: sin cookies ni guardar tu IP, solo la ciudad aproximada y la red de origen.<a class="acceso-privado" href="panel/" aria-label="Acceso privado" title="" rel="nofollow" data-no-contar>·</a>
       </p>
     </footer>
+    <dialog class="recorrido" id="recorrido" aria-labelledby="recorrido-titulo">
+      <form method="dialog" class="recorrido-cerrar"><button aria-label="Cerrar el recorrido">×</button></form>
+      <p class="recorrido-paso" id="recorrido-paso">1 de 5</p>
+      <div class="recorrido-diapos">
+        <section data-diapo><h2 id="recorrido-titulo">Hola, soy Gervasio</h2><p>Analista programador titulado y egresado de Ingeniería Informática. Busco mi primer puesto como desarrollador full stack y ya terminé una práctica automatizando procesos para una empresa.</p></section>
+        <section data-diapo hidden><h2>Mi proyecto más completo</h2><p>TaskFlow: un Kanban para equipos con permisos por rol y reordenamiento seguro dentro de una transacción. API con 98,9 % de cobertura.</p><p><a href="#taskflow">Ver TaskFlow</a></p></section>
+        <section data-diapo hidden><h2>Pruebo lo que publico</h2><p>Cada app tiene pruebas automáticas y se despliega sola en Azure al llegar a main. Puedes ver en vivo cuáles responden.</p><p><a href="estado/">Estado de las apps</a> · <a href="arquitectura/">Arquitectura</a></p></section>
+        <section data-diapo hidden><h2>Cómo trabajo con un cliente</h2><p>Levanto requisitos, documento decisiones y no paso a producción sin un piloto que cuadre al 100 %.</p><p><a href="a-pedido/">App a pedido</a></p></section>
+        <section data-diapo hidden><h2>Conversemos</h2><p>Si tienes una vacante o un proyecto, escríbeme o descarga mi CV.</p><p><a href="mailto:Gervasiot19@gmail.com">Gervasiot19@gmail.com</a> · <a href="cv/Gervasio-Torres-CV.pdf" download>CV en PDF</a></p></section>
+      </div>
+      <div class="recorrido-nav"><button type="button" data-recorrido-ant>← Anterior</button><button type="button" data-recorrido-sig>Siguiente →</button></div>
+    </dialog>
+    <script src="recorrido.js" defer></script>
   </body>
 </html>

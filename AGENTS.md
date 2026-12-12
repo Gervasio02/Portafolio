@@ -55,6 +55,11 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - `portal/estado/` mide desde el navegador cuánto tarda cada app y
   `portal/arquitectura/` explica cómo se conectan las piezas. Si agregas una
   app, súmala a `apps.js` y al diagrama.
+- `portal/a-pedido/` muestra el método de trabajo con un caso ficticio
+  (Ferretería El Roble) y `portal/casos/` los casos de estudio. El caso de la
+  práctica es **anónimo**: nunca nombres de sistemas, tablas, empresas del
+  grupo ni datos del cliente. Los enlaces cortos (`portal/tf/`, `rv/`, …)
+  redirigen a `cargando/?app=<id>`.
 - `portal/analitica.js` cuenta visitas y clics de forma anónima (backend en
   `labs/app/analitica.py`). Inclúyelo en toda página pública nueva; nunca en
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en
