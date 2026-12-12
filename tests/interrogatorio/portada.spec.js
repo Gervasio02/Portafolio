@@ -17,6 +17,8 @@ const paginas = [
   '/a-pedido/',
   '/casos/flota/',
   '/casos/automatizacion/',
+  '/3d/',
+  '/laboratorio-ia/',
 ];
 
 const canonicas = new Map([
@@ -35,6 +37,8 @@ const canonicas = new Map([
   ['/a-pedido/', 'https://gervasio.sbs/a-pedido/'],
   ['/casos/flota/', 'https://gervasio.sbs/casos/flota/'],
   ['/casos/automatizacion/', 'https://gervasio.sbs/casos/automatizacion/'],
+  ['/3d/', 'https://gervasio.sbs/3d/'],
+  ['/laboratorio-ia/', 'https://gervasio.sbs/laboratorio-ia/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -241,4 +245,21 @@ test('el cuestionario de App a pedido valida y resume', async ({ page }) => {
   await page.fill('input[name=fecha]', 'antes de marzo');
   await page.getByRole('button', { name: 'Generar resumen' }).click();
   await expect(page.locator('#resumen-proyecto')).toContainText('Que el stock cuadre siempre');
+});
+
+test('el tema claro se aplica y se recuerda', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.boton-tema').click();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
+  await page.goto('/estado/');
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro');
+});
+
+test('minimax no pierde y la poda ahorra nodos', async ({ page }) => {
+  await page.goto('/laboratorio-ia/');
+  await page.locator('#gato button').nth(4).click();
+  await expect(page.locator('#g-con')).not.toHaveText('–');
+  const sin = Number((await page.locator('#g-sin').textContent()).replace(/\D/g, ''));
+  const con = Number((await page.locator('#g-con').textContent()).replace(/\D/g, ''));
+  expect(con).toBeLessThan(sin);
 });

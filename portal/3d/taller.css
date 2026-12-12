@@ -1,0 +1,34 @@
+/* Taller 3D. Usa las variables de tema.css. */
+.taller { padding: clamp(2rem, 6vw, 4rem) 0 3rem; }
+.taller h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.06; margin: 0.4rem 0 1rem; }
+.taller-lead .project-summary { max-width: 64ch; color: var(--muted); }
+.taller-zona { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.2rem; margin-top: 2rem; }
+.taller-visor { position: relative; min-height: 26rem; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1d1238 0%, #0b0812 70%); touch-action: none; }
+.taller-visor canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.taller-visor canvas:active { cursor: grabbing; }
+.taller-ayuda { position: absolute; left: 0; right: 0; bottom: 0.6rem; margin: 0; text-align: center; color: var(--muted); font: 400 0.78rem var(--mono); pointer-events: none; }
+.taller-aviso { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center; color: var(--muted); }
+.taller-panel { display: grid; align-content: start; gap: 1rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.taller-panel fieldset { margin: 0; padding: 0; border: 0; }
+.taller-panel legend { margin-bottom: 0.4rem; color: #c084fc; font: 500 0.85rem var(--mono); }
+.taller-opciones { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.taller-opciones button { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 22px; background: transparent; color: var(--muted); font: 500 0.88rem var(--sans); cursor: pointer; }
+.taller-opciones button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--acento-tinta); }
+.taller-rango { display: grid; gap: 0.3rem; color: var(--muted); font-size: 0.9rem; }
+.taller-rango output { float: right; color: var(--text); font-family: var(--mono); }
+.taller-rango input { width: 100%; min-height: 44px; accent-color: var(--accent); }
+.taller-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); }
+.taller-check input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.taller-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin: 0; }
+.taller-datos div { padding: 0.5rem; border-radius: 8px; background: var(--bg); }
+.taller-datos dt { color: var(--muted); font-size: 0.75rem; }
+.taller-datos dd { margin: 0; font: 600 1.05rem var(--mono); }
+.taller-nota { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.taller-bloque { margin-top: 2.6rem; max-width: 70ch; color: var(--muted); }
+.taller-bloque h2 { color: var(--text); font-size: 1.5rem; }
+.taller-bloque ul { display: grid; gap: 0.4rem; padding-left: 1.2rem; }
+.taller-bloque strong { color: var(--text); }
+@media (max-width: 860px) {
+  .taller-zona { grid-template-columns: minmax(0, 1fr); }
+  .taller-visor { min-height: 0; aspect-ratio: 1 / 1; }
+}

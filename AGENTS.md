@@ -60,6 +60,17 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   práctica es **anónimo**: nunca nombres de sistemas, tablas, empresas del
   grupo ni datos del cliente. Los enlaces cortos (`portal/tf/`, `rv/`, …)
   redirigen a `cargando/?app=<id>`.
+- 3D: `portal/vendor/three.min.js` es Three.js r187 recortado (regenerar con
+  `scripts/three/construir.sh`). `portal/modelos3d.js` construye los modelos con
+  código; `hero3d.js` (emblema de la portada, solo escritorio, con respaldo SVG)
+  y `portal/3d/` (Taller 3D) los usan. Se cargan tarde, nunca con «reducir
+  movimiento» y solo se animan en pantalla.
+- Tema claro opcional: `tema-modo.js` (en el `<head>` de cada página) agrega el
+  botón y aplica la elección; los colores claros viven en `tema-claro.css`.
+  El tema oscuro sigue siendo el predeterminado. No uses `style="…"` en el HTML:
+  la CSP lo bloquea.
+- `portal/laboratorio-ia/`: gato con minimax y poda alfa-beta, y A* contra
+  búsqueda en anchura.
 - `portal/analitica.js` cuenta visitas y clics de forma anónima (backend en
   `labs/app/analitica.py`). Inclúyelo en toda página pública nueva; nunca en
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en

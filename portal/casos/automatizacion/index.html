@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../tema.css">
   <link rel="stylesheet" href="../casos.css">
+  <script src="simulador.js" defer></script>
+  <link rel="stylesheet" href="../../tema-claro.css" />
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
@@ -59,6 +61,15 @@
         <li><strong>Cola local</strong><span>Cada XML pasa por una cola en SQLite con clave idempotente; solo se marca entregado cuando se confirma.</span></li>
         <li><strong>Entrega y auditoría</strong><span>Resultados por corrida, errores depurados y tiempos de punta a punta, sin datos sensibles.</span></li>
       </ol></section>
+
+    <section class="caso-bloque simulador" aria-labelledby="sim-titulo">
+      <h2 id="sim-titulo">Pruébalo: una corrida simulada</h2>
+      <p>Una versión en miniatura del recorrido, con tres empresas ficticias. Activa los cortes y mira cómo una empresa con error vuelve al final de la cola con pausas crecientes, sin repetir lo que ya se entregó.</p>
+      <p class="sim-controles"><label class="sim-check"><input type="checkbox" id="sim-cortes" checked> Simular cortes del portal</label><button type="button" class="sim-boton" id="sim-correr">Ejecutar corrida</button></p>
+      <ol class="sim-empresas" id="sim-empresas"></ol>
+      <pre class="sim-bitacora" id="sim-bitacora" aria-live="polite" tabindex="0">Pulsa «Ejecutar corrida».</pre>
+      <p class="caso-nota">Pausas aceleradas 10 veces para la demo. Empresas y documentos inventados.</p>
+    </section>
 
     <section class="caso-bloque"><h2>Lo difícil</h2>
       <p>Que el recorrido termine aunque el portal falle. Las empresas con error vuelven al final de la cola con pausas de 2, 4, 8, 16 y hasta 30 segundos; si el portal pide esperar, se respetan sus 15 minutos. Una empresa solo cuenta como completa con una descarga procesada o una búsqueda vacía confirmada, y el bot exige dos lecturas finales del menú antes de cerrar. Nunca declara éxito si queda una empresa pendiente.</p></section>

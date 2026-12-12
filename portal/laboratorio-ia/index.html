@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Algoritmos clásicos de inteligencia artificial en vivo: gato contra minimax con poda alfa-beta y búsqueda de rutas con A* comparada con búsqueda en anchura.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/laboratorio-ia/">
+  <meta property="og:title" content="Laboratorio de IA · Gervasio Torres">
+  <meta property="og:description" content="Juega al gato contra minimax y mira cuántos nodos ahorra la poda alfa-beta; dibuja muros y compara A* con búsqueda en anchura.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/laboratorio-ia/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Laboratorio de IA · Gervasio Torres</title>
+  <link rel="stylesheet" href="../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="ia.css">
+  <link rel="stylesheet" href="../tema-claro.css" />
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <script src="../tema-modo.js"></script>
+  <script src="ia.js" defer></script>
+  <script src="../analitica.js" defer></script>
+  <link rel="stylesheet" href="../asistente.css" />
+  <script src="../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../proyectos/">Catálogo</a><a href="../a-pedido/">A pedido</a><a href="../arquitectura/">Arquitectura</a><a href="../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell ia" id="contenido">
+    <section class="ia-lead">
+      <p class="eyebrow">Laboratorio de IA</p>
+      <h1>Algoritmos que piensan, en vivo.</h1>
+      <p class="project-summary">Dos algoritmos que estudié en Inteligencia Artificial, escritos en JavaScript y corriendo en tu navegador. Cada uno muestra cuánto trabajo hizo para decidir.</p>
+    </section>
+
+    <section class="ia-bloque" aria-labelledby="gato-titulo">
+      <div class="ia-texto">
+        <h2 id="gato-titulo">Gato contra minimax</h2>
+        <p>La máquina revisa todas las partidas posibles y elige la jugada que mejor resiste tu mejor respuesta. Con poda alfa-beta descarta ramas que no pueden cambiar la decisión: misma jugada, muchos menos nodos.</p>
+        <dl class="ia-datos">
+          <div><dt>Nodos sin poda</dt><dd id="g-sin">–</dd></div>
+          <div><dt>Nodos con poda</dt><dd id="g-con">–</dd></div>
+          <div><dt>Ahorro</dt><dd id="g-ahorro">–</dd></div>
+        </dl>
+        <p class="ia-estado" id="g-estado" role="status" aria-live="polite">Te toca: eres la X.</p>
+        <p class="ia-acciones"><button type="button" class="ia-boton" id="g-reiniciar">Nueva partida</button><button type="button" class="ia-boton ia-sec" id="g-maquina">Que empiece la máquina</button></p>
+      </div>
+      <div class="gato" id="gato" role="grid" aria-label="Tablero del gato"></div>
+    </section>
+
+    <section class="ia-bloque" aria-labelledby="ruta-titulo">
+      <div class="ia-texto">
+        <h2 id="ruta-titulo">A* contra búsqueda en anchura</h2>
+        <p>Toca las celdas para poner o quitar muros y busca la ruta de la esquina verde a la roja. A* usa la distancia que falta como pista; la búsqueda en anchura avanza parejo en todas direcciones. Las dos encuentran el camino más corto, pero A* revisa menos celdas.</p>
+        <dl class="ia-datos">
+          <div><dt>Celdas con A*</dt><dd id="r-astar">–</dd></div>
+          <div><dt>Celdas en anchura</dt><dd id="r-bfs">–</dd></div>
+          <div><dt>Largo de la ruta</dt><dd id="r-largo">–</dd></div>
+        </dl>
+        <p class="ia-estado" id="r-estado" role="status" aria-live="polite">Dibuja muros o busca directo.</p>
+        <p class="ia-acciones"><button type="button" class="ia-boton" id="r-buscar">Buscar ruta</button><button type="button" class="ia-boton ia-sec" id="r-laberinto">Muros al azar</button><button type="button" class="ia-boton ia-sec" id="r-limpiar">Limpiar</button></p>
+      </div>
+      <div class="rejilla-caja">
+        <div class="rejilla" id="rejilla" aria-label="Mapa para buscar la ruta"></div>
+        <ul class="leyenda" aria-label="Colores del mapa"><li class="l-inicio">Inicio</li><li class="l-meta">Meta</li><li class="l-muro">Muro</li><li class="l-visto">Revisada por A*</li><li class="l-ruta">Ruta</li></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer"><span>Laboratorio de IA · Gervasio Torres</span><a href="../index.html">Volver al portafolio</a></footer>
+</body>
+</html>
