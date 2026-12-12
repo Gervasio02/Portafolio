@@ -107,4 +107,42 @@
 
   boton.addEventListener("click", comprobar);
   comprobar();
+
+  // Historial de 30 días desde labs (agregado, sin datos de visitantes).
+  const historia = document.getElementById("historia");
+  const NOMBRES = { labs: "Laboratorios" };
+  for (const app of Object.values(registro.apps)) NOMBRES[registro.servicioDe(app.salud)] ??= app.nombre;
+  const fechaCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CL", { day: "numeric", month: "short" });
+  fetch(`${registro.api}/api/publico/disponibilidad`, { signal: AbortSignal.timeout ? AbortSignal.timeout(40000) : undefined })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .then((datos) => {
+      const servicios = Object.entries(datos.servicios);
+      historia.replaceChildren();
+      if (!servicios.length) {
+        historia.append(crear("p", "historia-vacia", "Todavía no hay mediciones guardadas: el historial se llena con cada visita."));
+        return;
+      }
+      for (const [servicio, d] of servicios) {
+        const fila = crear("div", "historia-fila");
+        const info = crear("div", "historia-info");
+        info.append(
+          crear("strong", null, NOMBRES[servicio] || servicio),
+          crear("span", null, `${d.disponibilidad.toLocaleString("es-CL")} % · ${d.mediciones} mediciones${d.mediana_ms ? ` · ${formatear(d.mediana_ms)} despierta` : ""}${d.arranques_en_frio ? ` · ${d.arranques_en_frio} arranques en frío` : ""}`),
+        );
+        const barras = crear("div", "historia-barras");
+        barras.setAttribute("role", "img");
+        barras.setAttribute("aria-label", `${NOMBRES[servicio] || servicio}: ${d.disponibilidad} % de respuestas en 30 días`);
+        for (const dia of d.dias) {
+          const clase = !dia.mediciones ? "h-sin" : dia.ok === dia.mediciones ? "h-ok" : dia.ok ? "h-parcial" : "h-caida";
+          const b = crear("span", clase);
+          b.title = `${fechaCorta(dia.dia)}: ${dia.mediciones ? `${dia.ok} de ${dia.mediciones} respondieron` : "sin mediciones"}`;
+          barras.append(b);
+        }
+        fila.append(info, barras);
+        historia.append(fila);
+      }
+    })
+    .catch(() => {
+      historia.replaceChildren(crear("p", "historia-vacia", "No pude traer el historial ahora (labs puede estar despertando). Recarga en unos segundos."));
+    });
 })();

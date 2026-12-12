@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from .data import ingest, clean, profile, export_csv, numeric, MAX_BYTES
 from .documents import extract, extract_file, validate
 from .analitica import registrar as registrar_analitica
+from .publico import registrar as registrar_publico
 from .asistente_ia import registrar as registrar_ia
 
 
@@ -230,8 +231,8 @@ def create_app(database=None, targets=None):
                 status_code=429,
                 headers={"Retry-After": "60"},
             )
-        public = request.url.path in ("/api/guest", "/api/visitas", "/api/asistente/preguntas", "/api/asistente/ia") or request.url.path.startswith(
-            "/api/panel/"
+        public = request.url.path in ("/api/guest", "/api/visitas", "/api/asistente/preguntas", "/api/asistente/ia", "/api/contacto") or request.url.path.startswith(
+            ("/api/panel/", "/api/publico/")
         )
         if (
             request.url.path.startswith("/api/")
@@ -258,6 +259,8 @@ def create_app(database=None, targets=None):
             "/api/visitas",
             "/api/asistente/preguntas",
             "/api/asistente/ia",
+            "/api/contacto",
+            "/api/publico/medicion",
         ):
             origin = request.headers.get("origin")
             if origin and urlsplit(origin).netloc != request.headers.get("host"):
@@ -293,7 +296,9 @@ def create_app(database=None, targets=None):
         return {"status": "ok"}
 
     # Analítica privada de la portada (ver app/analitica.py).
-    registrar_analitica(app, database, client_ip, allowed)
+    almacen_portada = registrar_analitica(app, database, client_ip, allowed)
+    # Contacto, disponibilidad medida por visitantes y métricas públicas.
+    registrar_publico(app, almacen_portada, client_ip, allowed)
     registrar_ia(app, client_ip, allowed)
 
     @app.get("/api/session")

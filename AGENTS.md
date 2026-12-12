@@ -71,6 +71,16 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   la CSP lo bloquea.
 - `portal/laboratorio-ia/`: gato con minimax y poda alfa-beta, y A* contra
   búsqueda en anchura.
+- `labs/app/publico.py` atiende a la portada sin datos personales:
+  `/api/contacto` (formulario de la portada; los mensajes se ven en el panel
+  privado y, si existe el secreto opcional `CONTACTO_WEBHOOK` con un webhook
+  de Discord, también llegan ahí), `/api/publico/medicion` (cada visita aporta
+  una vez por servicio cuánto tardó la app, desde `despertar.js`; así nada
+  despierta las apps por su cuenta), `/api/publico/disponibilidad` (historial
+  de 30 días en `/estado`) y `/api/publico/metricas` (página `/metricas`).
+- `portal/novedades/` se genera con `scripts/novedades.py` desde los PR
+  fusionados (título terminado en «(#N)»); el flujo «Publicar portada» lo
+  regenera antes de subir a GitHub Pages, junto con `feed.xml` (RSS).
 - `portal/analitica.js` cuenta visitas y clics de forma anónima (backend en
   `labs/app/analitica.py`). Inclúyelo en toda página pública nueva; nunca en
   `portal/panel/`, que es privado (`noindex`, fuera del sitemap y con clave en

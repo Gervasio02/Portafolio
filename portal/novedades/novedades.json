@@ -1,0 +1,265 @@
+{
+ "generado": "2026-12-12T03:03:23+00:00",
+ "notas": [
+  {
+   "numero": 30,
+   "titulo": "BodegaNet: enlaces directos a su app en Azure, como las demás",
+   "fecha": "2026-12-11T23:22:02-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/30"
+  },
+  {
+   "numero": 29,
+   "titulo": "Portada: pantalla de carga, estado, arquitectura, fluidez y logo GE",
+   "fecha": "2026-12-11T22:54:37-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/29"
+  },
+  {
+   "numero": 28,
+   "titulo": "Portada: partículas fluidas, sin tirones ni reacomodos",
+   "fecha": "2026-11-27T14:53:16-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/28"
+  },
+  {
+   "numero": 27,
+   "titulo": "Portada: estrellas, planetas y estrellas fugaces en el fondo",
+   "fecha": "2026-11-27T14:12:38-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/27"
+  },
+  {
+   "numero": 26,
+   "titulo": "Portada: partículas conectadas en toda la página",
+   "fecha": "2026-11-27T13:48:37-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/26"
+  },
+  {
+   "numero": 25,
+   "titulo": "Portada: partículas conectadas, línea neón en la cabecera y serpiente en el pie",
+   "fecha": "2026-11-27T11:07:09-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/25"
+  },
+  {
+   "numero": 24,
+   "titulo": "wip panel detallado",
+   "fecha": "2026-11-27T02:31:13-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/24"
+  },
+  {
+   "numero": 23,
+   "titulo": "Navegación: botón «← Portafolio» en todas las apps y páginas interiores",
+   "fecha": "2026-11-27T02:13:00-03:00",
+   "areas": [
+    "Portada",
+    "Laboratorios",
+    "BodegaNet",
+    "TaskFlow",
+    "ReservaYa",
+    "TiendaNova",
+    "Snake",
+    "Interrogatorio"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/23"
+  },
+  {
+   "numero": 22,
+   "titulo": "Asistente: empieza formal y se adapta al tono del visitante",
+   "fecha": "2026-11-27T02:11:46-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/22"
+  },
+  {
+   "numero": 21,
+   "titulo": "Portadas ilustradas para Snake e Interrogatorio",
+   "fecha": "2026-11-27T01:31:49-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/21"
+  },
+  {
+   "numero": 20,
+   "titulo": "Asistente: escritura abreviada y aprendizaje de las preguntas del panel",
+   "fecha": "2026-11-26T21:15:32-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/20"
+  },
+  {
+   "numero": 19,
+   "titulo": "Labs: respaldo con IA responde cultura general y cambia de modelo sin cupo",
+   "fecha": "2026-11-26T20:49:53-03:00",
+   "areas": [
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/19"
+  },
+  {
+   "numero": 18,
+   "titulo": "Labs: el respaldo con IA prueba otros modelos de Groq si no hay acceso",
+   "fecha": "2026-11-26T20:44:26-03:00",
+   "areas": [
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/18"
+  },
+  {
+   "numero": 17,
+   "titulo": "Labs: registra el código de error del proveedor de IA (sin la clave)",
+   "fecha": "2026-11-26T20:38:10-03:00",
+   "areas": [
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/17"
+  },
+  {
+   "numero": 16,
+   "titulo": "Estabiliza el reintento de publicación en GitHub Pages",
+   "fecha": "2026-11-26T18:17:49-03:00",
+   "areas": [
+    "Integración continua"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/16"
+  },
+  {
+   "numero": 15,
+   "titulo": "Simplifica el uso de BodegaNet",
+   "fecha": "2026-11-26T18:03:41-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "BodegaNet"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/15"
+  },
+  {
+   "numero": 14,
+   "titulo": "Asistente: chilenismos, 67 temas, datos en vivo y respaldo con IA",
+   "fecha": "2026-11-26T17:46:50-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "Laboratorios",
+    "Integración continua"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/14"
+  },
+  {
+   "numero": 13,
+   "titulo": "Labs: ANALITICA_DB_URL acepta cadenas de Prisma y no tumba la app si falla",
+   "fecha": "2026-11-26T16:50:18-03:00",
+   "areas": [
+    "Laboratorios"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/13"
+  },
+  {
+   "numero": 12,
+   "titulo": "BodegaNet en el portafolio: ficha, página, catálogo, CV y asistente",
+   "fecha": "2026-11-26T16:27:11-03:00",
+   "areas": [
+    "Portada",
+    "Asistente"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/12"
+  },
+  {
+   "numero": 11,
+   "titulo": "Asistente: primera ronda de enseñanza y BodegaNet",
+   "fecha": "2026-11-26T12:32:59-03:00",
+   "areas": [
+    "Portada",
+    "Asistente"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/11"
+  },
+  {
+   "numero": 10,
+   "titulo": "BodegaNet: inventario y kardex en ASP.NET Core 10",
+   "fecha": "2026-11-26T12:07:40-03:00",
+   "areas": [
+    "BodegaNet",
+    "Integración continua"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/10"
+  },
+  {
+   "numero": 9,
+   "titulo": "Asistente «Pregúntale a mi portafolio» con red neuronal propia",
+   "fecha": "2026-11-26T12:02:54-03:00",
+   "areas": [
+    "Portada",
+    "Asistente",
+    "Laboratorios",
+    "Integración continua"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/9"
+  },
+  {
+   "numero": 8,
+   "titulo": "Paleta gamer neón, animaciones en la portada y práctica terminada",
+   "fecha": "2026-11-26T11:15:36-03:00",
+   "areas": [
+    "Portada"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/8"
+  },
+  {
+   "numero": 7,
+   "titulo": "Portada más clara y panel privado de visitas",
+   "fecha": "2026-11-26T11:01:07-03:00",
+   "areas": [
+    "Portada",
+    "Laboratorios",
+    "Integración continua"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/7"
+  },
+  {
+   "numero": 3,
+   "titulo": "CV en el portafolio, apps sin espera y despliegue de los 8 proyectos",
+   "fecha": "2026-11-25T16:42:43-03:00",
+   "areas": [
+    "General"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/3"
+  },
+  {
+   "numero": 2,
+   "titulo": "Portada gamer, enlaces corregidos y publicación en GitHub Pages",
+   "fecha": "2026-11-25T16:05:18-03:00",
+   "areas": [
+    "General"
+   ],
+   "enlace": "https://github.com/Gervasio02/Portafolio/pull/2"
+  }
+ ]
+}

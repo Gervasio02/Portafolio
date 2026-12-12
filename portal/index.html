@@ -461,8 +461,28 @@
           <a class="boton boton-sec" href="https://github.com/Gervasio02" target="_blank" rel="me noopener noreferrer">GitHub</a>
         </p>
         <!-- EDITA: agrega tu LinkedIn aquí si tienes uno. -->
+        <form class="contacto" id="contacto-form" novalidate>
+          <h3>O déjame un mensaje aquí</h3>
+          <div class="contacto-fila">
+            <label>Nombre o empresa<input name="nombre" autocomplete="name" maxlength="80" required></label>
+            <label>Tu correo<input name="correo" type="email" autocomplete="email" maxlength="254" required></label>
+          </div>
+          <label>Es sobre
+            <select name="tipo" required>
+              <option value="">Elige una opción</option>
+              <option value="empleo">Una vacante o entrevista</option>
+              <option value="proyecto">Un proyecto o app a pedido</option>
+              <option value="consulta">Una pregunta sobre mis proyectos</option>
+            </select></label>
+          <label>Mensaje<textarea name="mensaje" rows="4" maxlength="3000" required placeholder="Cuéntame qué necesitas y para cuándo."></textarea></label>
+          <label class="contacto-trampa" aria-hidden="true">No llenes este campo<input name="sitio_web" tabindex="-1" autocomplete="off"></label>
+          <p class="contacto-estado" id="contacto-estado" role="status" aria-live="polite"></p>
+          <button class="boton" type="submit">Enviar mensaje</button>
+          <p class="contacto-nota">Llega directo a mí. Solo guardo lo que escribes para responderte; no envíes contraseñas ni datos sensibles.</p>
+        </form>
       </div>
       <p class="colofon">
+        <span class="colofon-enlaces"><a href="novedades/">Novedades</a> · <a href="metricas/">Métricas</a> · <a href="estado/">Estado</a> · <a href="arquitectura/">Arquitectura</a></span>
         Sitio hecho a mano con HTML, CSS y un poco de JavaScript, sin
         frameworks. Tipografía IBM Plex.
         <a href="https://github.com/Gervasio02/Portafolio/tree/main/portal" target="_blank" rel="noopener noreferrer">Código de esta página</a>.
@@ -482,5 +502,6 @@
       <div class="recorrido-nav"><button type="button" data-recorrido-ant>← Anterior</button><button type="button" data-recorrido-sig>Siguiente →</button></div>
     </dialog>
     <script src="recorrido.js" defer></script>
+    <script src="contacto.js" defer></script>
   </body>
 </html>

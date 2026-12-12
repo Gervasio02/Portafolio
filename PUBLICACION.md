@@ -111,3 +111,12 @@ Desde un teléfono y un computador que no sean el tuyo:
 5. Laboratorios: procesa los datos de ejemplo en DataLab, extrae una factura en
    DocFlow y ejecuta una comprobación en CloudOps.
 6. Descarga el CV en PDF desde la sección de contacto.
+
+## 7. Mensajes de contacto (opcional)
+
+Los mensajes del formulario de la portada se guardan en labs y se ven en el
+panel privado. Si además quieres recibirlos en Discord, crea un webhook en tu
+servidor (Ajustes del canal → Integraciones → Webhooks) y guárdalo como secreto
+de GitHub `CONTACTO_WEBHOOK`; luego *Actions → Laboratorios → Run workflow*.
+Para que los mensajes y el historial de `/estado` sobrevivan a los reinicios,
+configura `ANALITICA_DB_URL` (sección 6).

@@ -49,6 +49,27 @@
     indicador.textContent = textos[estado];
   };
 
+  // Cada visita aporta, una vez por servicio, cuánto tardó en responder: así
+  // /estado muestra un historial real sin despertar las apps por su cuenta.
+  // Solo se envía el servicio, si respondió y los milisegundos.
+  const reportar = (salud, ok, ms) => {
+    const registro = window.APPS_PORTAFOLIO;
+    if (!registro || !/^https:/.test(location.protocol)) return;
+    const servicio = registro.servicioDe(salud);
+    try {
+      if (sessionStorage.getItem(`medido:${servicio}`)) return;
+      sessionStorage.setItem(`medido:${servicio}`, "1");
+    } catch {
+      return;
+    }
+    fetch(`${registro.api}/api/publico/medicion`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ servicio, ok, ms: Math.round(ms) }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
   // Un solo ping por URL aunque aparezca varias veces en la página.
   const pings = new Map();
   const estados = new Map();
@@ -57,14 +78,19 @@
       if (Date.now() - memoria.leer(url) < VIGENCIA) estados.set(url, "lista");
       const control = new AbortController();
       const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
+      const inicio = performance.now();
       pings.set(
         url,
         fetch(url, { mode: "no-cors", cache: "no-store", signal: control.signal })
           .then(() => {
             memoria.guardar(url);
+            reportar(url, true, performance.now() - inicio);
             return "lista";
           })
-          .catch(() => "error")
+          .catch(() => {
+            reportar(url, false, 0);
+            return "error";
+          })
           .then((estado) => {
             estados.set(url, estado);
             return estado;
