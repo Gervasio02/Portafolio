@@ -100,7 +100,7 @@ window.PORTFOLIO_PROJECTS = [
     type: "Inventario",
     stack: ["C#", ".NET 10", "ASP.NET Core", "EF Core", "PostgreSQL"],
     image: "bodeganet-720.webp",
-    demo: "../bodeganet/index.html",
+    ficha: "../bodeganet/",
     live: "https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/",
     health: "https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health",
     featured: true,
