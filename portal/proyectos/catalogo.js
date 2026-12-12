@@ -59,6 +59,8 @@ function render() {
     if (p.demo)
       links.push([external(p.demo) ? "Jugar en línea" : "Probar demo", p.demo]);
     if (p.live) links.push(["Aplicación en vivo", p.live]);
+    // Apps sin demo en el navegador: su ficha explica qué probar en la app.
+    if (p.ficha) links.push(["Cómo funciona", p.ficha]);
     links.push([
       "Código",
       `https://github.com/Gervasio02/Portafolio/tree/main/${p.code || p.id}`,
