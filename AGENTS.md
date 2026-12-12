@@ -68,6 +68,11 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - El CV vive en `portal/cv.html` (+ `cv.css`). Si lo cambias, regenera
   `portal/cv/Gervasio-Torres-CV.pdf` imprimiendo esa página a PDF (A4).
   Nunca publiques RUT, dirección, teléfono ni fecha de nacimiento.
+- Logo GE: el emblema vive en `portal/marca/emblema.svg` y va junto al nombre
+  en la cabecera de cada página (`<img class="emblema">`). Los íconos del
+  navegador son `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e
+  `icono-192.png`/`icono-512.png` (manifiesto) en la raíz de `portal/`. No
+  edites esos SVG a mano: traen credenciales de contenido (C2PA).
 - Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px) con un
   PNG/JPG de respaldo solo cuando se use en `<picture>`.
 - La portada (`portal/index.html`) es HTML estático escrito a mano.

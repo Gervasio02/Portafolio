@@ -348,3 +348,43 @@ body.lista #relleno {
     navigation: none;
   }
 }
+
+/* Emblema GE: en la cabecera y latiendo sobre el nombre de la app. */
+.marca {
+  display: inline-flex;
+  align-items: center;
+}
+
+.marca .emblema {
+  width: 32px;
+  height: 32px;
+  margin-right: 0.6rem;
+  view-transition-name: emblema;
+}
+
+.emblema-grande {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 1rem;
+  filter: drop-shadow(0 0 18px rgb(20 224 210 / 35%));
+  animation: emblema-latido 2.4s ease-in-out infinite;
+}
+
+body.lista .emblema-grande {
+  animation: none;
+  transform: scale(1.08);
+  transition: transform 0.4s ease;
+}
+
+@keyframes emblema-latido {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}

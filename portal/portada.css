@@ -1299,3 +1299,44 @@ a:hover {
     white-space: normal;
   }
 }
+
+/* ---------- Emblema GE ---------- */
+.logo {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: center;
+}
+
+.logo .emblema {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.logo:hover .emblema,
+.logo:focus-visible .emblema {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.logo .emblema {
+  view-transition-name: emblema;
+}
+
+.emblema-404 {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo .emblema {
+    transition: none;
+  }
+}
+
+.degradado {
+  background: linear-gradient(90deg, var(--acento), var(--morado-fuerte));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

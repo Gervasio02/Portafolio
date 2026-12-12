@@ -438,3 +438,15 @@ button:focus-visible {
     navigation: none;
   }
 }
+
+/* Emblema GE junto al nombre */
+.brand {
+  gap: 0.6rem;
+}
+
+.brand .emblema {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  view-transition-name: emblema;
+}
