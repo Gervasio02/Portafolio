@@ -132,3 +132,31 @@
 :root[data-tema="claro"] .boton-tema:hover {
   background: rgb(124 58 237 / 10%);
 }
+
+/* Emblema en tema claro: sus letras «GE» son blancas sobre un hexágono azul
+   oscuro y se perdían sobre el fondo claro. No se edita el SVG (trae
+   credenciales de contenido C2PA): se apoya sobre una placa oscura, como el
+   ícono de una app, con el mismo tamaño total. */
+:root[data-tema="claro"] .emblema,
+:root[data-tema="claro"] .emblema-404,
+:root[data-tema="claro"] .hero-3d-respaldo {
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 24%;
+  background: #14101f;
+  box-shadow: 0 1px 3px rgb(20 16 31 / 0.25);
+}
+
+/* El relleno va en px según el tamaño: en % se calcula sobre el ancho del
+   contenedor y achicaba el emblema hasta hacerlo desaparecer. */
+:root[data-tema="claro"] .brand .emblema {
+  padding: 3px;
+}
+
+:root[data-tema="claro"] .emblema-404 {
+  padding: 10px;
+}
+
+:root[data-tema="claro"] .hero-3d-respaldo {
+  padding: 0.9rem;
+}
