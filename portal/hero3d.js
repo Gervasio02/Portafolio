@@ -1,6 +1,8 @@
 // Emblema GE en 3D detrás de la ficha de la portada (solo escritorio).
-// Se carga después de que la página terminó de pintar, nunca con «reducir
-// movimiento» ni con ahorro de datos, y solo se anima en pantalla y con la
+// Es decorativo: mientras tanto se ve el emblema en SVG. Three.js (~138 KiB
+// comprimido) se descarga recién con la primera interacción (mouse, rueda,
+// teclado o toque), fuera de la carga inicial, y nunca con «reducir
+// movimiento» ni con ahorro de datos. Solo se anima en pantalla y con la
 // pestaña visible. Sigue al cursor; un clic lo hace girar.
 
 const lienzo = document.querySelector(".hero-3d canvas");
@@ -11,11 +13,24 @@ const apto =
   !(navigator.connection && navigator.connection.saveData) &&
   !!document.createElement("canvas").getContext("webgl2");
 
-const cuandoLibre = (fn) =>
-  "requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1200);
+// Ejecuta «fn» una sola vez, con la primera interacción de la persona y
+// después de que la página terminó de cargar.
+const alInteractuar = (fn) => {
+  const eventos = ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"];
+  let hecho = false;
+  const una = () => {
+    if (hecho) return;
+    hecho = true;
+    for (const e of eventos) removeEventListener(e, una);
+    const correr = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 0));
+    if (document.readyState === "complete") correr();
+    else addEventListener("load", correr, { once: true });
+  };
+  for (const e of eventos) addEventListener(e, una, { passive: true });
+};
 
 if (apto) {
-  cuandoLibre(async () => {
+  alInteractuar(async () => {
     const T = await import("./vendor/three.min.js");
     const { crearModelos } = await import("./modelos3d.js");
     const caja = lienzo.parentElement;
@@ -50,14 +65,21 @@ if (apto) {
     const polvo = new T.Points(geo, new T.PointsMaterial({ color: 0xc084fc, size: 0.035, transparent: true, opacity: 0.7, blending: T.AdditiveBlending, depthWrite: false }));
     escena.add(polvo);
 
-    const medir = () => {
-      const { width, height } = caja.getBoundingClientRect();
-      renderer.setSize(width, height, false);
-      camara.aspect = width / height;
+    // El tamaño llega de ResizeObserver (sin forzar el diseño) y el lienzo
+    // solo se redimensiona cuando de verdad cambió.
+    let ancho = 0;
+    let alto = 0;
+    new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      const h = Math.round(e.contentRect.height);
+      if (!w || !h || (w === ancho && h === alto)) return;
+      ancho = w;
+      alto = h;
+      renderer.setSize(w, h, false);
+      camara.aspect = w / h;
       camara.updateProjectionMatrix();
-    };
-    new ResizeObserver(medir).observe(caja);
-    medir();
+      iniciar();
+    }).observe(caja);
 
     const objetivo = { x: 0, y: 0 };
     addEventListener("pointermove", (e) => {
@@ -70,8 +92,15 @@ if (apto) {
     const reloj = new T.Clock();
     let visible = true;
     let cuadro = 0;
-    const dibujar = () => {
+    // 30 cuadros por segundo: el giro es lento y así gasta la mitad.
+    let ultimo = 0;
+    const dibujar = (ahora) => {
       cuadro = 0;
+      if (ahora - ultimo < 1000 / 30 - 2) {
+        if (visible && !document.hidden) cuadro = requestAnimationFrame(dibujar);
+        return;
+      }
+      ultimo = ahora;
       const dt = Math.min(reloj.getDelta(), 0.05);
       const t = reloj.elapsedTime;
       const extra = giro * (1 - Math.exp(-dt * 3));
@@ -84,7 +113,7 @@ if (apto) {
       if (visible && !document.hidden) cuadro = requestAnimationFrame(dibujar);
     };
     const iniciar = () => {
-      if (!cuadro && visible && !document.hidden) {
+      if (!cuadro && ancho && visible && !document.hidden) {
         reloj.getDelta();
         cuadro = requestAnimationFrame(dibujar);
       }

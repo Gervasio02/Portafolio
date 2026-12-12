@@ -193,19 +193,29 @@ def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
         exigir_origen(request)
         if not permitido(medicion_ip, ip_cliente(request), 30, 60):
             return cors(request, Response(status_code=429))
-        datos = await leer_json(request, 512)
-        servicio = _texto(datos.get("servicio"), 20)
-        if servicio not in SERVICIOS:
-            raise HTTPException(422, "Servicio desconocido")
-        ok = bool(datos.get("ok"))
-        try:
-            ms = max(0, min(int(datos.get("ms")), 120_000)) if ok else None
-        except (TypeError, ValueError):
-            raise HTTPException(422, "Tiempo inválido")
-        almacen.guardar_fila(
-            "disponibilidad",
-            {"creado": datetime.now(timezone.utc).isoformat(), "servicio": servicio, "ok": int(ok), "ms": ms},
-        )
+        datos = await leer_json(request, 2048)
+        # La portada envía un lote {"mediciones": [...]} (una por servicio);
+        # también se acepta una sola medición, como antes.
+        lote = datos.get("mediciones") if "mediciones" in datos else [datos]
+        if not isinstance(lote, list) or not 1 <= len(lote) <= len(SERVICIOS):
+            raise HTTPException(422, "Lote inválido")
+        filas = {}
+        for item in lote:
+            if not isinstance(item, dict):
+                raise HTTPException(422, "Lote inválido")
+            servicio = _texto(item.get("servicio"), 20)
+            if servicio not in SERVICIOS:
+                raise HTTPException(422, "Servicio desconocido")
+            ok = bool(item.get("ok"))
+            try:
+                ms = max(0, min(int(item.get("ms")), 120_000)) if ok else None
+            except (TypeError, ValueError):
+                raise HTTPException(422, "Tiempo inválido")
+            # Un servicio repetido en el mismo lote cuenta una sola vez.
+            filas[servicio] = {"servicio": servicio, "ok": int(ok), "ms": ms}
+        creado = datetime.now(timezone.utc).isoformat()
+        for fila in filas.values():
+            almacen.guardar_fila("disponibilidad", {"creado": creado, **fila})
         return cors(request, Response(status_code=204))
 
     @app.get("/api/publico/disponibilidad", tags=["portada"])

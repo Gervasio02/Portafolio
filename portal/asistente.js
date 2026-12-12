@@ -84,7 +84,19 @@
         Evite datos personales. <a href="${new URL("asistente/index.html", base).pathname}">Cómo funciono</a>
       </p>
     </section>`;
-  document.body.append(raiz);
+  // Su hoja de estilos no bloquea el primer pintado: la página la precarga
+  // (rel="preload") y se aplica aquí, justo antes de mostrar el botón.
+  const montar = () => document.body.append(raiz);
+  if (document.querySelector('link[rel="stylesheet"][href$="asistente.css"]')) {
+    montar();
+  } else {
+    const hoja = document.createElement("link");
+    hoja.rel = "stylesheet";
+    hoja.href = new URL("asistente.css", base).href;
+    hoja.addEventListener("load", montar, { once: true });
+    hoja.addEventListener("error", montar, { once: true });
+    document.head.append(hoja);
+  }
 
   const boton = raiz.querySelector(".asis-abrir");
   const panel = raiz.querySelector(".asis-panel");

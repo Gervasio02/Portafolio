@@ -62,6 +62,21 @@ def test_medicion_y_disponibilidad(client):
     assert len(tf["dias"]) == 30
 
 
+def test_medicion_en_lote_cuenta_una_vez_por_servicio(client):
+    lote = {"mediciones": [
+        {"servicio": "snake", "ok": True, "ms": 250},
+        {"servicio": "snake", "ok": True, "ms": 260},
+        {"servicio": "labs", "ok": False, "ms": 0},
+    ]}
+    assert client.post("/api/publico/medicion", content=json.dumps(lote), headers=ORIGEN).status_code == 204
+    servicios = client.get("/api/publico/disponibilidad", headers={"Origin": "https://gervasio.sbs"}).json()["servicios"]
+    assert servicios["snake"]["mediciones"] == 1
+    assert servicios["labs"]["disponibilidad"] == 0
+    malo = {"mediciones": [{"servicio": "snake", "ok": True, "ms": 1}, {"servicio": "otro", "ok": True, "ms": 1}]}
+    assert client.post("/api/publico/medicion", content=json.dumps(malo), headers=ORIGEN).status_code == 422
+    assert client.post("/api/publico/medicion", content=json.dumps({"mediciones": []}), headers=ORIGEN).status_code == 422
+
+
 def test_metricas_publicas_no_exponen_sesiones(client):
     vista = {"tipo": "vista", "ruta": "/", "sesion": "sesion-secreta-1", "dispositivo": "movil", "idioma": "es-CL"}
     assert client.post("/api/visitas", content=json.dumps(vista), headers=ORIGEN).status_code == 204

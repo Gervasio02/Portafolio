@@ -51,6 +51,14 @@
   // Cada visita aporta, una vez por servicio, cuánto tardó en responder: así
   // /estado muestra un historial real sin despertar las apps por su cuenta.
   // Solo se envía el servicio, si respondió y los milisegundos.
+  //
+  // La medición no es parte de la carga de la página: se junta en una cola y
+  // sale en UNA petición cuando terminan todos los pings (para entonces labs,
+  // que la recibe, suele estar despierto) o al salir de la página. Antes salía
+  // una petición por servicio apenas cargaba la página y todas esperaban el
+  // arranque en frío de labs (~11 s), lo que las auditorías marcaban como
+  // ERR_TIMED_OUT.
+  const pendientes = new Map();
   const reportar = (salud, ok, ms) => {
     const registro = window.APPS_PORTAFOLIO;
     if (!registro || !/^https:/.test(location.protocol)) return;
@@ -61,13 +69,40 @@
     } catch {
       return;
     }
-    fetch(`${registro.api}/api/publico/medicion`, {
+    pendientes.set(servicio, { servicio, ok, ms: Math.round(ms) });
+  };
+
+  const enviarMediciones = (alSalir = false) => {
+    const registro = window.APPS_PORTAFOLIO;
+    if (!registro || !pendientes.size) return;
+    const url = `${registro.api}/api/publico/medicion`;
+    const cuerpo = JSON.stringify({ mediciones: [...pendientes.values()] });
+    pendientes.clear();
+    if (alSalir && navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([cuerpo], { type: "text/plain" }));
+      return;
+    }
+    fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({ servicio, ok, ms: Math.round(ms) }),
+      body: cuerpo,
       keepalive: true,
-    }).catch(() => {});
+      signal: AbortSignal.timeout ? AbortSignal.timeout(20_000) : undefined,
+    }).catch(() => {
+      // Si labs no responde, esta medición se pierde: no se reintenta para no
+      // sumar carga. El historial de /estado lo refleja como días sin datos.
+    });
   };
+
+  // Se envía cuando ya no quedan pings en curso, y nunca antes del «load».
+  let enCurso = 0;
+  const programarEnvio = () => {
+    if (enCurso || !pendientes.size) return;
+    const enviar = () => ("requestIdleCallback" in window ? requestIdleCallback(() => enviarMediciones(), { timeout: 3000 }) : setTimeout(enviarMediciones, 0));
+    if (document.readyState === "complete") enviar();
+    else addEventListener("load", enviar, { once: true });
+  };
+  addEventListener("pagehide", () => enviarMediciones(true));
 
   // Un solo ping por URL aunque aparezca varias veces en la página.
   const pings = new Map();
@@ -78,6 +113,7 @@
       const control = new AbortController();
       const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
       const inicio = performance.now();
+      enCurso += 1;
       pings.set(
         url,
         fetch(url, { mode: "no-cors", cache: "no-store", signal: control.signal })
@@ -94,7 +130,11 @@
             estados.set(url, estado);
             return estado;
           })
-          .finally(() => clearTimeout(temporizador)),
+          .finally(() => {
+            clearTimeout(temporizador);
+            enCurso -= 1;
+            programarEnvio();
+          }),
       );
     }
     return pings.get(url);
