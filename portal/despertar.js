@@ -14,11 +14,10 @@
 (() => {
   const TIEMPO_MAXIMO = 60_000; // un arranque en frío tarda ~30 s
   const VIGENCIA = 4 * 60_000; // una app que respondió hace poco sigue despierta
-  const textos = {
-    despertando: "Despertando servidor…",
-    lista: "En línea",
-    error: "Sin respuesta por ahora",
-  };
+  // La versión en inglés (/en/) usa sus propios textos; la pantalla de espera sigue en español.
+  const textos = document.documentElement.lang.startsWith("en")
+    ? { despertando: "Waking the server…", lista: "Online", error: "No response yet" }
+    : { despertando: "Despertando servidor…", lista: "En línea", error: "Sin respuesta por ahora" };
 
   // Carpeta raíz del portal, calculada desde este mismo script para que
   // funcione igual en la portada y en páginas interiores (../).

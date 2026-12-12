@@ -21,6 +21,7 @@ const paginas = [
   '/laboratorio-ia/',
   '/metricas/',
   '/novedades/',
+  '/en/',
 ];
 
 const canonicas = new Map([
@@ -43,6 +44,7 @@ const canonicas = new Map([
   ['/laboratorio-ia/', 'https://gervasio.sbs/laboratorio-ia/'],
   ['/metricas/', 'https://gervasio.sbs/metricas/'],
   ['/novedades/', 'https://gervasio.sbs/novedades/'],
+  ['/en/', 'https://gervasio.sbs/en/'],
 ]);
 
 const hashDinamicos = new Set([
@@ -114,7 +116,7 @@ for (const [ruta, canonical] of canonicas) {
     expect(descripcionSocial?.trim().length, `descripción social insuficiente en ${ruta}`).toBeGreaterThanOrEqual(20);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      'https://gervasio.sbs/capturas/gervasio-social.jpg',
+      /^https:\/\/gervasio\.sbs\/capturas\/[a-z-]+-social\.jpg$/,
     );
     await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
     await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
@@ -290,4 +292,16 @@ test('las novedades se listan y filtran', async ({ page }) => {
   await expect(page.locator('#lista li').first()).toContainText('pull request');
   await page.locator('#filtros button', { hasText: 'Portada' }).click();
   await expect(page.locator('#lista li').first()).toBeVisible();
+});
+
+test('la versión en inglés enlaza las dos lenguas', async ({ page }) => {
+  await page.route('**/*.azurecontainerapps.io/**', (ruta) => ruta.abort());
+  await page.goto('/');
+  await expect(page.locator('link[hreflang="en"]')).toHaveAttribute('href', 'https://gervasio.sbs/en/');
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.en-proyecto')).toHaveCount(10);
+  await page.getByRole('link', { name: 'Español' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL');
 });

@@ -107,7 +107,9 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   PNG/JPG de respaldo solo cuando se use en `<picture>`.
 - La portada (`portal/index.html`) es HTML estático escrito a mano.
   El catálogo (`portal/proyectos/`) se genera desde `portal/projects-data.js`.
-  Si agregas o cambias un proyecto, actualiza **ambos**.
+  Si agregas o cambias un proyecto, actualiza **ambos**, y también la versión
+  en inglés `portal/en/` (enlazada con `hreflang`; el resto del sitio sigue en
+  español).
 - Estilo visual: oscuro y de estilo gamer. Fondo negro violáceo `#0b0812`,
   superficies `#14101f`, texto `#f1ecfa`, acento rojo neón `#ff2e63` y
   morado neón `#a855f7`/`#c084fc` como segundo color. Los brillos
