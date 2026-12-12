@@ -248,8 +248,14 @@ section p {
     text-decoration: none;
   }
 
-  li,
-  section {
+  /* Cada proyecto o puesto queda entero, pero una sección larga (como
+     «Proyectos destacados») puede seguir en la página siguiente en vez de
+     saltar completa y dejar la primera casi vacía. */
+  li {
     break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
   }
 }

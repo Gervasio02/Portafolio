@@ -115,7 +115,9 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   en la cabecera de cada página (`<img class="emblema">`). Los íconos del
   navegador son `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e
   `icono-192.png`/`icono-512.png` (manifiesto) en la raíz de `portal/`. No
-  edites esos SVG a mano: traen credenciales de contenido (C2PA).
+  edites esos SVG a mano: traen credenciales de contenido (C2PA). Sus letras
+  son blancas: en el tema claro el emblema va sobre una placa oscura
+  (`tema-claro.css`), con relleno en px, nunca en %.
 - Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px; las
   capturas de TaskFlow, BodegaNet y Control de Flota también en 1000 px para
   teléfonos de alta densidad) con un
