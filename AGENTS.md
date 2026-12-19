@@ -25,7 +25,7 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 | `asistente/`      | Red neuronal en Python/NumPy (chat del portal) | Se entrena en CI y se publica con `portal/` |
 | `tests/interrogatorio/` | Playwright para todo `portal/`         | CI                                |
 
-URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICACION.md`.
+URLs públicas: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICACION.md`. Recuperación ante pérdida de archivos o cuentas: `RECUPERACION.md`.
 
 ## Trabajo entre dos IAs (evitar conflictos)
 
