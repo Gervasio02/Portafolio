@@ -27,6 +27,15 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 
 URLs públicas: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICACION.md`. Recuperación ante pérdida de archivos o cuentas: `RECUPERACION.md`.
 
+## Dónde se trabaja
+
+Todo el trabajo del portafolio y de sus proyectos se coordina desde una sola
+copia: `C:\Users\gerva\Developer\Personal\Portafolio` (chat **💻 Portafolio**
+en Claude Code). Si otro chat, sesión o herramienta (Codex, ChatGPT, otro chat
+de Claude) cambia algo del portafolio, lo entrega como rama o PR en
+`Gervasio02/Portafolio`, y esa copia lo revisa antes de fusionarlo. Las copias de
+`Documents\ChatGPT\Portafolio\` son respaldos antiguos: no se editan.
+
 ## Trabajo entre dos IAs (evitar conflictos)
 
 1. **Antes de empezar:** `git pull` (o `git fetch` + revisar `git log origin/main`).
