@@ -20,7 +20,7 @@
       datos: [
         "Las tarjetas se reordenan dentro de una transacción en PostgreSQL.",
         "Los permisos (dueño, editor, lector) se validan en la API, no en la pantalla.",
-        "La API tiene 98,9 % de cobertura de pruebas con Jest.",
+        "La API tiene 96 % de cobertura de pruebas con Jest.",
       ],
     },
     bodeganet: {
@@ -56,7 +56,7 @@
       datos: [
         "Una restricción en la base impide que dos personas tomen el mismo turno.",
         "Las tarifas cambian según el horario y la zona horaria de Chile.",
-        "El backend tiene 95,8 % de cobertura con pytest.",
+        "El backend tiene 97 % de cobertura con pytest.",
       ],
     },
     tiendanova: {
@@ -92,7 +92,7 @@
       datos: [
         "Cada caso se genera en el servidor a partir de una semilla.",
         "La API solo entrega lo que el jugador ya descubrió.",
-        "El backend tiene 111 pruebas automatizadas.",
+        "El backend tiene 312 pruebas automatizadas.",
       ],
     },
     datalab: {
@@ -151,8 +151,23 @@
   // Servicio al que pertenece una ruta de salud («labs» para las tres herramientas).
   const servicioDe = (salud) => new URL(salud).hostname.split("-gervasio")[0];
 
+  // Pregunta a una ruta de salud si la app está atendiendo. Devuelve true solo
+  // si contesta bien (2xx). Si la app no permite leer su respuesta desde este
+  // sitio (sin CORS), basta con que conteste: es lo máximo que se puede saber.
+  // Sin conexión, rechaza igual que fetch.
+  const comprobar = async (salud, signal) => {
+    const opciones = { cache: "no-store", credentials: "omit", signal };
+    try {
+      return (await fetch(salud, opciones)).ok;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      await fetch(salud, { ...opciones, mode: "no-cors" });
+      return true;
+    }
+  };
+
   // API pública de labs: contacto, disponibilidad y métricas.
   const api = azure("labs");
 
-  window.APPS_PORTAFOLIO = Object.freeze({ apps, idDeEnlace, servicioDe, api });
+  window.APPS_PORTAFOLIO = Object.freeze({ apps, idDeEnlace, servicioDe, comprobar, api });
 })();

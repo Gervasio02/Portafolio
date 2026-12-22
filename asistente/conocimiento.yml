@@ -490,8 +490,8 @@ intenciones:
       - calidad del código
     respuesta: >-
       Sí, cada proyecto tiene pruebas automáticas que corren en cada cambio:
-      98,9 % de cobertura en la API de TaskFlow, 95,8 % en el backend de
-      ReservaYa, 111 pruebas en el backend de Interrogatorio y pruebas de
+      96 % de cobertura en la API de TaskFlow, 97 % en el backend de
+      ReservaYa, 312 pruebas en el backend de Interrogatorio y pruebas de
       punta a punta con Playwright en TiendaNova y en este portafolio. Uso
       Jest, Vitest, pytest y Playwright.
     sugerencias: [devops, buenas_practicas]
@@ -609,7 +609,7 @@ intenciones:
       (juego de deducción), BodegaNet (inventario y kardex en .NET) y Control
       de Flota (vehículos, vencimientos y gastos con Node.js), más tres
       herramientas en FastAPI: DataLab, DocFlow y CloudOps. También puede
-      probar el [Laboratorio de IA](laboratorio-ia/). Los once proyectos
+      probar el [Laboratorio de IA](laboratorio-ia/). Los doce proyectos
       están en el [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
@@ -629,13 +629,13 @@ intenciones:
       - ¿cuál representa mejor tu trabajo?
     respuesta: >-
       Si dispone de poco tiempo, le recomiendo TaskFlow: es el más cercano a
-      un sistema de empresa, con roles, SLA, panel de control y 98,9 % de
+      un sistema de empresa, con roles, SLA, panel de control y 96 % de
       cobertura en la API. Si le interesa la lógica compleja, Snake: el
       servidor vuelve a jugar cada partida para que nadie haga trampa en el
       ranking.
     respuesta_informal: >-
       Si tienes poco tiempo, mira TaskFlow: es el más parecido a un sistema de
-      empresa, con roles, SLA y 98,9 % de cobertura en la API. Si te tinca la
+      empresa, con roles, SLA y 96 % de cobertura en la API. Si te tinca la
       lógica difícil, Snake: el servidor vuelve a jugar cada partida para que
       nadie haga trampa.
     sugerencias: [taskflow, snake, desafio]
@@ -697,8 +697,8 @@ intenciones:
       - ¿sabes hacer una tienda?
       - proyecto con next.js
     respuesta: >-
-      TiendaNova es una tienda con catálogo, variantes, cupones, pedidos y
-      devoluciones, más un panel de inventario (los pagos son simulados). Lo
+      TiendaNova es una tienda con catálogo, variantes, pedidos y
+      devoluciones, más un panel del dueño que se prueba sin registro (los pagos son simulados). Lo
       difícil fue el doble clic en «pagar»: el checkout es idempotente y el
       stock se descuenta en la misma transacción, así nunca se cobra dos
       veces ni se vende más de lo que hay. Hecho con Next.js, Auth.js, Prisma
@@ -742,7 +742,7 @@ intenciones:
       pruebas, interrogas sospechosos y buscas contradicciones. Lo difícil
       fue que la solución no se filtre: el caso se genera en el servidor a
       partir de una semilla y la API solo entrega lo que ya descubriste.
-      Tiene límites de peticiones y 111 pruebas en el backend. Hecho con
+      Tiene límites de peticiones y 312 pruebas en el backend. Hecho con
       React, FastAPI y SQLAlchemy. [Ver Interrogatorio](interrogatorio/).
     sugerencias: [laboratorios, buenas_practicas]
 
@@ -1222,6 +1222,9 @@ intenciones:
       - ¿qué es el kardex?
       - ¿sabes asp.net core?
       - ¿cómo evitas el stock negativo?
+      - ¿cómo controlas el inventario?
+      - control de inventario
+      - ¿tienes algo para controlar el stock de una empresa?
     respuesta: >-
       BodegaNet permite consultar qué hay en cada bodega y registrar entradas,
       salidas, ajustes y traslados. Lo hice en C# con .NET 10, ASP.NET Core,
@@ -1230,7 +1233,7 @@ intenciones:
       negativo aunque lleguen dos salidas a la vez: concurrencia optimista
       dentro de una transacción con reintentos y una restricción en la base;
       una prueba lanza 10 salidas simultáneas y comprueba que solo pasan las
-      que caben. [Ver BodegaNet](bodeganet/) (puedes entrar como invitado).
+      que caben. [Ver BodegaNet](bodeganet/) (entras como invitado a una copia privada y puedes probar los tres roles).
     sugerencias: [concurrencia, otros_lenguajes]
 
   - id: flota
@@ -1252,9 +1255,36 @@ intenciones:
       circulación, SOAP, revisión técnica y seguro. Lo hice completo con
       Node.js 24 y SQLite integrado (una sola dependencia externa), roles
       Administrador, Operador y Consulta validados en el servidor y Turnstile
-      contra bots. La demo usa una flota ficticia y entras como invitado.
+      contra bots. La demo usa una flota ficticia: recibes una copia privada y eliges el perfil.
       [Ver el caso](casos/flota/).
     sugerencias: [proyectos, a_pedido]
+
+  - id: caja
+    boton: "¿Qué es Caja?"
+    boton_informal: "¿Qué es Caja?"
+    claves: [caja, caja de barrio, app de caja, punto de venta, pos, almacén, minimarket, ferretería, pescadería, carrito de comida, fiado, cuadrar la caja, programa de escritorio, wpf]
+    ejemplos:
+      - ¿qué es caja?
+      - háblame de la app caja
+      - el proyecto de la caja
+      - ¿tienes un punto de venta?
+      - un sistema para mi almacén
+      - programa para vender en un negocio de barrio
+      - ¿sirve para una ferretería?
+      - app para llevar el fiado
+      - ¿hiciste algún programa de escritorio?
+      - ¿funciona sin internet la caja?
+      - sistema de ventas para un carrito de comida
+      - ¿la boleta es válida?
+      - ¿emite boletas para el sii?
+      - ¿sirve la boleta electrónica de la caja?
+    respuesta: >-
+      Caja es un punto de venta para Windows pensado para negocios
+      chicos: vende, fía, cuadra la caja y lleva el stock sin internet. Se adapta
+      a almacén, ferretería, pescadería o comida rápida y trae una práctica
+      guiada. Lo hice en C# con .NET 10, WPF y SQLite. La boleta es una
+      simulación, sin validez tributaria. [Ver cómo funciona](casos/caja/).
+    sugerencias: [a_pedido, proyectos]
 
   - id: a_pedido
     boton: "¿Puede hacer una app para mi negocio?"
@@ -1634,8 +1664,9 @@ intenciones:
       - ¿qué hago en el juego de deducción?
     respuesta: >-
       Eliges un caso, revisas el expediente y las pruebas, interrogas a los
-      sospechosos mostrándoles evidencias y comparas sus testimonios con la
-      cronología para encontrar contradicciones. Cuando estés seguro, acusas.
+      sospechosos mostrándoles evidencias y cotejas tres pruebas con cada uno:
+      la tarjeta, la mano y el calzado. Solo una persona calza con las tres.
+      Cuando estés seguro, acusas.
       Hay una demo rápida en [la ficha de Interrogatorio](interrogatorio/).
     sugerencias: [interrogatorio, juegos_portafolio]
 

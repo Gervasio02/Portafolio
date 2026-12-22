@@ -21,6 +21,9 @@
 .caso-flujo li { position: relative; display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1rem; padding: 0.8rem 0 0.8rem 1.6rem; border-left: 2px solid var(--line); }
 .caso-flujo li::before { content: ""; position: absolute; left: -7px; top: 1.1rem; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
 .caso-flujo span { color: var(--muted); }
+.caso-figura { margin: 2.2rem 0 0; }
+.caso-figura img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.caso-figura figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 @media (max-width: 760px) {
   .caso-cifras, .caso-decisiones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .caso-flujo li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }

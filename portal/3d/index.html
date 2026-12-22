@@ -39,16 +39,26 @@
     <section class="taller-lead">
       <p class="eyebrow">Taller 3D</p>
       <h1>Modelos hechos con código.</h1>
-      <p class="project-summary">Cada modelo está construido pieza por pieza con Three.js, sin archivos externos: geometrías, materiales y luces escritos a mano. Arrastra para girar, usa la rueda o pellizca para acercar y cambia cómo lo ves.</p>
+      <p class="project-summary">Cada modelo está construido pieza por pieza con Three.js, sin archivos externos: geometrías, materiales y luces escritos a mano. Gíralos, acércalos, ábrelos por piezas y cambia cómo los ves.</p>
+      <p class="taller-empresa"><strong>En una empresa:</strong> un cliente revisa un producto desde todos sus lados antes de pedirlo, un técnico ve qué pieza va en cada lugar y una bodega se distribuye antes de comprar los racks, todo desde el navegador y sin instalar nada.</p>
     </section>
 
     <section class="taller-zona" aria-label="Visor 3D">
       <div class="taller-visor" id="visor">
-        <canvas id="lienzo" aria-label="Modelo 3D interactivo" role="img"></canvas>
-        <p class="taller-aviso" id="aviso" hidden></p>
-        <p class="taller-ayuda" aria-hidden="true">Arrastra para girar · rueda o pellizco para acercar</p>
+        <canvas id="lienzo" tabindex="0" role="application" aria-label="Modelo 3D. Flechas para girar, más y menos para acercar, 0 para volver al inicio."></canvas>
+        <p class="taller-aviso" id="aviso" role="status">Cargando el modelo…</p>
+        <p class="taller-ayuda" id="ayuda" aria-hidden="true">Arrastra para girar. Haz clic y usa la rueda para acercar.</p>
       </div>
       <div class="taller-panel">
+        <div class="taller-camara" id="camara" role="group" aria-label="Mover la cámara">
+          <button type="button" data-mover="izquierda" aria-label="Girar a la izquierda">←</button>
+          <button type="button" data-mover="derecha" aria-label="Girar a la derecha">→</button>
+          <button type="button" data-mover="arriba" aria-label="Mirar desde más arriba">↑</button>
+          <button type="button" data-mover="abajo" aria-label="Mirar desde más abajo">↓</button>
+          <button type="button" data-mover="acercar" aria-label="Acercar">+</button>
+          <button type="button" data-mover="alejar" aria-label="Alejar">−</button>
+          <button type="button" data-mover="inicio">Centrar</button>
+        </div>
         <fieldset>
           <legend>Modelo</legend>
           <div class="taller-opciones" id="modelos">
@@ -66,7 +76,9 @@
             <button type="button" data-vista="capas" aria-pressed="false">Capas</button>
           </div>
         </fieldset>
-        <label class="taller-rango">Explosión por piezas <output id="explosion-valor">0 %</output>
+        <label class="taller-rango" id="control-capas" hidden><span>Altura impresa <output id="capas-valor">0 %</output></span>
+          <input type="range" id="capas" min="0" max="100" value="0"></label>
+        <label class="taller-rango"><span>Separar las piezas <output id="explosion-valor">0 %</output></span>
           <input type="range" id="explosion" min="0" max="100" value="0"></label>
         <label class="taller-check"><input type="checkbox" id="girar" checked> Giro automático</label>
         <dl class="taller-datos" aria-live="polite">
@@ -81,10 +93,10 @@
     <section class="taller-bloque">
       <h2>Qué muestra cada vista</h2>
       <ul>
-        <li><strong>Material:</strong> luz de estudio con metales, plásticos y vidrio físicamente correctos.</li>
+        <li><strong>Material:</strong> luz de estudio con metales, plásticos y vidrio que responden como los reales.</li>
         <li><strong>Malla:</strong> los triángulos que la tarjeta gráfica dibuja realmente.</li>
         <li><strong>Aristas:</strong> solo los bordes duros, como un plano técnico.</li>
-        <li><strong>Capas:</strong> un plano de corte sube como una impresora 3D y revela el modelo de abajo hacia arriba. Es una ilustración, no un archivo para imprimir.</li>
+        <li><strong>Capas:</strong> un plano de corte sube como una impresora 3D y revela el modelo de abajo hacia arriba. Mueve «Altura impresa» para detenerlo donde quieras. Es una ilustración, no un archivo para imprimir.</li>
       </ul>
       <p>El furgón es de mi app <a href="../casos/flota/">Control de Flota</a> y el rack de <a href="../bodeganet/">BodegaNet</a>. El código está en <a href="https://github.com/Gervasio02/Portafolio/blob/main/portal/modelos3d.js" target="_blank" rel="noopener noreferrer">modelos3d.js</a>.</p>
     </section>

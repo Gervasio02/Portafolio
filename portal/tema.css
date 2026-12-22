@@ -310,6 +310,20 @@ nav a:hover,
   display: none;
 }
 
+.project-links .estado {
+  margin-left: 0.6rem;
+}
+
+/* Sobre un botón rojo, el color del estado no se lee: usa el del texto. */
+.hero-link .estado[data-estado],
+.hero-link .estado[data-estado]::before {
+  color: inherit;
+}
+
+.hero-link .estado[data-estado]::before {
+  background: currentcolor;
+}
+
 @media (max-width: 480px) {
   .top {
     flex-wrap: wrap;

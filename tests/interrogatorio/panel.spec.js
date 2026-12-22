@@ -64,3 +64,32 @@ test('el panel muestra recorridos, ubicación y separa preguntas aprendidas', as
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(ancho).toBeLessThanOrEqual(0);
 });
+
+test('los mensajes se marcan como leídos y borrar pide confirmación', async ({ page }) => {
+  const llamadas = [];
+  let mensajes = [{ id: 7, nombre: 'Ana Prueba', correo: 'ana@ejemplo.test', tipo: 'proyecto', mensaje: 'Hola', creado: '2026-12-20T12:00:00Z', leido: 0 }];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization', 'access-control-allow-methods': 'GET, POST, DELETE' };
+  await page.route('**/api/panel/**', (ruta) => {
+    const pedido = ruta.request();
+    if (pedido.method() === 'OPTIONS') return ruta.fulfill({ status: 204, headers: cors });
+    if (pedido.url().includes('/mensajes/')) {
+      llamadas.push(`${pedido.method()} ${new URL(pedido.url()).pathname}${new URL(pedido.url()).search} ${pedido.headers().authorization}`);
+      mensajes = pedido.method() === 'DELETE' ? [] : [{ ...mensajes[0], leido: 1 }];
+    }
+    return ruta.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ...datos, mensajes }) });
+  });
+  await page.goto('/panel/');
+  await page.getByLabel('Clave').fill('clave-de-prueba');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.locator('#mensajes li')).toHaveClass(/sin-leer/);
+  await page.getByRole('button', { name: 'Marcar como leído' }).click();
+  await expect(page.locator('#mensajes li')).not.toHaveClass(/sin-leer/);
+  await page.getByRole('button', { name: 'Borrar' }).click();
+  expect(llamadas).toHaveLength(1);
+  await page.getByRole('button', { name: 'Confirmar: borrar para siempre' }).click();
+  await expect(page.locator('#mensajes')).toContainText('Sin mensajes todavía.');
+  expect(llamadas).toEqual([
+    'POST /api/panel/mensajes/7/leido?leido=true Bearer clave-de-prueba',
+    'DELETE /api/panel/mensajes/7 Bearer clave-de-prueba',
+  ]);
+});

@@ -10,4 +10,4 @@
 .novedades-lista li { position: relative; padding: 0.9rem 0 0.9rem 1.4rem; }
 .novedades-lista li::before { content: ""; position: absolute; left: -7px; top: 1.3rem; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); }
 .novedades-lista h2 { margin: 0.2rem 0 0.3rem; font-size: 1.1rem; }
-.novedad-meta { margin: 0; color: #c084fc; font: 500 0.8rem var(--mono); }
+.novedad-meta { margin: 0; color: var(--morado-fuerte, #c084fc); font: 500 0.8rem var(--mono); }

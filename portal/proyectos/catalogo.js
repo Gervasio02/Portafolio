@@ -28,10 +28,11 @@ function render() {
     (p) =>
       (!$("type").value || p.type === $("type").value) &&
       (!$("technology").value || p.stack.includes($("technology").value)) &&
-      normalize([p.name, p.goal, ...p.stack].join(" ")).includes(query),
+      normalize([p.name, p.type, p.goal, p.features, ...p.stack].join(" ")).includes(query),
   );
   $("projects").replaceChildren();
   $("count").textContent = `${filtered.length} de ${projects.length} proyectos`;
+  $("clear").hidden = !(query || $("type").value || $("technology").value);
   for (const p of filtered) {
     const card = element("article", null, "catalog-card");
     card.id = p.id;
@@ -78,7 +79,7 @@ function render() {
       "p",
       p.health
         ? "Servidor en Azure: "
-        : "Demo en el navegador · datos ficticios",
+        : p.nota || "Demo en el navegador · datos ficticios",
       "catalog-note",
     );
     if (p.health) {
@@ -114,5 +115,12 @@ function openLinkedProject() {
 }
 for (const id of ["search", "type", "technology"])
   $(id).addEventListener("input", render);
+$("clear").addEventListener("click", () => {
+  for (const id of ["search", "type", "technology"]) $(id).value = "";
+  render();
+  $("search").focus();
+});
 window.addEventListener("hashchange", openLinkedProject);
 render();
+// Las tarjetas se crean aquí: el navegador no alcanzó a bajar hasta el ancla.
+document.getElementById(location.hash.slice(1))?.scrollIntoView();

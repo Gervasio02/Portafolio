@@ -7,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const num = (n) => n.toLocaleString("es-CL");
   const NOMBRES = { "/": "Portada", escritorio: "Escritorio", movil: "Teléfono", tablet: "Tablet", desconocido: "Otro" };
-  const nombreApp = (id) => Object.values(registro.apps).find((a) => a.url.includes(`${id}-gervasio`) || a.url.endsWith(`/${id}`))?.nombre || id;
+  const nombreApp = (id) => id === "labs" ? "Laboratorios" : Object.values(registro.apps).find((a) => registro.servicioDe(a.salud) === id || a.url.endsWith(`/${id}`))?.nombre || id;
 
   const barras = (ul, filas, etiqueta, valor, sufijo = "") => {
     ul.replaceChildren();
