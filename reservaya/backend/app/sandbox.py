@@ -52,8 +52,13 @@ def enter_demo(session: Session, role: str, demo_id: int | None) -> User:
         return user
     # Un solo creador a la vez: ordena la limpieza y hace exacto el tope.
     session.execute(text("SELECT pg_advisory_xact_lock(724001)"))
-    purge_expired(session)
-    if session.scalar(select(func.count(DemoSpace.id))) >= MAX_SPACES:
+    is_expired = DemoSpace.expires_at <= now_utc()
+    total, expired = session.execute(
+        select(func.count(DemoSpace.id), func.count(DemoSpace.id).filter(is_expired))
+    ).one()
+    if expired:
+        purge_expired(session)
+    if total - expired >= MAX_SPACES:
         raise HTTPException(
             503, "Hay muchas demostraciones abiertas en este momento. Prueba de nuevo en unos minutos."
         )
@@ -81,12 +86,9 @@ def create_space(session: Session) -> dict[str, User]:
 
     owner = person("Administración de prueba", "admin", "administracion")
     client = person("Jugador de prueba", "client", "jugador")
-    session.add(owner)
-    session.flush()
-    session.add(client)
-    session.flush()
     players = [person(name, "client", f"cliente{i}") for i, name in enumerate(PLAYERS, 1)]
-    session.add_all(players)
+    # En este orden: la cuenta del visitante tiene que quedar con el número más bajo de su rol.
+    session.add_all([owner, client, *players])
     services = add_courts(session, space.id)
     session.flush()
     add_activity(session, services, players, owner)
