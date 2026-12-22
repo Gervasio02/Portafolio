@@ -17,7 +17,7 @@
   for (const [id, app] of Object.entries(registro.apps)) {
     if (vistas.has(app.salud)) continue;
     vistas.add(app.salud);
-    const esLabs = app.salud.includes("//labs-");
+    const esLabs = registro.servicioDe(app.salud) === "labs";
     filas.push({ id, salud: app.salud, nombre: esLabs ? "Laboratorios" : app.nombre, detalle: esLabs ? "DataLab · DocFlow · CloudOps" : app.stack });
   }
 
@@ -58,7 +58,7 @@
     const inicio = performance.now();
     let ok = true;
     try {
-      await fetch(fila.salud, { mode: "no-cors", cache: "no-store", signal: control.signal });
+      ok = await registro.comprobar(fila.salud, control.signal);
     } catch {
       ok = false;
     } finally {

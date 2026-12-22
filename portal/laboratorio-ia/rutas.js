@@ -2,8 +2,9 @@
 
 // Rutas de reparto (problema del vendedor viajero): una ruta inicial con el
 // vecino más cercano y después mejoras locales: 2-opt (invierte un tramo) y
-// reubicación (mueve una parada), mientras la ruta se acorte. Con pocas paradas también calcula el óptimo exacto por
-// fuerza bruta, para mostrar qué tan cerca quedó la heurística.
+// reubicación (mueve una parada), mientras la ruta se acorte. Con pocas paradas
+// también calcula el óptimo exacto por fuerza bruta, para mostrar qué tan cerca
+// quedó la heurística.
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -15,7 +16,8 @@
   const ALTO = 400;
   const MARGEN = 28;
   const MAX_PARADAS = 40;
-  const MAX_EXACTO = 9; // 8! = 40.320 rutas: se resuelve al instante
+  const MAX_EXACTO = 8; // 8! = 40.320 rutas: se resuelve al instante
+  const SIN_EXACTO = `Solo hasta ${MAX_EXACTO} paradas`;
 
   let paradas = []; // la 0 es la bodega
   let ruta = null; // índices, empieza y termina en la bodega
@@ -23,6 +25,7 @@
   let animando = 0;
 
   const km = (n) => `${n.toLocaleString("es-CL", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
+  const porcentaje = (n) => `${n.toLocaleString("es-CL", { maximumFractionDigits: 1 })} %`;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 20; // 20 px = 1 km
   const largo = (r) => r.reduce((s, p, i) => (i ? s + dist(paradas[r[i - 1]], paradas[p]) : 0), 0);
 
@@ -49,7 +52,9 @@
     rutaOptima = null;
     $("t-vecino").textContent = "–";
     $("t-2opt").textContent = "–";
-    $("t-optimo").textContent = paradas.length - 1 <= MAX_EXACTO - 1 ? "–" : "muy largo";
+    $("t-optimo").textContent = paradas.length - 1 <= MAX_EXACTO ? "–" : SIN_EXACTO;
+    $("t-cantidad").value = String(paradas.length - 1);
+    $("t-cantidad-valor").textContent = String(paradas.length - 1);
     $("t-estado").textContent = `${paradas.length - 1} paradas. Pulsa «Optimizar ruta» o toca el mapa para sumar paradas.`;
     dibujar();
   }
@@ -132,17 +137,20 @@
     const inicial = vecinoMasCercano();
     const base = largo(inicial);
     $("t-vecino").textContent = km(base);
-    const resuelto = paradas.length - 1 <= MAX_EXACTO - 1 ? optimo() : null;
+    const resuelto = paradas.length - 1 <= MAX_EXACTO ? optimo() : null;
     const exacto = resuelto ? resuelto.largo : null;
-    $("t-optimo").textContent = exacto === null ? "muy largo" : km(exacto);
+    $("t-optimo").textContent = exacto === null ? SIN_EXACTO : km(exacto);
     ruta = inicial;
     let pasos = 0;
     const cerrar = () => {
       const final = largo(ruta);
       $("t-2opt").textContent = km(final);
-      const ahorro = Math.round((1 - final / base) * 100);
-      const brecha = exacto === null ? "" : final - exacto < 0.05 ? " Coincide con el óptimo exacto." : ` Queda a ${Math.round((final / exacto - 1) * 100)} % del óptimo exacto (línea punteada).`;
-      $("t-estado").textContent = `${pasos} mejoras locales acortaron la ruta ${ahorro} %.${brecha}`;
+      const ahorro = porcentaje((1 - final / base) * 100);
+      const logro = pasos
+        ? `${pasos === 1 ? "Una mejora local acortó" : `${pasos} mejoras locales acortaron`} la ruta ${km(base - final)} (${ahorro}).`
+        : "La ruta inicial ya era buena: ni 2-opt ni la reubicación logran acortarla.";
+      const brecha = exacto === null ? "" : final - exacto < 0.05 ? " Coincide con el óptimo exacto." : ` Es ${porcentaje((final / exacto - 1) * 100)} más larga que el óptimo exacto (línea punteada).`;
+      $("t-estado").textContent = logro + brecha;
       rutaOptima = resuelto && final - exacto >= 0.05 ? resuelto.ruta : null;
       dibujar();
       animando = 0;
@@ -176,9 +184,12 @@
 
   function dibujar() {
     const escala = window.devicePixelRatio || 1;
-    if (lienzo.width !== ANCHO * escala) {
-      lienzo.width = ANCHO * escala;
-      lienzo.height = ALTO * escala;
+    // El lienzo solo admite enteros: sin redondear, con zoom de 110 % se
+    // reasignaba (y se borraba) en cada cuadro.
+    const ancho = Math.round(ANCHO * escala);
+    if (lienzo.width !== ancho) {
+      lienzo.width = ancho;
+      lienzo.height = Math.round(ALTO * escala);
     }
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
     ctx.clearRect(0, 0, ANCHO, ALTO);
@@ -216,21 +227,22 @@
 
   lienzo.addEventListener("click", (e) => {
     if (paradas.length > MAX_PARADAS) {
-      $("t-estado").textContent = `Máximo ${MAX_PARADAS} paradas.`;
+      $("t-estado").textContent = `Llegaste al máximo de ${MAX_PARADAS} paradas. Pulsa «Nuevas paradas» para empezar otra vez.`;
       return;
     }
     const caja = lienzo.getBoundingClientRect();
     paradas.push({ x: ((e.clientX - caja.left) / caja.width) * ANCHO, y: ((e.clientY - caja.top) / caja.height) * ALTO });
-    $("t-cantidad").value = String(Math.min(30, paradas.length - 1));
     reiniciar();
   });
   $("t-optimizar").addEventListener("click", optimizar);
   $("t-nuevas").addEventListener("click", () => sortear(Number($("t-cantidad").value)));
   $("t-cantidad").addEventListener("input", (e) => {
-    $("t-cantidad-valor").textContent = e.target.value;
     sortear(Number(e.target.value));
   });
   new MutationObserver(dibujar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
+
+  // Solo lectura: las pruebas recalculan el óptimo por su cuenta con estos datos.
+  window.Reparto = { leer: () => ({ paradas: paradas.map((p) => [p.x, p.y]), ruta: ruta && [...ruta] }) };
 
   sortear(Number($("t-cantidad").value));
 })();

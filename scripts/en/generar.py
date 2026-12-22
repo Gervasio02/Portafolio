@@ -5,19 +5,19 @@ RAIZ = Path(__file__).resolve().parents[2]
 A=lambda n:f"https://{n}-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io"
 P=[
  ("TaskFlow","Team management",A("taskflow")+"/",A("taskflow")+"/api/health","../taskflow/",
-  "A Kanban board for teams with owner, editor and viewer roles checked by the API. Cards are reordered inside a PostgreSQL transaction so two people dragging at once never corrupt the order. The API has 98.9% test coverage.","React · Express · Prisma · PostgreSQL"),
+  "A Kanban board for teams with owner, editor and viewer roles checked by the API. Cards are reordered inside a PostgreSQL transaction so two people dragging at once never corrupt the order. Visitors get a private, editable copy. The API has 96% test coverage.","React · Express · Prisma · PostgreSQL"),
  ("ReservaYa","Bookings",A("reservaya")+"/",A("reservaya")+"/api/health","../reservaya/",
-  "Online booking with prices that change by time slot. A database constraint makes it impossible for two people to take the same slot, and times are handled in Chile's time zone. 95.8% backend coverage with pytest.","React · FastAPI · SQLAlchemy · PostgreSQL"),
+  "Online booking with prices that change by time slot. A database constraint makes it impossible for two people to take the same slot, and times are handled in Chile's time zone. Try both the owner's and the player's side in a private venue, no account needed. 97% backend coverage with pytest.","React · FastAPI · SQLAlchemy · PostgreSQL"),
  ("TiendaNova","E-commerce",A("tiendanova")+"/",A("tiendanova")+"/health","../tiendanova/",
-  "An online store with an idempotent checkout: a double click on “pay” charges once. Stock is taken in the same transaction as the order, and purchase flows are tested end to end with Playwright.","Next.js · Auth.js · Prisma · PostgreSQL"),
+  "An online store with an idempotent checkout: a double click on “pay” charges once. Stock is taken in the same transaction as the order, and purchase flows are tested end to end with Playwright. The owner panel has a public demo.","Next.js · Auth.js · Prisma · PostgreSQL"),
  ("BodegaNet","Inventory · .NET",A("bodeganet")+"/",A("bodeganet")+"/health","../bodeganet/",
-  "Multi-warehouse inventory with a valued stock ledger. Stock never goes negative: optimistic concurrency with retries, proven by a test that fires 10 simultaneous withdrawals at 10 units.","C# · ASP.NET Core · EF Core · PostgreSQL"),
+  "Multi-warehouse inventory with a valued stock ledger. Stock never goes negative: optimistic concurrency with retries, proven by a test that fires 10 simultaneous withdrawals at 10 units. Each visitor gets a private copy to try all three roles.","C# · ASP.NET Core · EF Core · PostgreSQL"),
  ("Control de Flota","Fleet management",A("flota")+"/",A("flota")+"/salud","../casos/flota/",
-  "Vehicles, drivers, mileage, maintenance, expenses and incidents, with alerts before permits, insurance or inspections expire. Built entirely by me on Node.js 24 with its built-in SQLite and a single external dependency. The demo uses a fictional fleet.","Node.js 24 · SQLite · Docker"),
+  "Vehicles, drivers, mileage, maintenance, expenses and incidents, with alerts before permits, insurance or inspections expire. Built entirely by me on Node.js 24 with its built-in SQLite and a single external dependency. Each visitor gets a private copy of a fictional fleet and picks one of three roles.","Node.js 24 · SQLite · Docker"),
  ("Snake","Game",A("snake")+"/",A("snake")+"/api/health",None,
-  "The classic game with an honest leaderboard: the browser sends the whole game, not the score, and the server replays it with the same engine before saving it. Installable on a phone.","React · TypeScript · Express · Prisma"),
+  "The classic game with an honest leaderboard: the browser sends the whole game, not the score, and the server replays it with the same engine before saving it. Anyone can watch the replays. Installable on a phone.","React · TypeScript · Express · Prisma"),
  ("Interrogatorio","Deduction game",A("interrogatorio")+"/",A("interrogatorio")+"/health","../interrogatorio/",
-  "A detective game where each case is generated on the server from a seed and the API only reveals what the player has already discovered. 111 backend tests.","React · FastAPI · SQLAlchemy"),
+  "A detective game where each case is generated on the server, always has exactly one solution, and the API only reveals what the player has already discovered. 312 backend tests.","React · FastAPI · SQLAlchemy"),
  ("DataLab","Tool",A("labs")+"/datalab",A("labs")+"/health","../laboratorio.html",
   "Cleans CSV and Excel files and shows the quality of every column. Each visitor gets an isolated session that is deleted after 24 hours.","FastAPI · Python"),
  ("DocFlow","Tool",A("labs")+"/docflow",A("labs")+"/health","../laboratorio.html",
@@ -32,7 +32,7 @@ for n,t,url,sal,ficha,txt,stack in P:
     det=f'<a href="{ficha}" hreflang="es">Details (Spanish)</a>' if ficha else ""
     abrir=(f'<a href="{url}" target="_blank" rel="noopener noreferrer" data-salud="{sal}">Open the app <span class="estado" data-estado></span></a>' if sal
            else f'<a href="{url}" hreflang="es">Open the lab</a>')
-    cards.append(f'''          <article class="en-proyecto">
+    cards.append(f'''          <article class="en-proyecto" id="{n.lower().replace(' ', '-')}">
             <p class="trabajo-tipo">{t}</p>
             <h3>{n}</h3>
             <p>{txt}</p>

@@ -1760,6 +1760,28 @@ a:hover {
   color: var(--texto-suave);
 }
 
+/* Tarjeta a todo el ancho: imagen y texto lado a lado cuando caben. */
+.modulo-ancho {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .modulo-ancho {
+    grid-template: auto / 1.15fr 1fr;
+  }
+
+  .modulo-ancho .modulo-visual {
+    display: grid;
+    align-items: center;
+    border-right: 1px solid var(--linea);
+    border-bottom: 0;
+  }
+
+  .modulo-ancho .modulo-visual img {
+    aspect-ratio: auto;
+  }
+}
+
 /* ---------- Cómo trabajo (método a pedido) ---------- */
 .metodo {
   list-style: none;
@@ -1808,4 +1830,95 @@ a:hover {
   .modulo:hover .modulo-visual img {
     transform: none;
   }
+}
+
+/* ---------- según lo que necesitas ---------- */
+
+.necesidades-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--linea-suave);
+}
+
+.necesidades-lista li {
+  border-bottom: 1px solid var(--linea-suave);
+}
+
+.necesidades-lista li:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--linea-suave);
+}
+
+.necesidades-lista a {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 1.3rem 1.2rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.necesidades-lista a:hover {
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.necesidades-lista a:focus-visible {
+  outline-offset: -3px;
+}
+
+.necesidades-lista strong {
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+
+.necesidades-lista span {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.necesidades-lista em {
+  margin-top: 0.4rem;
+  font: 500 0.82rem var(--mono);
+  color: var(--acento);
+}
+
+.necesidades-lista em::after {
+  content: " →";
+}
+
+@media (max-width: 900px) {
+  .necesidades-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .necesidades-lista li:nth-child(n) {
+    border-left: 0;
+  }
+
+  .necesidades-lista li:nth-child(even) {
+    border-left: 1px solid var(--linea-suave);
+  }
+}
+
+@media (max-width: 600px) {
+  .necesidades-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .necesidades-lista li:nth-child(n) {
+    border-left: 0;
+  }
+
+  .necesidades-lista a {
+    padding-inline: 0.2rem;
+  }
+}
+
+/* El recorrido va entre los botones y el segundo párrafo: que respire. */
+.recorrido-abrir + .bajada {
+  margin-top: 1.4rem;
 }

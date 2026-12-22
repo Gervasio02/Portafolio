@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caja: punto de venta de escritorio para almacenes, ferreterías, pescaderías y comida rápida. Vende, fía, cuadra la caja y lleva el stock sin internet.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/caja/">
+  <meta property="og:title" content="Caso: Caja · Gervasio Torres">
+  <meta property="og:description" content="Punto de venta para negocios chicos: vende, fía, cuadra la caja y lleva el stock sin internet.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/caja/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Caja · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="stylesheet" href="../../tema-claro.css" />
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../apps.js" defer></script>
+  <script src="../../despertar.js" defer></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="preload" href="../../asistente.css" as="style" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Programa para Windows</p>
+      <h1>Caja</h1>
+      <p class="project-summary">Un punto de venta para negocios chicos. Vende, fía, cuadra la caja y lleva el stock sin internet, pensado para alguien que atiende un local y casi no usa computador.</p>
+      <p class="caso-acciones"><a href="https://github.com/Gervasio02/Portafolio/releases/download/caja-v1.1.0/Caja-win-x64.zip">Descargar la demo para Windows</a><a href="../../index.html#contacto">Pedir una demostración</a><a href="https://github.com/Gervasio02/Portafolio/tree/main/caja" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
+      <p class="caso-nota">La boleta es una simulación, sin validez tributaria: el programa no emite documentos al SII ni cobra con tarjeta. Los negocios y personas de las capturas son inventados.</p>
+      <p class="caso-nota">La descarga es un .zip para Windows 10 u 11 de 64 bits: se descomprime y se abre, sin instalar nada. Como no está firmado, Windows mostrará una advertencia la primera vez. Trae negocios de prueba con sus claves a la vista.</p>
+    </section>
+    <figure class="caso-figura"><img src="../../capturas/caja-1200.webp" srcset="../../capturas/caja-720.webp 720w, ../../capturas/caja-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="639" alt="Pantalla de venta de un almacén: productos con su precio a la izquierda y la cuenta con el total a la derecha" fetchpriority="high"><figcaption>La pantalla de venta de un almacén.</figcaption></figure>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>5</strong><span>rubros de partida, todos ajustables</span></p>
+      <p><strong>209</strong><span>pruebas automáticas</span></p>
+      <p><strong>100.000</strong><span>ventas en la prueba de carga</span></p>
+      <p><strong>16</strong><span>pasos en la práctica guiada</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El punto de partida</h2>
+      <p>En muchos negocios de barrio la cuenta se saca a mano, el fiado va en un cuaderno y al cierre cuesta saber por qué falta plata. Varios programas de venta dependen de internet, cobran cada mes o suponen que quien atiende ya maneja un computador.</p></section>
+
+    <section class="caso-bloque"><h2>Qué hace</h2>
+      <ul class="caso-lista">
+        <li><strong>Vender:</strong> por unidad, kilo, metro o litro, con mouse, pantalla táctil, teclado o lector de código de barras.</li>
+        <li><strong>Cobrar:</strong> muestra el vuelto, redondea el efectivo a la decena y permite pagar de varias formas a la vez.</li>
+        <li><strong>Seguir cada compra:</strong> boleta simulada en pantalla, PDF o impresora, historial con búsqueda, anulación y devolución parcial.</li>
+        <li><strong>Fiado:</strong> abonos, límite por cliente y antigüedad de la deuda.</li>
+        <li><strong>Cuadrar la caja:</strong> primero se cuenta el efectivo y después se ve cuánto debía haber.</li>
+        <li><strong>Stock e informes:</strong> compras, merma, vencimientos y ganancia estimada del día, la semana y el mes.</li>
+      </ul></section>
+    <figure class="caso-figura"><img src="../../capturas/caja-comida-1200.webp" srcset="../../capturas/caja-comida-720.webp 720w, ../../capturas/caja-comida-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="639" alt="Venta en un carro de comida rápida, con botones grandes de colores y agregados por producto" loading="lazy" decoding="async"><figcaption>En comida rápida los botones son más grandes y aparecen los agregados y los pedidos.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Pruébala en dos minutos</h2>
+      <p>Al abrirla eliges uno de cinco negocios inventados. Entra con <strong>Marta</strong>, la dueña (PIN 2580), que puede hacer todo, o con <strong>Benjamín</strong>, el cajero (PIN 1470), que necesita a Marta para anular, cambiar precios o ver las ganancias. En un negocio real cada persona crea su propio PIN y no se muestra en ninguna parte.</p></section>
+    <figure class="caso-figura"><img src="../../capturas/caja-entrada-1200.webp" srcset="../../capturas/caja-entrada-720.webp 720w, ../../capturas/caja-entrada-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="640" alt="Entrada del Almacén Don Lucho con las dos personas, su rol y su PIN de prueba, y un teclado numérico" loading="lazy" decoding="async"><figcaption>La entrada de la demostración muestra a cada persona con su rol y su PIN.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Aprender sin miedo</h2>
+      <p>La práctica guiada abre un negocio inventado, aparte del real, y acompaña paso a paso: abrir la caja, vender, cobrar, anular y cerrar. Está hecha para usarla junto a la persona el día de la instalación, y hay una guía impresa para dejar al lado de la caja.</p></section>
+    <figure class="caso-figura"><img src="../../capturas/caja-practica-1200.webp" srcset="../../capturas/caja-practica-720.webp 720w, ../../capturas/caja-practica-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="639" alt="Modo de práctica con una franja amarilla y la guía en el primero de dieciséis pasos" loading="lazy" decoding="async"><figcaption>La franja amarilla avisa que nada de lo que se haga queda en el negocio.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>Una venta entera o ninguna</h3><p>La venta, la caja y el stock se guardan en una sola transacción de SQLite. Una prueba apaga el programa a la fuerza mientras vende y comprueba que nada quede a medias.</p></article>
+        <article><h3>Un programa, muchos rubros</h3><p>El rubro solo elige qué funciones parten encendidas. Una pescadería que quiera pedidos o una ferretería que venda por kilo lo cambia en Ajustes.</p></article>
+        <article><h3>Lo registrado no se borra</h3><p>Los movimientos de caja y de stock no se editan. Una anulación queda como un movimiento contrario, con la persona y el motivo.</p></article>
+        <article><h3>Respaldos que se revisan</h3><p>Se guardan solos, se comprueban antes de darlos por buenos y pueden ir también a un pendrive. Si la base se daña, el programa ofrece volver al último respaldo sano.</p></article>
+      </div></section>
+    <figure class="caso-figura"><img src="../../capturas/caja-boleta-1200.webp" srcset="../../capturas/caja-boleta-720.webp 720w, ../../capturas/caja-boleta-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="639" alt="Venta terminada: el vuelto en grande y al lado la boleta de muestra, marcada como simulación" loading="lazy" decoding="async"><figcaption>Al cobrar, lo primero que se ve es el vuelto. La boleta dice que es una simulación.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Qué falta para usarla en un negocio</h2>
+      <ul class="caso-lista"><li>Conectar un proveedor autorizado para emitir boletas válidas.</li><li>Firmar el programa para que Windows no muestre una advertencia al abrirlo.</li><li>Probarla con impresora, lector y pantalla táctil reales, y con alguien que atienda un local.</li></ul></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Caja · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

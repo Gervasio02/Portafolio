@@ -104,6 +104,11 @@
   };
   addEventListener("pagehide", () => enviarMediciones(true));
 
+  const comprobar = (url, signal) =>
+    window.APPS_PORTAFOLIO
+      ? window.APPS_PORTAFOLIO.comprobar(url, signal)
+      : fetch(url, { mode: "no-cors", cache: "no-store", signal }).then(() => true);
+
   // Un solo ping por URL aunque aparezca varias veces en la página.
   const pings = new Map();
   const estados = new Map();
@@ -116,8 +121,9 @@
       enCurso += 1;
       pings.set(
         url,
-        fetch(url, { mode: "no-cors", cache: "no-store", signal: control.signal })
-          .then(() => {
+        comprobar(url, control.signal)
+          .then((responde) => {
+            if (!responde) throw new Error("La app contestó con un error");
             memoria.guardar(url);
             reportar(url, true, performance.now() - inicio);
             return "lista";

@@ -26,21 +26,22 @@ pruebas, el historial y la recuperación que sí ofrece GitHub.
 | ReservaYa | <https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/api/health` |
 | TiendaNova | <https://tiendanova-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/health` |
 | Snake | <https://snake-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/api/health` |
-| Interrogatorio | <https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/ready` |
+| Interrogatorio | <https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/health` (el despliegue usa `/ready`) |
 | Laboratorios | <https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/datalab> | `/health` |
 | BodegaNet | <https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/health` |
 | Control de Flota | <https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/salud` |
 
-Las cuatro aplicaciones contenedorizadas están en el grupo
-`rg-portafolio-gervasio`. Un cambio de las carpetas `taskflow/`, `reservaya/`,
-`tiendanova/` o `snake/` activa su flujo de GitHub Actions: prueba el proyecto,
+Las ocho aplicaciones contenedorizadas están en el grupo
+`rg-portafolio-gervasio`. Un cambio en `taskflow/`, `reservaya/`, `tiendanova/`,
+`snake/`, `interrogatorio/`, `labs/`, `bodeganet/` o `flota/` activa su flujo de
+GitHub Actions: prueba el proyecto,
 publica una imagen privada en Azure Container Registry, crea una revisión nueva
 y comprueba su URL de salud.
 
 La automatización usa la identidad `id-portafolio-github-push`, con permiso
 `Container Apps Contributor` limitado a `rg-portafolio-gervasio`. El 25 de
 noviembre de 2026 se verificó el despliegue automático completo de la revisión
-`33ad30f` para las cuatro aplicaciones.
+`33ad30f` para TaskFlow, ReservaYa, TiendaNova y Snake.
 
 La portada se administra desde `portal/` y se publica en GitHub Pages
 (dominio `gervasio.sbs`, DNS en Hostinger) con el flujo **Publicar portada**

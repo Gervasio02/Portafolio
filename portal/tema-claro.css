@@ -17,8 +17,8 @@
   --acento: #d4144a;
   --acento-fuerte: #b3103d;
   --acento-tinta: #ffffff;
-  --ok: #0c8a5d;
-  --aviso: #9a6200;
+  --ok: #08734c;
+  --aviso: #855400;
   --error: #c62842;
   --morado: #7c3aed;
   --morado-fuerte: #6d28d9;
@@ -35,6 +35,33 @@
   --mint: #d4144a;
   --accent: #d4144a;
   --wash: #efe9f8;
+}
+
+/* .project-page fija su propio acento sobre <body>, así que el claro también
+   tiene que redefinirlo ahí; si no, queda blanco sobre rojo neón (3,6:1). */
+:root[data-tema="claro"] .project-page {
+  --accent: #d4144a;
+  --wash: #efe9f8;
+}
+
+:root[data-tema="claro"] .case-page {
+  --accent: #6d28d9;
+  --case-surface: #ffffff;
+  --case-deep: #f7f4fc;
+  --case-line: #d9cfe9;
+  background: radial-gradient(ellipse 40rem 23rem at 90% 8rem, #e6dafb, transparent 80%), var(--bg);
+}
+
+:root[data-tema="claro"] .demo-tag[data-tone="alta"] {
+  color: #a3341c;
+}
+
+:root[data-tema="claro"] .demo-tag[data-tone="media"] {
+  color: #7a5600;
+}
+
+:root[data-tema="claro"] .demo-tag[data-tone="baja"] {
+  color: #35663a;
 }
 
 :root[data-tema="claro"] .asis {
@@ -91,10 +118,6 @@
   background: var(--bg);
   border-color: var(--line);
   color: var(--text);
-}
-
-:root[data-tema="claro"] .taller-visor {
-  background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #e9e2f5 75%);
 }
 
 /* Botón de tema que agrega tema-modo.js en la navegación. */

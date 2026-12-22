@@ -8,9 +8,11 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 if (!document.createElement("canvas").getContext("webgl2")) {
   aviso.textContent = "Tu navegador no tiene WebGL 2 activo, así que no puedo mostrar el visor 3D. Prueba en un navegador actualizado.";
-  aviso.hidden = false;
 } else {
-  iniciar();
+  iniciar().catch(() => {
+    aviso.textContent = "No pude cargar el visor 3D. Revisa tu conexión y recarga la página.";
+    aviso.hidden = false;
+  });
 }
 
 async function iniciar() {
@@ -47,8 +49,14 @@ async function iniciar() {
   let vista = "material";
   let explosion = 0;
   let capas = 0;
+  let capasFija = quieto; // true: la altura la manda el control, no la animación
   let extras = [];
+  const suelta = (o) => {
+    o.geometry.dispose();
+    o.material.dispose();
+  };
 
+  let distancia = 7.5;
   // Órbita simple: ángulos y distancia, sin librerías extra.
   const orbita = { theta: 0.6, phi: 1.15, radio: 7.5, objetivo: 7.5 };
   const posicionar = () => {
@@ -60,13 +68,43 @@ async function iniciar() {
     camara.lookAt(0, -0.2, 0);
   };
 
-  const aplicarVista = () => {
-    for (const e of extras) e.parent.remove(e);
-    extras = [];
+  const controlCapas = document.getElementById("control-capas");
+  const rangoCapas = document.getElementById("capas");
+  const mostrarCapas = () => {
+    const v = Math.round(capas * 100);
+    rangoCapas.value = v;
+    document.getElementById("capas-valor").textContent = `${v} %`;
+  };
+  // Alto real del modelo, también con las piezas separadas: así el corte
+  // siempre parte en la base y termina en la punta.
+  const alto = { min: -1.6, max: 2.2 };
+  const medirAlto = () => {
+    modelo.updateMatrixWorld(true);
+    alto.min = Infinity;
+    alto.max = -Infinity;
+    const p = new T.Vector3();
     modelo.traverse((o) => {
       if (!o.isMesh) return;
-      o.material.wireframe = vista === "malla";
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).y;
+        alto.min = Math.min(alto.min, y);
+        alto.max = Math.max(alto.max, y);
+      }
+    });
+  };
+
+  const aplicarVista = () => {
+    for (const e of extras) {
+      e.removeFromParent();
+      suelta(e);
+    }
+    extras = [];
+    modelo.traverse((o) => {
+      if (!o.isMesh && !o.isLineSegments) return;
       o.material.clippingPlanes = vista === "capas" ? [corte] : [];
+      if (!o.isMesh) return;
+      o.material.wireframe = vista === "malla";
       o.material.transparent = vista === "aristas";
       o.material.opacity = vista === "aristas" ? 0.08 : 1;
       o.material.needsUpdate = true;
@@ -76,7 +114,9 @@ async function iniciar() {
         extras.push(a);
       }
     });
-    capas = vista === "capas" ? 0 : 1;
+    capas = capasFija ? 1 : 0;
+    controlCapas.hidden = vista !== "capas";
+    mostrarCapas();
   };
 
   const aplicarExplosion = () => {
@@ -85,12 +125,22 @@ async function iniciar() {
         o.position.copy(o.userData.base).addScaledVector(o.userData.dir, explosion * 0.9);
       }
     });
+    medirAlto();
   };
 
   const cargar = (nombre) => {
-    if (modelo) escena.remove(modelo);
+    if (modelo) {
+      for (const e of extras) {
+        e.removeFromParent();
+        suelta(e);
+      }
+      extras = [];
+      escena.remove(modelo);
+      modelo.traverse((o) => o.geometry && suelta(o));
+    }
     modelo = fabrica[nombre]();
-    orbita.objetivo = { emblema: 7.5, furgon: 7, rack: 9.5 }[nombre];
+    distancia = { emblema: 7.5, furgon: 7, rack: 9.5 }[nombre];
+    orbita.objetivo = distancia;
     escena.add(modelo);
     const d = medir(modelo);
     document.getElementById("d-piezas").textContent = d.piezas.toLocaleString("es-CL");
@@ -125,9 +175,48 @@ async function iniciar() {
     aplicarExplosion();
     pedir();
   });
+  rangoCapas.addEventListener("input", () => {
+    capasFija = true;
+    capas = rangoCapas.value / 100;
+    mostrarCapas();
+    pedir();
+  });
   const girar = document.getElementById("girar");
   if (quieto) girar.checked = false;
   girar.addEventListener("change", pedir);
+
+  // Los mismos movimientos sin arrastrar: botones del panel y teclado.
+  const acercar = (factor) => {
+    orbita.objetivo = T.MathUtils.clamp(orbita.objetivo * factor, 4, 12);
+  };
+  const inclinar = (d) => {
+    orbita.phi = T.MathUtils.clamp(orbita.phi + d, 0.35, 1.5);
+  };
+  const mover = {
+    izquierda: () => { orbita.theta -= 0.25; },
+    derecha: () => { orbita.theta += 0.25; },
+    arriba: () => inclinar(-0.15),
+    abajo: () => inclinar(0.15),
+    acercar: () => acercar(0.88),
+    alejar: () => acercar(1.14),
+    inicio: () => Object.assign(orbita, { theta: 0.6, phi: 1.15, objetivo: distancia }),
+  };
+  document.getElementById("camara").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    mover[b.dataset.mover]();
+    pedir();
+  });
+  const teclas = { ArrowLeft: "izquierda", ArrowRight: "derecha", ArrowUp: "arriba", ArrowDown: "abajo", "+": "acercar", "-": "alejar", 0: "inicio" };
+  lienzo.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !teclas[e.key]) return;
+    e.preventDefault();
+    mover[teclas[e.key]]();
+    pedir();
+  });
+  if (matchMedia("(pointer: coarse)").matches) {
+    document.getElementById("ayuda").textContent = "Desliza hacia los lados para girar y pellizca para acercar.";
+  }
 
   // Arrastre con puntero (mouse, lápiz y dedo) y pellizco o rueda para acercar.
   const punteros = new Map();
@@ -143,11 +232,11 @@ async function iniciar() {
     if (punteros.size === 2) {
       const [a, b] = [...punteros.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (distanciaPellizco) orbita.objetivo = T.MathUtils.clamp(orbita.objetivo * (distanciaPellizco / d), 4, 12);
+      if (distanciaPellizco && d) acercar(distanciaPellizco / d);
       distanciaPellizco = d;
     } else {
       orbita.theta -= (e.clientX - px) * 0.008;
-      orbita.phi = T.MathUtils.clamp(orbita.phi - (e.clientY - py) * 0.006, 0.35, 1.5);
+      inclinar((py - e.clientY) * 0.006);
     }
     pedir();
   });
@@ -158,8 +247,10 @@ async function iniciar() {
   lienzo.addEventListener("pointerup", soltar);
   lienzo.addEventListener("pointercancel", soltar);
   lienzo.addEventListener("wheel", (e) => {
+    // Sin foco, la rueda sigue bajando la página: el visor no la atrapa.
+    if (document.activeElement !== lienzo) return;
     e.preventDefault();
-    orbita.objetivo = T.MathUtils.clamp(orbita.objetivo * (1 + Math.sign(e.deltaY) * 0.1), 4, 12);
+    acercar(1 + Math.sign(e.deltaY) * 0.1);
     pedir();
   }, { passive: false });
 
@@ -192,13 +283,12 @@ async function iniciar() {
       sigue = true;
     }
     if (vista === "capas") {
-      capas = quieto ? 1 : Math.min(1, capas + dt * 0.22);
-      corte.constant = -1.6 + capas * 3.8;
-      if (capas < 1) sigue = true;
-      else if (!quieto) {
-        capas = 0; // vuelve a «imprimir» en bucle
+      if (!capasFija) {
+        capas = capas >= 1 ? 0 : Math.min(1, capas + dt * 0.22); // en bucle
+        mostrarCapas();
         sigue = true;
       }
+      corte.constant = alto.min + capas * (alto.max - alto.min) + 0.001;
     }
     posicionar();
     renderer.render(escena, camara);
@@ -216,6 +306,17 @@ async function iniciar() {
     pedir();
   });
 
+  lienzo.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    aviso.textContent = "El navegador detuvo el visor 3D. Espera un momento o recarga la página.";
+    aviso.hidden = false;
+  });
+  lienzo.addEventListener("webglcontextrestored", () => {
+    aviso.hidden = true;
+    pedir();
+  });
+
   cargar("emblema");
   medirLienzo();
+  aviso.hidden = true;
 }

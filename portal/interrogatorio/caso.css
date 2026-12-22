@@ -35,6 +35,8 @@
   padding: .55rem .25rem;
 }
 
+.case-live-link .estado { margin-left: .6rem; }
+
 .case-timeline {
   display: grid;
   gap: .65rem;

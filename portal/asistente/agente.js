@@ -25,6 +25,7 @@ window.crearAgente = ({ base, mensajes, burbuja, cerrar, api, enProduccion }) =>
     ["ReservaYa", "reservaya/index.html#demo", /reserva|canchas/],
     ["BodegaNet", "bodeganet/index.html", /bodega/],
     ["Control de Flota", "casos/flota/index.html", /flota/],
+    ["Caja", "casos/caja/index.html", /\bcaja\b|punto de venta/],
     ["Interrogatorio", "interrogatorio/index.html", /interrogatorio/],
     ["Snake", "index.html#snake", /snake|serpiente/],
     ["CloudOps", "cargando/index.html?app=cloudops", /cloud ?ops/],

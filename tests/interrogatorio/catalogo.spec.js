@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test('el catálogo filtra y abre el detalle enlazado', async ({ page }) => {
   await page.goto('/proyectos/#reservaya');
   await expect(page.locator('#reservaya details')).toHaveAttribute('open', '');
-  await expect(page.locator('#projects article')).toHaveCount(11);
+  await expect(page.locator('#projects article')).toHaveCount(12);
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('python');
   await expect(page.locator('#projects article')).toHaveCount(4);
   await page.getByLabel('Tipo').selectOption('Juegos');
@@ -13,10 +13,10 @@ test('el catálogo filtra y abre el detalle enlazado', async ({ page }) => {
   await expect(page.getByText('No hay resultados. Prueba otro filtro.')).toBeVisible();
 });
 
-test('los once proyectos tienen un acceso público directo y seguro', async ({ page }) => {
+test('los doce proyectos tienen un acceso público directo y seguro', async ({ page }) => {
   await page.goto('/proyectos/');
   const tarjetas = page.locator('#projects article');
-  await expect(tarjetas).toHaveCount(11);
+  await expect(tarjetas).toHaveCount(12);
 
   for (let index = 0; index < await tarjetas.count(); index += 1) {
     const tarjeta = tarjetas.nth(index);
@@ -24,7 +24,7 @@ test('los once proyectos tienen un acceso público directo y seguro', async ({ p
     const accesos = tarjeta.locator('.catalog-actions a');
     expect(await accesos.count(), `${nombre} debe tener accesos directos`).toBeGreaterThan(0);
     const hrefs = await accesos.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-    expect(hrefs.some((href) => !href.includes('github.com')), `${nombre} necesita una demo o aplicación pública`).toBe(true);
+    expect(hrefs.some((href) => !href.includes('github.com')), `${nombre} necesita una demo, una ficha o una aplicación pública`).toBe(true);
     expect(hrefs.some((href) => /localhost|127\.0\.0\.1/i.test(href)), `${nombre} contiene una URL local`).toBe(false);
   }
 

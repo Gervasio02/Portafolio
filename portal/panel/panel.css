@@ -442,5 +442,7 @@ th:not(:first-child) {
 
 .mensajes { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
 .mensajes li { padding: 0.8rem 1rem; border: 1px solid #33264a; border-radius: 8px; background: #14101f; }
+.mensajes li.sin-leer { border-left: 4px solid #ff2e63; }
 .mensajes p { margin: 0; }
+.mensajes .mensaje-acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
 .mensaje-texto { margin-top: 0.4rem !important; white-space: pre-wrap; color: #b3a8c9; }

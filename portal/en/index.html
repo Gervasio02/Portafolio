@@ -54,7 +54,7 @@
     <a class="skip" href="#projects">Skip to the projects</a>
 
     <header class="wrap top">
-      <a class="logo" href="./" aria-label="Gervasio Torres, home">
+      <a class="logo" href="./">
         <img class="emblema" src="../marca/emblema.svg" width="40" height="40" alt="" />
         <span class="logo-nombre">Gervasio Torres</span>
         <span class="logo-rol">Full-stack developer</span>
@@ -108,9 +108,24 @@
 
       <section class="wrap cifras" aria-label="Figures measured by the tests">
         <p><strong>11</strong><span>live projects</span></p>
-        <p><strong>98.9%</strong><span>TaskFlow API coverage</span></p>
-        <p><strong>95.8%</strong><span>ReservaYa backend coverage</span></p>
-        <p><strong>111</strong><span>Interrogatorio backend tests</span></p>
+        <p><strong>96%</strong><span>TaskFlow API coverage</span></p>
+        <p><strong>97%</strong><span>ReservaYa backend coverage</span></p>
+        <p><strong>312</strong><span>Interrogatorio backend tests</span></p>
+      </section>
+
+      <section id="needs" class="wrap necesidades" aria-labelledby="needs-title">
+        <header class="encabezado">
+          <h2 id="needs-title">What do you need to solve?</h2>
+          <p>If you run a business, start with the problem that looks like yours. Each answer is something I've already built and can adapt to the way you work.</p>
+        </header>
+        <ul class="necesidades-lista">
+          <li><a href="#bodeganet"><strong>Stock never adds up</strong><span>Receipts, withdrawals and transfers with a history per product and reorder alerts.</span><em>BodegaNet</em></a></li>
+          <li><a href="#reservaya"><strong>Bookings overlap</strong><span>Online booking where two people can't take the same slot.</span><em>ReservaYa</em></a></li>
+          <li><a href="#tiendanova"><strong>I want to sell online</strong><span>Catalog, cart and orders, with stock always up to date.</span><em>TiendaNova</em></a></li>
+          <li><a href="#control-de-flota"><strong>Permits keep expiring</strong><span>Vehicles, maintenance and expenses, with a warning before each due date.</span><em>Control de Flota</em></a></li>
+          <li><a href="#taskflow"><strong>I can't see team progress</strong><span>Tasks, owners and deadlines on one board, plus a panel with overdue work.</span><em>TaskFlow</em></a></li>
+          <li><a href="../casos/automatizacion/" hreflang="es"><strong>We repeat the same task daily</strong><span>A bot that does the whole job and logs what it downloaded.</span><em>Case study (Spanish)</em></a></li>
+        </ul>
       </section>
 
       <section id="projects" class="wrap" aria-labelledby="projects-title">
@@ -119,77 +134,77 @@
           <p>Each one has automated tests, runs on Azure Container Apps and is deployed by GitHub Actions. <a href="../estado/" hreflang="es">Live status</a> · <a href="../arquitectura/" hreflang="es">architecture</a>.</p>
         </header>
         <div class="en-grid">
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="taskflow">
             <p class="trabajo-tipo">Team management</p>
             <h3>TaskFlow</h3>
-            <p>A Kanban board for teams with owner, editor and viewer roles checked by the API. Cards are reordered inside a PostgreSQL transaction so two people dragging at once never corrupt the order. The API has 98.9% test coverage.</p>
+            <p>A Kanban board for teams with owner, editor and viewer roles checked by the API. Cards are reordered inside a PostgreSQL transaction so two people dragging at once never corrupt the order. Visitors get a private, editable copy. The API has 96% test coverage.</p>
             <p class="en-stack">React · Express · Prisma · PostgreSQL</p>
             <p class="en-links"><a href="https://taskflow-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://taskflow-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/api/health">Open the app <span class="estado" data-estado></span></a><a href="../taskflow/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="reservaya">
             <p class="trabajo-tipo">Bookings</p>
             <h3>ReservaYa</h3>
-            <p>Online booking with prices that change by time slot. A database constraint makes it impossible for two people to take the same slot, and times are handled in Chile's time zone. 95.8% backend coverage with pytest.</p>
+            <p>Online booking with prices that change by time slot. A database constraint makes it impossible for two people to take the same slot, and times are handled in Chile's time zone. Try both the owner's and the player's side in a private venue, no account needed. 97% backend coverage with pytest.</p>
             <p class="en-stack">React · FastAPI · SQLAlchemy · PostgreSQL</p>
             <p class="en-links"><a href="https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/api/health">Open the app <span class="estado" data-estado></span></a><a href="../reservaya/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="tiendanova">
             <p class="trabajo-tipo">E-commerce</p>
             <h3>TiendaNova</h3>
-            <p>An online store with an idempotent checkout: a double click on “pay” charges once. Stock is taken in the same transaction as the order, and purchase flows are tested end to end with Playwright.</p>
+            <p>An online store with an idempotent checkout: a double click on “pay” charges once. Stock is taken in the same transaction as the order, and purchase flows are tested end to end with Playwright. The owner panel has a public demo.</p>
             <p class="en-stack">Next.js · Auth.js · Prisma · PostgreSQL</p>
             <p class="en-links"><a href="https://tiendanova-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://tiendanova-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../tiendanova/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="bodeganet">
             <p class="trabajo-tipo">Inventory · .NET</p>
             <h3>BodegaNet</h3>
-            <p>Multi-warehouse inventory with a valued stock ledger. Stock never goes negative: optimistic concurrency with retries, proven by a test that fires 10 simultaneous withdrawals at 10 units.</p>
+            <p>Multi-warehouse inventory with a valued stock ledger. Stock never goes negative: optimistic concurrency with retries, proven by a test that fires 10 simultaneous withdrawals at 10 units. Each visitor gets a private copy to try all three roles.</p>
             <p class="en-stack">C# · ASP.NET Core · EF Core · PostgreSQL</p>
             <p class="en-links"><a href="https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../bodeganet/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="control-de-flota">
             <p class="trabajo-tipo">Fleet management</p>
             <h3>Control de Flota</h3>
-            <p>Vehicles, drivers, mileage, maintenance, expenses and incidents, with alerts before permits, insurance or inspections expire. Built entirely by me on Node.js 24 with its built-in SQLite and a single external dependency. The demo uses a fictional fleet.</p>
+            <p>Vehicles, drivers, mileage, maintenance, expenses and incidents, with alerts before permits, insurance or inspections expire. Built entirely by me on Node.js 24 with its built-in SQLite and a single external dependency. Each visitor gets a private copy of a fictional fleet and picks one of three roles.</p>
             <p class="en-stack">Node.js 24 · SQLite · Docker</p>
             <p class="en-links"><a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Open the app <span class="estado" data-estado></span></a><a href="../casos/flota/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="snake">
             <p class="trabajo-tipo">Game</p>
             <h3>Snake</h3>
-            <p>The classic game with an honest leaderboard: the browser sends the whole game, not the score, and the server replays it with the same engine before saving it. Installable on a phone.</p>
+            <p>The classic game with an honest leaderboard: the browser sends the whole game, not the score, and the server replays it with the same engine before saving it. Anyone can watch the replays. Installable on a phone.</p>
             <p class="en-stack">React · TypeScript · Express · Prisma</p>
             <p class="en-links"><a href="https://snake-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://snake-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/api/health">Open the app <span class="estado" data-estado></span></a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="interrogatorio">
             <p class="trabajo-tipo">Deduction game</p>
             <h3>Interrogatorio</h3>
-            <p>A detective game where each case is generated on the server from a seed and the API only reveals what the player has already discovered. 111 backend tests.</p>
+            <p>A detective game where each case is generated on the server, always has exactly one solution, and the API only reveals what the player has already discovered. 312 backend tests.</p>
             <p class="en-stack">React · FastAPI · SQLAlchemy</p>
             <p class="en-links"><a href="https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../interrogatorio/" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="datalab">
             <p class="trabajo-tipo">Tool</p>
             <h3>DataLab</h3>
             <p>Cleans CSV and Excel files and shows the quality of every column. Each visitor gets an isolated session that is deleted after 24 hours.</p>
             <p class="en-stack">FastAPI · Python</p>
             <p class="en-links"><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/datalab" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../laboratorio.html" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="docflow">
             <p class="trabajo-tipo">Tool</p>
             <h3>DocFlow</h3>
             <p>Extracts data from fictional invoices in text, PDF or scanned images (OCR). Nothing is approved without human review.</p>
             <p class="en-stack">FastAPI · Python · OCR</p>
             <p class="en-links"><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/docflow" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../laboratorio.html" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="cloudops">
             <p class="trabajo-tipo">Tool</p>
             <h3>CloudOps</h3>
             <p>Checks whether the portfolio's apps respond and how long they take, with incidents and alerts per service.</p>
             <p class="en-stack">FastAPI · Python</p>
             <p class="en-links"><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../laboratorio.html" hreflang="es">Details (Spanish)</a></p>
           </article>
-          <article class="en-proyecto">
+          <article class="en-proyecto" id="ai-lab">
             <p class="trabajo-tipo">Lab</p>
             <h3>AI lab</h3>
             <p>Five families of algorithms on fictional data: warehouse and delivery routes, search, sorting, bookings, a knapsack budget and tic-tac-toe against minimax or Monte Carlo. Runs entirely in your browser.</p>
@@ -202,9 +217,19 @@
       <section class="wrap modulos" aria-labelledby="modules-title">
         <header class="encabezado">
           <h2 id="modules-title">Featured modules</h2>
-          <p>Two pieces of work beyond a web app: an automation built for a company and 3D models made with code.</p>
+          <p>Three pieces of work beyond a web app: a desktop program for small shops, an automation built for a company and 3D models made with code.</p>
         </header>
         <div class="modulos-grid">
+          <article class="modulo modulo-ancho">
+            <a class="modulo-visual" href="../casos/caja/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/caja-720.webp 720w, ../capturas/caja-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 640px" /><img src="../capturas/caja.png" width="720" height="383" loading="lazy" decoding="async" alt="" /></picture></a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Windows desktop app · C# · WPF · SQLite</p>
+              <h3>Caja</h3>
+              <p>A point of sale for small shops: sell, keep customer tabs, balance the till and track stock without internet. It fits a corner shop, a hardware store, a fishmonger or a food cart, and includes a guided practice mode. Receipts are simulated and have no tax validity.</p>
+              <ul class="modulo-datos"><li><strong>5</strong><span>business types</span></li><li><strong>209</strong><span>tests</span></li><li><strong>16</strong><span>practice steps</span></li></ul>
+              <p class="links"><a href="../casos/caja/" hreflang="es">See how it works (Spanish)</a></p>
+            </div>
+          </article>
           <article class="modulo">
             <a class="modulo-visual" href="../casos/automatizacion/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/simulador-bot-720.webp 720w, ../capturas/simulador-bot-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" /><img src="../capturas/simulador-bot.png" width="720" height="433" loading="lazy" decoding="async" alt="" /></picture></a>
             <div class="modulo-texto">

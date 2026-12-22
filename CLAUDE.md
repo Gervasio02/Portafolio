@@ -8,7 +8,8 @@ Léelas y síguelas; no dupliques reglas en este archivo.
 ## Solo para Claude
 
 - Usa ramas `claude/<tema>` y abre PR hacia `main`.
-- Si trabajas sobre la carpeta del Escritorio de Windows
-  (`C:\Users\gerva\Desktop\Portafolio`), comprueba primero que esté al día con
-  `origin/main`; si no, pide a Gervasio que haga *Pull* en GitHub Desktop antes
-  de editar.
+- La copia de trabajo local es `C:\Users\gerva\Developer\Personal\Portafolio`
+  (antes estaba en el Escritorio). Antes de editar, comprueba que esté al día
+  con `origin/main` (`git fetch` + `git status`); si está atrás, haz
+  `git pull --ff-only`.
+- Si se pierde el PC o el acceso a una cuenta, sigue `RECUPERACION.md`.

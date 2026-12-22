@@ -27,6 +27,11 @@
   padding: 0.5rem;
 }
 
+.arq-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .arq-scroll svg {
   display: block;
   width: 100%;

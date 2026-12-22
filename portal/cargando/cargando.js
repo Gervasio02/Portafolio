@@ -55,7 +55,8 @@
 
   let inicio = performance.now();
   let terminado = false;
-  const reloj = setInterval(() => {
+  let reloj = 0;
+  const avanzar = () => {
     if (terminado) return;
     const transcurrido = performance.now() - inicio;
     segundos.textContent = `${Math.floor(transcurrido / 1000)} s`;
@@ -68,7 +69,8 @@
     if (transcurrido > ESTIMADO + 10_000) {
       $("estimado").textContent = "está tardando más de lo normal";
     }
-  }, 250);
+  };
+  reloj = setInterval(avanzar, 250);
 
   /* ---------- Datos que rotan mientras se espera ---------- */
   const dato = $("dato");
@@ -82,16 +84,16 @@
     }, quieto ? 0 : 350);
   };
   mostrarDato();
-  const rotacion = setInterval(mostrarDato, 5_500);
+  let rotacion = setInterval(mostrarDato, 5_500);
 
   /* ---------- Comprobación de la app ---------- */
   const ping = () => {
     const control = new AbortController();
     const temporizador = setTimeout(() => control.abort(), LIMITE_PETICION);
-    // no-cors: no se puede leer la respuesta, pero si llega es que el
-    // servidor ya está atendiendo.
-    return fetch(app.salud, { mode: "no-cors", cache: "no-store", signal: control.signal })
-      .then(() => true)
+    // Si contesta con un error todavía no está lista: se sigue esperando en
+    // vez de abrir una página de error.
+    return registro
+      .comprobar(app.salud, control.signal)
       .catch(() => false)
       .finally(() => clearTimeout(temporizador));
   };
@@ -128,6 +130,7 @@
   const fallar = () => {
     terminado = true;
     clearInterval(reloj);
+    clearInterval(rotacion);
     marcar(3, "fallo");
     $("estimado").textContent = "sin respuesta";
     $("mensaje").textContent = `${app.nombre} no respondió a tiempo. Puede que Azure esté ocupado: reintenta o ábrela de todas formas.`;
@@ -154,6 +157,10 @@
     terminado = false;
     $("estimado").textContent = "un arranque en frío tarda unos 30 s";
     $("mensaje").textContent = "Reintentando…";
+    $("segundos").textContent = "0 s";
+    // Al fallar se detuvieron el contador y los datos: parten de nuevo.
+    reloj = setInterval(avanzar, 250);
+    rotacion = setInterval(mostrarDato, 5_500);
     nucleo.encender();
     vigilar();
   });

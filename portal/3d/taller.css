@@ -3,19 +3,35 @@
 .taller h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.06; margin: 0.4rem 0 1rem; }
 .taller-lead .project-summary { max-width: 64ch; color: var(--muted); }
 .taller-zona { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.2rem; margin-top: 2rem; }
-.taller-visor { position: relative; min-height: 26rem; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1d1238 0%, #0b0812 70%); touch-action: none; }
+.taller-visor { position: relative; min-height: 26rem; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1d1238 0%, #0b0812 70%); touch-action: pan-y; }
+/* El escenario es oscuro también en el tema claro: las luces y el piso están
+   pensados para ese fondo. */
+:root .taller .taller-zona .taller-visor { background: radial-gradient(ellipse at 50% 40%, #1d1238 0%, #0b0812 70%); }
 .taller-visor canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.taller-visor canvas:focus-visible { outline: 3px solid #c084fc; outline-offset: -4px; border-radius: 12px; }
 .taller-visor canvas:active { cursor: grabbing; }
-.taller-ayuda { position: absolute; left: 0; right: 0; bottom: 0.6rem; margin: 0; text-align: center; color: var(--muted); font: 400 0.78rem var(--mono); pointer-events: none; }
-.taller-aviso { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center; color: var(--muted); }
+.taller-ayuda { position: absolute; left: 0; right: 0; bottom: 0.6rem; margin: 0; padding: 0 .8rem; text-align: center; color: #bdb2d0; font: 400 0.78rem var(--mono); pointer-events: none; }
+.taller-aviso { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem; text-align: center; color: #f1ecfa; }
+.taller [hidden] { display: none !important; }
+.taller-empresa { max-width: 72ch; margin: 1rem 0 0; padding-left: .9rem; border-left: 3px solid var(--morado, #c084fc); color: var(--muted); }
+.taller-empresa strong { color: var(--text); }
+.taller-camara { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
+.taller-camara button { min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 600 1rem var(--sans); cursor: pointer; }
+.taller-camara button:hover { border-color: var(--morado, #c084fc); }
+.taller-camara [data-mover="inicio"] { grid-column: 1 / -1; }
+@media (max-width: 380px) {
+  .taller-camara { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .taller-camara [data-mover="inicio"] { grid-column: span 2; }
+}
 .taller-panel { display: grid; align-content: start; gap: 1rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .taller-panel fieldset { margin: 0; padding: 0; border: 0; }
-.taller-panel legend { margin-bottom: 0.4rem; color: #c084fc; font: 500 0.85rem var(--mono); }
+.taller-panel legend { margin-bottom: 0.4rem; color: var(--morado, #c084fc); font: 500 0.85rem var(--mono); }
 .taller-opciones { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .taller-opciones button { min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 22px; background: transparent; color: var(--muted); font: 500 0.88rem var(--sans); cursor: pointer; }
 .taller-opciones button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--acento-tinta); }
 .taller-rango { display: grid; gap: 0.3rem; color: var(--muted); font-size: 0.9rem; }
-.taller-rango output { float: right; color: var(--text); font-family: var(--mono); }
+.taller-rango span { display: flex; justify-content: space-between; gap: 1rem; }
+.taller-rango output { color: var(--text); font-family: var(--mono); }
 .taller-rango input { width: 100%; min-height: 44px; accent-color: var(--accent); }
 .taller-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); }
 .taller-check input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
@@ -29,6 +45,7 @@
 .taller-bloque ul { display: grid; gap: 0.4rem; padding-left: 1.2rem; }
 .taller-bloque strong { color: var(--text); }
 @media (max-width: 860px) {
-  .taller-zona { grid-template-columns: minmax(0, 1fr); }
-  .taller-visor { min-height: 0; aspect-ratio: 1 / 1; }
+  /* El visor queda a la vista mientras se usan los controles. */
+  .taller-zona { display: flex; flex-direction: column; }
+  .taller-visor { position: sticky; top: 0; z-index: 3; min-height: 0; aspect-ratio: 4 / 3; max-height: 45vh; }
 }

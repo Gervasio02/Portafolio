@@ -42,7 +42,7 @@
       <h1>Control de Flota</h1>
       <p class="project-summary">Un portal para que una empresa con decenas de vehículos sepa qué tiene, quién lo maneja, qué vence y cuánto gasta, sin planillas sueltas. Lo diseñé, programé y desplegué completo.</p>
       <p class="caso-acciones" id="caso-flota-acciones"><a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Abrir la demo <span class="estado" data-estado></span></a><a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
-      <p class="caso-nota">La demo usa una flota ficticia: patentes, conductores y montos inventados.</p>
+      <p class="caso-nota">La demo usa una flota ficticia: patentes, conductores y montos inventados. Recibes una copia privada y eliges con cuál de los tres perfiles entrar.</p>
     </section>
 
     <section class="caso-cifras" aria-label="Datos del proyecto">
@@ -58,7 +58,7 @@
     <section class="caso-bloque"><h2>Qué hace</h2>
       <ul class="caso-lista">
         <li><strong>Vehículos y conductores:</strong> patente, tipo, combustible, propiedad (propio, leasing o arrendado), estado y licencia del conductor con su vencimiento.</li>
-        <li><strong>Vencimientos:</strong> permiso de circulación, SOAP, revisión técnica y seguro, con alertas antes de que venzan.</li>
+        <li><strong>Vencimientos:</strong> permiso de circulación, SOAP, revisión técnica y seguro, con alertas antes de que venzan y una agenda a 60 días.</li>
         <li><strong>Odómetro, mantenciones y gastos:</strong> combustible, neumáticos, reparaciones y más, con gráficos por categoría y por vehículo.</li>
         <li><strong>Incidentes:</strong> multas, siniestros, fallas y robos, con su historial.</li>
         <li><strong>Importación CSV:</strong> una patente existente se actualiza; las filas con error no se guardan y se explican.</li>
@@ -74,7 +74,7 @@
       </div></section>
 
     <section class="caso-bloque"><h2>Despliegue</h2>
-      <p>Lo preparé para un servidor propio con Docker Compose y Caddy (HTTPS automático), con scripts de instalación, actualización desde GitHub y respaldos. Para este portafolio la publiqué en Azure Container Apps junto a mis otras apps, con datos ficticios que se vuelven a sembrar al reiniciar.</p></section>
+      <p>Lo preparé para un servidor propio con Docker Compose y Caddy (HTTPS automático), con scripts de instalación, actualización desde GitHub y respaldos. Para este portafolio la publiqué en Azure Container Apps junto a mis otras apps, con datos ficticios en una copia privada por visitante.</p></section>
 
     <section class="caso-bloque"><h2>Qué mejoraría</h2>
       <ul class="caso-lista"><li>Pruebas de punta a punta con navegador para los flujos de cuenta.</li><li>Recordatorios de vencimiento por correo programados.</li><li>Exportar el historial de cada vehículo a PDF.</li></ul></section>

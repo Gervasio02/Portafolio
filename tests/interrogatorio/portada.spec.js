@@ -17,6 +17,7 @@ const paginas = [
   '/a-pedido/',
   '/casos/flota/',
   '/casos/automatizacion/',
+  '/casos/caja/',
   '/3d/',
   '/laboratorio-ia/',
   '/metricas/',
@@ -40,6 +41,7 @@ const canonicas = new Map([
   ['/a-pedido/', 'https://gervasio.sbs/a-pedido/'],
   ['/casos/flota/', 'https://gervasio.sbs/casos/flota/'],
   ['/casos/automatizacion/', 'https://gervasio.sbs/casos/automatizacion/'],
+  ['/casos/caja/', 'https://gervasio.sbs/casos/caja/'],
   ['/3d/', 'https://gervasio.sbs/3d/'],
   ['/laboratorio-ia/', 'https://gervasio.sbs/laboratorio-ia/'],
   ['/metricas/', 'https://gervasio.sbs/metricas/'],
@@ -54,6 +56,7 @@ const hashDinamicos = new Set([
 ]);
 
 test('ningún enlace interno ni recurso del portal está roto', async ({ page, request }) => {
+  test.slow(); // Recorre todas las páginas del portal.
   const revisados = new Set();
   for (const ruta of paginas) {
     const fallidos = [];
@@ -82,7 +85,9 @@ test('ningún enlace interno ni recurso del portal está roto', async ({ page, r
 });
 
 test('todos los enlaces internos con fragmento llegan a una sección válida', async ({ page }) => {
+  test.slow(); // Recorre todas las páginas del portal.
   const enlaces = [];
+  const vistos = new Set();
   for (const ruta of paginas) {
     await page.goto(ruta, { waitUntil: 'domcontentloaded' });
     const base = page.url();
@@ -90,7 +95,10 @@ test('todos los enlaces internos con fragmento llegan a una sección válida', a
     for (const href of hrefs) {
       const destino = new URL(href, base);
       if (!destino.hash || destino.origin !== new URL(base).origin) continue;
-      enlaces.push({ origen: ruta, destino: `${destino.pathname}${destino.search}${destino.hash}` });
+      const completo = `${destino.pathname}${destino.search}${destino.hash}`;
+      if (vistos.has(completo)) continue;
+      vistos.add(completo);
+      enlaces.push({ origen: ruta, destino: completo });
     }
   }
 
@@ -181,6 +189,7 @@ for (const width of [320, 390, 768, 1440]) {
 
 for (const width of [320, 390]) {
   test(`navegación y acciones principales son táctiles en ${width}px`, async ({ page }) => {
+    test.slow(); // Recorre todas las páginas del portal.
     await page.setViewportSize({ width, height: 900 });
     for (const ruta of paginas) {
       await page.goto(ruta, { waitUntil: 'domcontentloaded' });

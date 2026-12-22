@@ -190,6 +190,53 @@ function grafico(porDia) {
 
 const TIPOS_MENSAJE = { empleo: "Vacante o entrevista", proyecto: "Proyecto o app a pedido", consulta: "Pregunta" };
 
+// Marca o borra un mensaje en el servidor, que vuelve a comprobar la clave.
+async function cambiarMensaje(ruta, metodo, boton) {
+  boton.disabled = true;
+  try {
+    const respuesta = await fetch(API.replace("/resumen", `/mensajes/${ruta}`), {
+      method: metodo,
+      headers: { Authorization: `Bearer ${leerClave()}` },
+    });
+    // 404: ya se había borrado; al recargar la lista queda al día.
+    if (!respuesta.ok && respuesta.status !== 404) throw new Error();
+    $("mensajes-aviso").textContent = "";
+    await cargar();
+  } catch {
+    $("mensajes-aviso").textContent = "No se pudo guardar el cambio. Inténtalo otra vez.";
+    boton.disabled = false;
+  }
+}
+
+function accionesMensaje(m) {
+  const caja = document.createElement("p");
+  caja.className = "mensaje-acciones";
+  const leido = document.createElement("button");
+  leido.type = "button";
+  leido.className = "secundario";
+  leido.textContent = m.leido ? "Marcar como no leído" : "Marcar como leído";
+  leido.addEventListener("click", () => cambiarMensaje(`${encodeURIComponent(m.id)}/leido?leido=${!m.leido}`, "POST", leido));
+  // Borrar es definitivo: pide un segundo clic en el mismo botón.
+  const borrar = document.createElement("button");
+  borrar.type = "button";
+  borrar.className = "secundario";
+  borrar.textContent = "Borrar";
+  borrar.addEventListener("click", () => {
+    if (!borrar.dataset.confirmar) {
+      borrar.dataset.confirmar = "1";
+      borrar.textContent = "Confirmar: borrar para siempre";
+      return;
+    }
+    cambiarMensaje(encodeURIComponent(m.id), "DELETE", borrar);
+  });
+  borrar.addEventListener("blur", () => {
+    delete borrar.dataset.confirmar;
+    borrar.textContent = "Borrar";
+  });
+  caja.append(leido, borrar);
+  return caja;
+}
+
 function pintarMensajes(lista) {
   const ul = $("mensajes");
   ul.replaceChildren();
@@ -211,7 +258,9 @@ function pintarMensajes(lista) {
     const texto = document.createElement("p");
     texto.className = "mensaje-texto";
     texto.textContent = m.mensaje;
+    li.classList.toggle("sin-leer", m.leido != null && !m.leido);
     li.append(cabecera, texto);
+    if (m.id != null) li.append(accionesMensaje(m));
     ul.append(li);
   }
 }

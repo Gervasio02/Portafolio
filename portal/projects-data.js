@@ -16,7 +16,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Organizar entregas y supervisar el trabajo de un equipo.",
     features:
-      "Tableros, calendario, responsables, límites WIP, comentarios, actividad, SLA, notificaciones y permisos por miembro.",
+      "Tableros, calendario, responsables, límites WIP, comentarios, actividad, SLA, notificaciones, permisos por miembro y administración de cuentas. Cada visitante recibe una copia privada.",
     architecture:
       "React consume una API Express; Prisma persiste en PostgreSQL. Las transacciones serializan las modificaciones del tablero.",
     learning:
@@ -27,14 +27,14 @@ window.PORTFOLIO_PROJECTS = [
     name: "ReservaYa",
     type: "Reservas",
     stack: ["React", "FastAPI", "SQLAlchemy", "PostgreSQL"],
-    image: "reservaya-720.webp",
+    image: "reservaya-cancha-720.webp",
     live: "https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/",
     health: "https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/api/health",
     demo: "../reservaya/index.html#demo",
     featured: true,
     goal: "Reservar canchas sin asignar dos veces un mismo horario.",
     features:
-      "Disponibilidad, tarifas punta, reservas, cancelación, comprobantes, horarios, mantenimiento y métricas de ocupación.",
+      "Disponibilidad, tarifas punta, reservas, cancelación, comprobantes, reservas por teléfono, horarios, cierres, cuentas y resumen con descarga CSV. La demo abre un recinto privado, sin cuenta.",
     architecture:
       "React consulta FastAPI; SQLAlchemy y PostgreSQL protegen la ocupación con restricciones y bloqueos transaccionales.",
     learning:
@@ -52,7 +52,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Simular una compra manteniendo pedidos e inventario consistentes.",
     features:
-      "Catálogo con variantes, carrito, cupones, checkout idempotente, pedidos, cancelaciones, devoluciones y administración de inventario.",
+      "Catálogo con variantes, carrito, cupones, checkout idempotente, pedidos, cancelaciones y devoluciones. Panel del dueño con ventas, clientes, despacho, historial de stock y exportación a CSV.",
     architecture:
       "Next.js y Auth.js validan la sesión; Prisma ejecuta operaciones comerciales transaccionales.",
     learning:
@@ -70,7 +70,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Demostrar un motor de juego reproducible y un ranking verificable.",
     features:
-      "Modos de juego, desafío diario, logros, controles táctiles, pausa, progreso, PWA instalable y ranking con reproducción verificada.",
+      "Modos de juego, desafío diario, logros, controles táctiles, pausa, progreso, PWA instalable, ranking verificado con la repetición de cada partida y panel de moderación.",
     architecture:
       "Un motor TypeScript comparte las reglas entre navegador y verificación de partidas en Express.",
     learning:
@@ -88,7 +88,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Investigar misterios conectando testimonios y evidencias.",
     features:
-      "Tres familias de casos, sospechosos, cronología, conexiones de evidencias, contradicciones, preguntas, notas, acusación y progreso persistente.",
+      "Casos con una sola solución, sospechosos, cotejo de pruebas, preguntas, notas, acusación, progreso guardado y administración de expedientes.",
     architecture:
       "React consume una API FastAPI; SQLAlchemy conserva el estado del caso y la demo del portal funciona en el navegador.",
     learning:
@@ -106,9 +106,9 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Controlar el inventario de varias bodegas con un kardex valorizado.",
     features:
-      "Productos y bodegas, entradas, salidas, ajustes de conteo, traslados, alertas de reposición e historial por producto con exportación a CSV.",
+      "Productos y bodegas, entradas, salidas, ajustes de conteo, traslados, alertas de reposición e historial por producto con exportación a CSV, administración de usuarios y roles, y registro de actividad.",
     architecture:
-      "ASP.NET Core con Razor Pages y minimal APIs; Entity Framework Core persiste en PostgreSQL (o SQLite en la demo) con migraciones y concurrencia optimista.",
+      "ASP.NET Core con Razor Pages y minimal APIs; Entity Framework Core persiste en PostgreSQL con migraciones y concurrencia optimista; la demo da a cada visitante una copia SQLite privada.",
     learning:
       "Que el stock nunca quede negativo con salidas simultáneas y que el costo promedio se recalcule bien en cada movimiento.",
   },
@@ -124,11 +124,28 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Saber qué vehículo vence qué documento, cuánto cuesta cada uno y quién lo maneja.",
     features:
-      "Vehículos, conductores, kilometraje, mantenciones, gastos por categoría, incidentes, alertas de permiso, SOAP, revisión técnica y seguro, y exportación a CSV.",
+      "Vehículos, conductores, kilometraje, mantenciones, gastos por categoría, incidentes, alertas de permiso, SOAP, revisión técnica y seguro, agenda a 60 días, tres perfiles y exportación a CSV.",
     architecture:
-      "Node.js 24 sin framework con node:sqlite; sesiones con cookie HttpOnly, roles validados en el servidor, Turnstile contra bots y contenedor Docker. La demo usa una flota ficticia.",
+      "Node.js 24 sin framework con node:sqlite; sesiones con cookie HttpOnly, roles validados en el servidor, Turnstile contra bots y contenedor Docker. La demo da a cada visitante una copia privada de una flota ficticia.",
     learning:
       "Calcular bien los vencimientos con fechas de Chile y mantener la app con una sola dependencia externa.",
+  },
+  {
+    id: "caja",
+    name: "Caja",
+    type: "Punto de venta",
+    stack: ["C#", ".NET 10", "WPF", "SQLite"],
+    image: "caja-720.webp",
+    ficha: "../casos/caja/",
+    nota: "Programa para Windows · boleta simulada, sin validez tributaria",
+    featured: true,
+    goal: "Vender, fiar, cuadrar la caja y llevar el stock de un negocio chico, sin internet.",
+    features:
+      "Venta por unidad, peso o medida, lector de código de barras, vuelto, pago mixto, fiado, boleta simulada con historial, devoluciones, turnos de caja, stock, informes, perfiles de dueño y cajero, práctica guiada y respaldos automáticos.",
+    architecture:
+      "C# con .NET 10 y WPF sobre SQLite. La venta, la caja y el stock se guardan en una sola transacción; el rubro solo decide qué funciones parten encendidas.",
+    learning:
+      "Que alguien que casi no usa computador pueda vender sin ayuda, y que un corte de luz a mitad de una venta no deje nada a medias.",
   },
   {
     id: "cloudops",
@@ -140,7 +157,7 @@ window.PORTFOLIO_PROJECTS = [
     code: "labs",
     goal: "Inspeccionar respuestas y latencias reales de los servicios del portafolio.",
     features:
-      "Comprobaciones controladas, historial persistente, incidentes, alertas y límites de frecuencia.",
+      "Ocho servicios, comprobaciones controladas, historial persistente, incidentes, alertas y límites de frecuencia.",
     architecture:
       "FastAPI consulta destinos definidos en el servidor y registra observaciones e incidentes en SQLite.",
     learning:
@@ -156,7 +173,7 @@ window.PORTFOLIO_PROJECTS = [
     code: "labs",
     goal: "Limpiar archivos tabulares y explorar su calidad antes de usarlos.",
     features:
-      "CSV/XLSX, validación, duplicados, incompletos, agregaciones, visualizaciones y exportación segura.",
+      "CSV/XLSX, montos en formato chileno, validación, duplicados, incompletos, agregaciones, visualizaciones y exportación segura.",
     architecture:
       "Ingesta acotada en Python, almacenamiento SQLite y visualización web sin ejecutar contenido de usuario.",
     learning:
@@ -172,7 +189,7 @@ window.PORTFOLIO_PROJECTS = [
     code: "labs",
     goal: "Extraer y revisar facturas ficticias con trazabilidad.",
     features:
-      "Extracción local de texto y PDF, OCR de imágenes, validación, duplicados, estados, revisión humana, auditoría y API de consulta.",
+      "Extracción local de texto y PDF, OCR de imágenes, validación, aviso de facturas repetidas, estados, revisión humana, auditoría y API de consulta.",
     architecture:
       "Reglas deterministas y SQLite separan extracción, validación y decisiones humanas.",
     learning:

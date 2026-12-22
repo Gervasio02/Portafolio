@@ -46,7 +46,7 @@
     </section>
 
     <figure class="arq-figura" id="diagrama">
-      <div class="arq-scroll">
+      <div class="arq-scroll" tabindex="0" role="group" aria-label="Diagrama desplazable">
         <svg viewBox="0 0 980 560" role="img" aria-labelledby="arq-svg-titulo arq-svg-desc">
           <title id="arq-svg-titulo">Arquitectura del portafolio</title>
           <desc id="arq-svg-desc">El navegador carga la portada desde GitHub Pages, que despierta las apps en Azure Container Apps. Las apps guardan sus datos en PostgreSQL. Un push a main pasa por GitHub Actions, se publica como imagen en Azure Container Registry y crea una revisión nueva.</desc>

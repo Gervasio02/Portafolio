@@ -54,7 +54,7 @@
     <a class="skip" href="#projects">Skip to the projects</a>
 
     <header class="wrap top">
-      <a class="logo" href="./" aria-label="Gervasio Torres, home">
+      <a class="logo" href="./">
         <img class="emblema" src="../marca/emblema.svg" width="40" height="40" alt="" />
         <span class="logo-nombre">Gervasio Torres</span>
         <span class="logo-rol">Full-stack developer</span>
@@ -108,9 +108,24 @@
 
       <section class="wrap cifras" aria-label="Figures measured by the tests">
         <p><strong>11</strong><span>live projects</span></p>
-        <p><strong>98.9%</strong><span>TaskFlow API coverage</span></p>
-        <p><strong>95.8%</strong><span>ReservaYa backend coverage</span></p>
-        <p><strong>111</strong><span>Interrogatorio backend tests</span></p>
+        <p><strong>96%</strong><span>TaskFlow API coverage</span></p>
+        <p><strong>97%</strong><span>ReservaYa backend coverage</span></p>
+        <p><strong>312</strong><span>Interrogatorio backend tests</span></p>
+      </section>
+
+      <section id="needs" class="wrap necesidades" aria-labelledby="needs-title">
+        <header class="encabezado">
+          <h2 id="needs-title">What do you need to solve?</h2>
+          <p>If you run a business, start with the problem that looks like yours. Each answer is something I've already built and can adapt to the way you work.</p>
+        </header>
+        <ul class="necesidades-lista">
+          <li><a href="#bodeganet"><strong>Stock never adds up</strong><span>Receipts, withdrawals and transfers with a history per product and reorder alerts.</span><em>BodegaNet</em></a></li>
+          <li><a href="#reservaya"><strong>Bookings overlap</strong><span>Online booking where two people can't take the same slot.</span><em>ReservaYa</em></a></li>
+          <li><a href="#tiendanova"><strong>I want to sell online</strong><span>Catalog, cart and orders, with stock always up to date.</span><em>TiendaNova</em></a></li>
+          <li><a href="#control-de-flota"><strong>Permits keep expiring</strong><span>Vehicles, maintenance and expenses, with a warning before each due date.</span><em>Control de Flota</em></a></li>
+          <li><a href="#taskflow"><strong>I can't see team progress</strong><span>Tasks, owners and deadlines on one board, plus a panel with overdue work.</span><em>TaskFlow</em></a></li>
+          <li><a href="../casos/automatizacion/" hreflang="es"><strong>We repeat the same task daily</strong><span>A bot that does the whole job and logs what it downloaded.</span><em>Case study (Spanish)</em></a></li>
+        </ul>
       </section>
 
       <section id="projects" class="wrap" aria-labelledby="projects-title">
@@ -126,9 +141,19 @@
       <section class="wrap modulos" aria-labelledby="modules-title">
         <header class="encabezado">
           <h2 id="modules-title">Featured modules</h2>
-          <p>Two pieces of work beyond a web app: an automation built for a company and 3D models made with code.</p>
+          <p>Three pieces of work beyond a web app: a desktop program for small shops, an automation built for a company and 3D models made with code.</p>
         </header>
         <div class="modulos-grid">
+          <article class="modulo modulo-ancho">
+            <a class="modulo-visual" href="../casos/caja/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/caja-720.webp 720w, ../capturas/caja-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 640px" /><img src="../capturas/caja.png" width="720" height="383" loading="lazy" decoding="async" alt="" /></picture></a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Windows desktop app · C# · WPF · SQLite</p>
+              <h3>Caja</h3>
+              <p>A point of sale for small shops: sell, keep customer tabs, balance the till and track stock without internet. It fits a corner shop, a hardware store, a fishmonger or a food cart, and includes a guided practice mode. Receipts are simulated and have no tax validity.</p>
+              <ul class="modulo-datos"><li><strong>5</strong><span>business types</span></li><li><strong>209</strong><span>tests</span></li><li><strong>16</strong><span>practice steps</span></li></ul>
+              <p class="links"><a href="../casos/caja/" hreflang="es">See how it works (Spanish)</a></p>
+            </div>
+          </article>
           <article class="modulo">
             <a class="modulo-visual" href="../casos/automatizacion/" tabindex="-1" aria-hidden="true"><picture><source type="image/webp" srcset="../capturas/simulador-bot-720.webp 720w, ../capturas/simulador-bot-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" /><img src="../capturas/simulador-bot.png" width="720" height="433" loading="lazy" decoding="async" alt="" /></picture></a>
             <div class="modulo-texto">

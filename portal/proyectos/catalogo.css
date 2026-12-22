@@ -10,6 +10,9 @@
 .catalog-filters input, .catalog-filters select { width: 100%; min-height: 46px; border: 1px solid #4a3a66; border-radius: .35rem; padding: .55rem .7rem; background: #0b0812; color: var(--text); font: inherit; }
 .catalog-filters :focus-visible, summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .catalog-count { color: var(--muted); margin: 1.2rem 0; }
+.catalog-resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; min-height: 72px; }
+.catalog-resumen .quiet { min-height: 44px; padding: 0 1rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.catalog-card { scroll-margin-top: 1rem; }
 .catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
 .catalog-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .8rem; background: #14101f; }
 .catalog-card:target { border-color: var(--mint); }

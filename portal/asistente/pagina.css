@@ -96,7 +96,7 @@
 }
 
 .red-flujo b {
-  color: #c084fc;
+  color: var(--morado-fuerte, #c084fc);
   font-family: var(--mono);
 }
 

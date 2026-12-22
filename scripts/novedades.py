@@ -33,6 +33,7 @@ AREAS = [
     ("tiendanova/", "TiendaNova"),
     ("snake/", "Snake"),
     ("interrogatorio/", "Interrogatorio"),
+    ("caja/", "Caja"),
     (".github/", "Integración continua"),
 ]
 

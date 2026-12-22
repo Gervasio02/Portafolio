@@ -297,6 +297,16 @@
   };
   const titulos = { bodega: "Rutas en la bodega", lista: "Buscar en una lista", ordenes: "Órdenes de trabajo",
     agenda: "Reservas de una cancha", presupuesto: "Mochila 0/1", juego: "Tres en raya", reparto: "Rutas de reparto" };
+  // Para qué le sirve cada experimento a una empresa.
+  const empresa = {
+    bodega: "un operario o un robot de bodega recorre menos metros por pedido, aunque haya pasillos bloqueados.",
+    lista: "encontrar un producto o un cliente entre miles sin revisar el listado completo cada vez.",
+    ordenes: "que el taller vea primero lo urgente y no se pierda el orden de llegada entre trabajos iguales.",
+    agenda: "elegir qué reservas aceptar cuando se topan de horario, para atender más o para ganar más.",
+    presupuesto: "decidir qué proyectos o compras entran en un presupuesto fijo y dan el mayor beneficio.",
+    reparto: "el furgón hace las mismas entregas con menos kilómetros, menos combustible y menos horas.",
+    juego: "probar miles de futuros posibles antes de decidir, como al estimar plazos, stock o riesgos."
+  };
   const familias = [...$("familias").children];
   function abrir(familia) {
     Partida.cancelar();
@@ -305,6 +315,9 @@
     function ver(id) {
       Object.keys(titulos).forEach(k => { $(k).hidden = k !== id; });
       $("titulo").textContent = titulos[id];
+      const etiqueta = document.createElement("strong");
+      etiqueta.textContent = "En una empresa: ";
+      $("empresa").replaceChildren(etiqueta, empresa[id]);
       [...$("escenas").children].forEach(b => activar(b, b.dataset.id === id));
       if (id === "bodega") {
         metodo = familia === "voraces" ? "Voraz" : "A*";
