@@ -58,5 +58,9 @@ public sealed class Nucleo : IDisposable
         ? $"El computador dice que hoy es {Bd.Ahora:d 'de' MMMM 'de' yyyy}, pero ya hay ventas posteriores. Corrige la fecha y la hora en Windows antes de vender."
         : null;
 
-    public void Dispose() => Bd.Dispose();
+    public void Dispose()
+    {
+        Respaldos.Esperar();
+        Bd.Dispose();
+    }
 }

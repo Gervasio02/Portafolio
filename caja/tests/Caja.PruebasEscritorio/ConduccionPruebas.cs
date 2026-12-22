@@ -386,6 +386,7 @@ public sealed class ConduccionPruebas : IDisposable
         var hilo = new Thread(() =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            Registro.Iniciar(carpeta ?? _carpeta);
             var p = new Principal(carpeta ?? _carpeta, demo);
             p.Iniciar();
             Correr();
@@ -395,10 +396,11 @@ public sealed class ConduccionPruebas : IDisposable
             async void Correr()
             {
                 try { await prueba(p); }
-                catch (Exception ex) { falla = ex; }
+                catch (Exception ex) { falla = new InvalidOperationException($"{ex.Message}\nPantalla: {p.Vista?.GetType().Name} {(p.Vista as DanadaVM)?.Motivo}\n{Anotado()}", ex); }
                 finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
             }
         }) { IsBackground = true };
+        string Anotado() => string.Join("\n", Directory.EnumerateFiles((carpeta ?? _carpeta).Registros).Select(File.ReadAllText));
         hilo.SetApartmentState(ApartmentState.STA);
         hilo.Start();
         Assert.True(hilo.Join(TimeSpan.FromSeconds(30)), "La app se quedó pegada.");

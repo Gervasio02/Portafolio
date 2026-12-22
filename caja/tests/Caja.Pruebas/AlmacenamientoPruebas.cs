@@ -179,6 +179,40 @@ public sealed class AlmacenamientoPruebas : IDisposable
     }
 
     [Fact]
+    public async Task Abrir_mientras_la_base_esta_ocupada_espera_en_vez_de_darla_por_danada()
+    {
+        var ruta = _n.Carpeta.Base;
+        _n.N.Dispose();
+        SqliteConnection.ClearAllPools();
+        using var otra = new SqliteConnection($"Data Source={ruta};Pooling=False");
+        otra.Open();
+        // Reserva exclusiva, como la que toma SQLite al cerrar la última conexión.
+        Sql("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;");
+        var abrir = Task.Run(() => Nucleo.Abrir(_n.Carpeta, _n.Reloj, 1000));
+        await Task.Delay(600);
+        Assert.False(abrir.IsCompleted);
+        Sql("COMMIT;");
+        otra.Close();
+        using var n = await abrir;
+        Assert.NotEmpty(n.Usuarios.Listar());
+
+        void Sql(string texto) { using var c = otra.CreateCommand(); c.CommandText = texto; c.ExecuteNonQuery(); }
+    }
+
+    [Fact]
+    public async Task Cerrar_espera_el_respaldo_en_curso()
+    {
+        Directory.CreateDirectory(_n.Carpeta.Respaldos);
+        var respaldo = Task.Run(() => _n.N.Respaldos.Respaldar(MotivoRespaldo.Manual));
+        while (!respaldo.IsCompleted && !Parciales().Any()) await Task.Yield();
+        _n.N.Dispose();
+        Assert.Empty(Parciales());
+        Assert.True(File.Exists((await respaldo).Ruta));
+
+        IEnumerable<string> Parciales() => Directory.EnumerateFiles(_n.Carpeta.Respaldos, "*.parcial");
+    }
+
+    [Fact]
     public void Respaldar_y_recuperar_vuelve_al_momento_del_respaldo()
     {
         var t = _n.AbrirCaja();

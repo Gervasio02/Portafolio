@@ -32,8 +32,8 @@ $zip = Join-Path $salida "Caja-$version-win-x64.zip"
 Write-Host "Caja $version"
 
 if (-not $SinPruebas) {
-    Invoke-Dotnet test "$raiz\tests\Caja.Pruebas" '-m:2' -v q --filter 'Tipo!=Carga'
-    Invoke-Dotnet test "$raiz\tests\Caja.PruebasEscritorio" '-m:2' -v q
+    Invoke-Dotnet test "$raiz\tests\Caja.Pruebas" '-m:2' -v q --logger 'console;verbosity=normal' --filter 'Tipo!=Carga'
+    Invoke-Dotnet test "$raiz\tests\Caja.PruebasEscritorio" '-m:2' -v q --logger 'console;verbosity=normal'
 }
 
 # Solo se borra lo que este mismo script genera.

@@ -66,14 +66,28 @@ public sealed class BaseDatos : IDisposable
         DefaultTimeout = 15,
     }.ToString();
 
+    /// <summary>
+    /// Mientras se cierra la última conexión, SQLite reserva el archivo un instante y a veces no respeta la espera:
+    /// se insiste, para no mostrar como dañada una base que solo estaba ocupada.
+    /// </summary>
     private SqliteConnection Conectar()
+    {
+        for (var intento = 1; ; intento++)
+        {
+            try { return Preparar(); }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 5 && intento < 5) { Thread.Sleep(50 * intento); }
+        }
+    }
+
+    private SqliteConnection Preparar()
     {
         var cn = new SqliteConnection(_conexion);
         try
         {
             cn.Open();
+            // busy_timeout va primero: si no, lo que sigue falla al tiro cuando la base está ocupada.
             // trusted_schema=OFF: una base restaurada no puede ejecutar funciones desde su esquema.
-            cn.Guion("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=10000;");
+            cn.Guion("PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF;");
             return cn;
         }
         catch

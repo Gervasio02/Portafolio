@@ -26,6 +26,7 @@ fiado, productos y stock, informes, perfiles y tutorial. El detalle está en
 | Rol y PIN a la vista en la demostración | Pedido | Solo si los datos los creó `--demo`. Si alguien cambia su PIN, deja de mostrarse |
 | Quien baja la app la abre a secas | La primera pantalla empezaba a crear un negocio real y la demostración era un botón secundario, solo con el almacén | La primera pantalla ofrece los cinco negocios de prueba y, aparte, «Usarla en mi negocio». Desde la entrada de una demostración, «Probar otro negocio» pasa a otra. Solo mirar no crea ningún negocio |
 | Publicar en un equipo limpio | `publicar.ps1` buscaba el runtime junto al `dotnet` del PATH, que puede ser un enlace | Le pregunta al propio SDK dónde está. Sin rutas de este PC |
+| Al reabrirla muy rápido podía decir que los datos estaban dañados | Se pedía el modo de la base antes de fijar cuánto esperar si estaba ocupada. Lo encontró GitHub, donde fallaba a veces | Ahora espera y reintenta, y al cerrar termina el respaldo en curso |
 | Nombre | Pedido | «Caja · nombre del negocio» en la ventana, los documentos, el ejecutable y el zip. Si existe `%LOCALAPPDATA%\Caja de Barrio`, sigue leyendo esos datos |
 
 ## Decisiones
@@ -53,7 +54,7 @@ fiado, productos y stock, informes, perfiles y tutorial. El detalle está en
 
 | Grupo | Resultado |
 | --- | --- |
-| `Caja.Pruebas`: dinero, IVA, redondeo, stock, fiado, cierre, anulaciones, permisos, migraciones, respaldo, recuperación, doble cobro y contraste | 190 pasan, 0 fallan |
+| `Caja.Pruebas`: dinero, IVA, redondeo, stock, fiado, cierre, anulaciones, permisos, migraciones, respaldo, recuperación, doble cobro y contraste | 192 pasan, 0 fallan |
 | `Caja.PruebasEscritorio`: PIN con teclado, entrada, bloqueo, autorizaciones, doble Ctrl + Enter y práctica | 17 pasan, 0 fallan |
 | Carga | 1 pasa, 0 fallan |
 
@@ -179,4 +180,4 @@ Los cambios de la 1.1 pasaron por una segunda revisión: ninguna falla crítica,
 
 **Para el repositorio**
 
-- El flujo de CI para `caja/` está preparado en la rama de integración y todavía no ha corrido en GitHub.
+- El flujo `caja.yml` prueba y empaqueta en Windows en cada cambio.

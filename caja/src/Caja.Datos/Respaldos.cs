@@ -51,6 +51,12 @@ public sealed partial class ServicioRespaldos(BaseDatos bd, CarpetaDatos carpeta
             bd.Escribir(cn => ServicioAjustes.Guardar(cn, ServicioAjustes.UltimoRespaldo, Fechas.AMilis(ahora).ToString(CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>Espera el respaldo en curso: la app no suelta los datos con una copia a medio hacer.</summary>
+    internal void Esperar()
+    {
+        if (_uno.TryEnter(TimeSpan.FromSeconds(10))) _uno.Exit();
+    }
+
     /// <summary>Respaldo de antes de actualizar: la base aún tiene el esquema anterior, por eso no usa los ajustes.</summary>
     public static void RespaldarAntesDeMigrar(BaseDatos bd, CarpetaDatos carpeta)
     {
@@ -187,7 +193,9 @@ public sealed partial class ServicioRespaldos(BaseDatos bd, CarpetaDatos carpeta
             if (!m.Success || (id is not null && m.Groups["id"].Value != id)) continue;
             if (!DateTime.TryParseExact(m.Groups["f"].Value, "yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)) continue;
             if (!Enum.TryParse<MotivoRespaldo>(m.Groups["m"].Value, out var motivo)) continue;
-            salida.Add(new ArchivoRespaldo(ruta, fecha, motivo, new FileInfo(ruta).Length, segunda));
+            var archivo = new FileInfo(ruta);
+            if (!archivo.Exists) continue; // se borró mientras se leía la carpeta
+            salida.Add(new ArchivoRespaldo(ruta, fecha, motivo, archivo.Length, segunda));
         }
         return [.. salida.OrderByDescending(r => r.Fecha)];
     }
