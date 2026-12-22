@@ -316,3 +316,21 @@ test('la versión en inglés enlaza las dos lenguas', async ({ page }) => {
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL');
 });
+
+test('toda página con visitas o asistente puede hablar con Laboratorios', () => {
+  const { readdirSync, readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const raiz = join(__dirname, '..', '..', 'portal');
+  const bloqueadas = readdirSync(raiz, { recursive: true })
+    .filter((archivo) => archivo.endsWith('.html'))
+    .filter((archivo) => {
+      const html = readFileSync(join(raiz, archivo), 'utf8');
+      const politica = html.match(/default-src[^"]*/)?.[0];
+      return (
+        /(analitica|asistente)\.js/.test(html) &&
+        politica &&
+        !/connect-src[^;]*https:\/\/\*\.azurecontainerapps\.io/.test(politica)
+      );
+    });
+  expect(bloqueadas).toEqual([]);
+});
