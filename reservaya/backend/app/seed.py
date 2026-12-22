@@ -37,11 +37,12 @@ COURTS = [
 
 
 def add_courts(session: Session, demo_id: int | None = None) -> list[Service]:
+    # Todas las canchas de una vez: cada viaje a la base cuenta cuando está lejos.
+    courts = [Court(name=court_name, demo_id=demo_id) for court_name, *_ in COURTS]
+    session.add_all(courts)
+    session.flush()
     services = []
-    for court_name, name, sport, price, description in COURTS:
-        court = Court(name=court_name, demo_id=demo_id)
-        session.add(court)
-        session.flush()
+    for court, (_, name, sport, price, description) in zip(courts, COURTS, strict=True):
         service = Service(court_id=court.id, name=name, description=description, sport=sport, price=price)
         services.append(service)
         session.add(service)

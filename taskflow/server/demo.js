@@ -174,9 +174,14 @@ const unusable = () => hashPassword(randomBytes(32).toString("base64url"));
 
 export async function ensureDemoPeople(db) {
   const result = {};
+  const mail = (key) => `${key}@equipo.taskflow.example`;
+  const existing = await db.user.findMany({
+    where: { email: { in: people.map(({ key }) => mail(key)) } },
+    select: { id: true, email: true, isDemo: true },
+  });
   for (const { key, name, accountRole } of people) {
-    const email = `${key}@equipo.taskflow.example`;
-    const found = await db.user.findUnique({ where: { email } });
+    const email = mail(key);
+    const found = existing.find((user) => user.email === email);
     if (found) {
       if (!found.isDemo) fail(503, unavailable);
       result[key] = found.id;
@@ -213,19 +218,8 @@ export async function ensureDemoPeople(db) {
   return result;
 }
 
-export async function createDemoBoard(tx, template, { id, team, members }) {
-  const now = new Date();
+function boardRows(template, { id, team, members, now = new Date() }) {
   const boardId = id ?? randomUUID();
-  await tx.board.create({
-    data: {
-      id: boardId,
-      title: template.title,
-      objective: template.objective,
-      memberships: {
-        create: members.map(([userId, role]) => ({ userId, role })),
-      },
-    },
-  });
   const columns = ["Por hacer", "En progreso", "Hecho"].map(
     (title, position) => ({
       id: randomUUID(),
@@ -283,10 +277,35 @@ export async function createDemoBoard(tx, template, { id, team, members }) {
       },
     ),
   );
-  await tx.column.createMany({ data: columns });
-  await tx.card.createMany({ data: cards });
-  await tx.activity.createMany({ data: activities });
+  return {
+    board: {
+      id: boardId,
+      title: template.title,
+      objective: template.objective,
+      createdAt: now,
+    },
+    memberships: members.map(([userId, role]) => ({ boardId, userId, role })),
+    columns,
+    cards,
+    activities,
+  };
 }
+
+// Una inserción por tabla, sin importar cuántos tableros sean: la base está
+// lejos del servidor y cada viaje suma espera para quien visita.
+async function insertBoards(tx, boards) {
+  await tx.board.createMany({ data: boards.map(({ board }) => board) });
+  for (const [table, key] of [
+    ["membership", "memberships"],
+    ["column", "columns"],
+    ["card", "cards"],
+    ["activity", "activities"],
+  ])
+    await tx[table].createMany({ data: boards.flatMap((rows) => rows[key]) });
+}
+
+export const createDemoBoard = (tx, template, options) =>
+  insertBoards(tx, [boardRows(template, options)]);
 
 // Borra los espacios vencidos. Un tablero con alguna cuenta real nunca se
 // borra aquí.
@@ -307,16 +326,17 @@ export async function purgeSandboxes(db) {
 
 // Cada visitante recibe su propia copia: puede editar todo sin afectar a otros.
 export async function createSandbox(db, { admin = false } = {}) {
-  await purgeSandboxes(db);
+  const now = new Date();
+  const [live, expired, team, passwordHash] = await Promise.all([
+    db.user.count({ where: { expiresAt: { gte: now } } }),
+    db.user.count({ where: { isDemo: true, expiresAt: { lt: now } } }),
+    ensureDemoPeople(db),
+    unusable(),
+  ]);
+  if (expired) await purgeSandboxes(db);
   // Con el cupo lleno se rechaza al nuevo: nadie pierde un espacio vigente.
-  if (
-    (await db.user.count({ where: { expiresAt: { not: null } } })) >=
-    maxSandboxes
-  )
-    fail(503, unavailable);
-  const team = await ensureDemoPeople(db);
+  if (live >= maxSandboxes) fail(503, unavailable);
   const id = randomUUID();
-  const passwordHash = await unusable();
   return db.$transaction(
     async (tx) => {
       const user = await tx.user.create({
@@ -332,24 +352,28 @@ export async function createSandbox(db, { admin = false } = {}) {
         },
       });
       const [launch, support] = demoBoards;
-      await createDemoBoard(tx, support, {
-        team,
-        members: [
-          [team.ana, "OWNER"],
-          [id, "EDITOR"],
-          [team.bruno, "EDITOR"],
-          [team.carla, "VIEWER"],
-        ],
-      });
-      await createDemoBoard(tx, launch, {
-        team,
-        members: [
-          [id, "OWNER"],
-          [team.ana, "EDITOR"],
-          [team.bruno, "EDITOR"],
-          [team.carla, "EDITOR"],
-        ],
-      });
+      await insertBoards(tx, [
+        boardRows(support, {
+          team,
+          now: new Date(now - 1000), // «Lanzamiento» va primero en la lista
+          members: [
+            [team.ana, "OWNER"],
+            [id, "EDITOR"],
+            [team.bruno, "EDITOR"],
+            [team.carla, "VIEWER"],
+          ],
+        }),
+        boardRows(launch, {
+          team,
+          now,
+          members: [
+            [id, "OWNER"],
+            [team.ana, "EDITOR"],
+            [team.bruno, "EDITOR"],
+            [team.carla, "EDITOR"],
+          ],
+        }),
+      ]);
       return user;
     },
     { timeout: 20_000 },
