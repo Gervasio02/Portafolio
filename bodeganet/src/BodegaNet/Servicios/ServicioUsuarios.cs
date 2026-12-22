@@ -132,12 +132,19 @@ public sealed class ServicioUsuarios(
             await db.SaveChangesAsync(ct);
             await transaccion.CommitAsync(ct);
         }
-        catch (Exception ex) when (ex is DbUpdateException or DbException || ex.InnerException is DbException)
+        catch (Exception ex) when (VieneDeLaBase(ex))
         {
             db.ChangeTracker.Clear();
             throw new ReglaInventarioException("Otra persona cambió los usuarios al mismo tiempo. Revisa la lista e intenta de nuevo.");
         }
     }
+
+    /// <summary>
+    /// Según el momento del choque, PostgreSQL entrega el error directo o envuelto
+    /// en una o dos excepciones de EF Core: hay que mirar toda la cadena.
+    /// </summary>
+    private static bool VieneDeLaBase(Exception? ex) =>
+        ex is not null && (ex is DbUpdateException or DbException || VieneDeLaBase(ex.InnerException));
 
     /// <summary>Un administrador asigna una clave nueva; las sesiones abiertas de esa cuenta se cierran.</summary>
     public async Task RestablecerClaveAsync(int id, string? nueva, CancellationToken ct = default)
