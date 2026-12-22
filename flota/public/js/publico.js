@@ -1,22 +1,30 @@
 const statusBox = document.querySelector('#accountStatus');
 const contact = document.querySelector('[data-contact]');
-// Modo demostración: muestra «Entrar como invitado» en el acceso.
-const demoBox = document.querySelector('#demoAccess');
-if (demoBox) fetch('/api/publico').then((r) => r.json()).then(({ demo }) => {
+// Modo demostración: un botón por perfil, en la portada y en el acceso.
+let esDemo = false;
+fetch('/api/publico').then((r) => r.json()).then(({ demo }) => {
   if (!demo) return;
-  demoBox.hidden = false;
-  const boton = document.querySelector('#demoLogin');
-  boton.addEventListener('click', async () => {
-    boton.disabled = true;
-    boton.textContent = 'Entrando…';
+  esDemo = true;
+  document.body.classList.add('es-demo');
+  for (const x of document.querySelectorAll('[data-solo-demo]')) x.hidden = false;
+  for (const x of document.querySelectorAll('[data-sin-demo]')) x.hidden = true;
+  const botones = [...document.querySelectorAll('[data-entrar]')];
+  for (const boton of botones) boton.addEventListener('click', async () => {
+    for (const b of botones) b.disabled = true;
+    const aviso = document.querySelector('#accountStatus') || document.querySelector('#demoAviso');
+    aviso.hidden = true;
+    boton.setAttribute('aria-busy', 'true');
     try {
-      const r = await fetch('/api/demo/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo entrar.');
+      const r = await fetch('/api/demo/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ perfil: boton.dataset.entrar }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'La demostración no respondió. Intente de nuevo.');
       location.href = '/app';
     } catch (error) {
-      boton.disabled = false;
-      boton.textContent = 'Entrar como invitado';
-      escribirAviso(document.querySelector('#accountStatus'), { titulo: 'No se pudo entrar como invitado', detalle: error.message, variante: 'error' });
+      for (const b of botones) b.disabled = false;
+      boton.removeAttribute('aria-busy');
+      aviso.querySelector('[data-aviso-titulo]').textContent = 'No se pudo entrar a la demostración';
+      aviso.querySelector('[data-aviso-detalle]').textContent = error instanceof TypeError ? 'No hay conexión con el portal. Revise su internet y vuelva a intentarlo.' : error.message;
+      aviso.dataset.variante = 'error';
+      aviso.hidden = false;
     }
   });
 }).catch(() => {});
@@ -67,6 +75,8 @@ if (statusBox) {
     const registering = correoHabilitado && !confirming && fragment === 'registrar';
     const completingRegistration = confirming && tipo === 'registro';
     login.hidden = recovering || confirming || registering;
+    document.querySelector('#demoAccess').hidden = !esDemo || login.hidden;
+    document.querySelector('#loginDemo').hidden = login.hidden;
     recover.hidden = !recovering;
     register.hidden = !registering;
     confirm.hidden = !confirming;
@@ -87,11 +97,14 @@ if (statusBox) {
       title.textContent = 'Recuperar contraseña';
       description.textContent = 'Le enviaremos un enlace al correo asociado a su cuenta.';
     } else {
-      title.textContent = 'Iniciar sesión';
-      description.textContent = correoHabilitado ? 'Ingrese con su usuario o con un correo verificado.' : 'Ingrese con su nombre de usuario.';
+      title.textContent = esDemo ? 'Entrar como invitado' : 'Iniciar sesión';
+      description.textContent = esDemo ? 'Elija con qué perfil quiere ver la app. Después puede cambiarlo sin perder lo que haga.' : correoHabilitado ? 'Ingrese con su usuario o con un correo verificado.' : 'Ingrese con su nombre de usuario.';
     }
     clearMessage();
-    if (fragment === 'sesion-vencida') showMessage('Sesión terminada', 'Inicie sesión nuevamente para continuar en el panel.', 'aviso');
+    if (fragment === 'sesion-vencida') {
+      if (esDemo) showMessage('Su sesión de prueba terminó', 'Los datos de prueba se borran tras 45 minutos sin uso o cuando la app se reinicia. Elija un perfil para empezar de nuevo.', 'aviso');
+      else showMessage('Sesión terminada', 'Inicie sesión nuevamente para continuar en el panel.', 'aviso');
+    }
     if (fragment === 'conexion') showMessage('No hay conexión con el portal', 'Vuelva a intentar el acceso cuando se restablezca la conexión. Si el problema continúa, contacte a soporte.', 'error');
     if (fragment === 'clave-actualizada') showMessage('Contraseña actualizada', 'Inicie sesión con su nueva contraseña.', 'exito');
     if (correoHabilitado === false && !confirming && ['registrar', 'recuperar'].includes(fragment)) {
@@ -141,7 +154,9 @@ if (statusBox) {
     else showMessage('Contraseña guardada', response.mensaje, 'exito', true);
   }, 'No se pudo guardar la contraseña');
   window.addEventListener('hashchange', () => { changeMode(); title.focus(); });
-  verificacionHumana.config().then(({ turnstileSiteKey, correo_habilitado }) => {
+  verificacionHumana.config().then(({ turnstileSiteKey, correo_habilitado, demo }) => {
+    esDemo = !!demo;
+    if (!esDemo) document.querySelector('#loginDemo').open = true;
     correoHabilitado = correo_habilitado;
     document.querySelector('#securityNotice').hidden = !turnstileSiteKey;
     document.querySelector('#emailLinks').hidden = !correoHabilitado;

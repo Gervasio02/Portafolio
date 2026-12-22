@@ -11,6 +11,8 @@ public static class Roles
 
     /// <summary>Roles que pueden registrar movimientos.</summary>
     public const string Operadores = Administrador + "," + Bodeguero;
+
+    public static readonly string[] Todos = [Administrador, Bodeguero, Consulta];
 }
 
 public sealed class Producto
@@ -43,6 +45,9 @@ public sealed class Bodega
 
     [MaxLength(60)]
     public required string Comuna { get; set; }
+
+    /// <summary>Una bodega cerrada conserva su historial, pero no acepta movimientos.</summary>
+    public bool Activa { get; set; } = true;
 }
 
 /// <summary>
@@ -121,6 +126,12 @@ public sealed class Movimiento
 
     public Guid? TransferenciaId { get; set; }
 
+    /// <summary>
+    /// Identifica el envío del formulario. Es único por bodega, así un doble
+    /// clic o un reintento de red no registra dos veces el mismo movimiento.
+    /// </summary>
+    public Guid? OperacionId { get; set; }
+
     [NotMapped]
     public decimal ValorMovimiento => Math.Round(Cantidad * CostoUnitario, 2);
 }
@@ -140,4 +151,45 @@ public sealed class Usuario
 
     [MaxLength(200)]
     public string ClaveHash { get; set; } = "";
+
+    public bool Activo { get; set; } = true;
+
+    /// <summary>
+    /// Cambia cuando cambian la clave, el rol o el estado. La cookie guarda una
+    /// copia: si no coinciden, la sesión se cierra en la siguiente solicitud.
+    /// </summary>
+    [MaxLength(32)]
+    public string Sello { get; set; } = "";
+
+    public DateTime? UltimoAcceso { get; set; }
+
+    public void RenovarSello() => Sello = Guid.NewGuid().ToString("N");
+}
+
+public enum CategoriaActividad
+{
+    Acceso,
+    Movimiento,
+    Producto,
+    Bodega,
+    Usuario,
+}
+
+/// <summary>Registro de quién hizo qué. Solo se agregan líneas: la app no las edita ni las borra.</summary>
+public sealed class Actividad
+{
+    public int Id { get; set; }
+
+    public DateTime Fecha { get; set; }
+
+    public CategoriaActividad Categoria { get; set; }
+
+    public int? UsuarioId { get; set; }
+
+    /// <summary>Nombre al momento de actuar, para que el registro no cambie si después se edita la cuenta.</summary>
+    [MaxLength(80)]
+    public required string Usuario { get; set; }
+
+    [MaxLength(400)]
+    public required string Detalle { get; set; }
 }

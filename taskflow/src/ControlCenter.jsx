@@ -1,82 +1,59 @@
-import { OperationsPanel } from "./OperationsPanel.jsx";
 import { useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { OperationsPanel } from "./OperationsPanel.jsx";
+import { useLiveRefresh } from "./live.js";
 import {
-  Activity,
-  ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  CircleAlert,
-  Clock3,
-  Layers3,
-  ListTodo,
-  RefreshCw,
-  TriangleAlert,
-} from "lucide-react";
-import { refreshSeconds, useLiveRefresh } from "./live.js";
+  capital,
+  displayDate,
+  dueState,
+  plural,
+  priorities,
+  roles,
+} from "./ui.jsx";
 import "./control.css";
 
-const columns = [
-  ["todo", "Por hacer", "var(--stage-todo)"],
-  ["doing", "En progreso", "var(--stage-doing)"],
-  ["done", "Hecho", "var(--stage-done)"],
+const stages = [
+  ["todo", "Por hacer"],
+  ["doing", "En progreso"],
+  ["done", "Hecho"],
 ];
-const priorities = [
-  ["high", "Alta", "var(--urgency-high)"],
-  ["medium", "Media", "var(--urgency-medium)"],
-  ["low", "Baja", "var(--urgency-low)"],
+const levels = [
+  ["high", "Alta"],
+  ["medium", "Media"],
+  ["low", "Baja"],
 ];
-const roles = { OWNER: "Dueño", EDITOR: "Editor", VIEWER: "Lector" };
-const formatCount = new Intl.NumberFormat("es-CL");
-const displayDay = (date) =>
-  new Intl.DateTimeFormat("es-CL", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
 const displayTime = (date) =>
   new Intl.DateTimeFormat("es-CL", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
+    hourCycle: "h23",
   }).format(new Date(date));
 
-function Metric({ icon: Icon, label, value, hint, tone }) {
+function Distribution({ title, kind, items, values, total }) {
   return (
-    <div className={`control-metric tone-${tone}`}>
-      <span className="metric-icon">
-        <Icon size={19} />
-      </span>
-      <span className="metric-label">{label}</span>
-      <strong>{value}</strong>
-      <span className="metric-hint">{hint}</span>
-    </div>
-  );
-}
-
-function Distribution({ title, items, values, total }) {
-  return (
-    <section className="control-panel">
+    <section className="panel">
       <h2>{title}</h2>
       <div className="distribution" aria-hidden="true">
-        {items.map(([key, label, color]) => (
+        {items.map(([key]) => (
           <span
             key={key}
-            title={label}
-            style={{ background: color, flexGrow: values[key] }}
+            className={`${kind}-${key}`}
+            style={{ flexGrow: values[key] }}
           />
         ))}
       </div>
-      <dl className="chart-legend">
-        {items.map(([key, label, color]) => (
+      <dl className="legend">
+        {items.map(([key, label]) => (
           <div key={key}>
             <dt>
-              <span style={{ background: color }} />
+              <span className={`${kind}-${key}`} />
               {label}
             </dt>
             <dd>
-              {formatCount.format(values[key])}{" "}
+              {values[key].toLocaleString("es-CL")}
               <small>
-                {total ? Math.round((values[key] * 100) / total) : 0}%
+                {total ? Math.round((values[key] * 100) / total) : 0} %
               </small>
             </dd>
           </div>
@@ -86,7 +63,73 @@ function Distribution({ title, items, values, total }) {
   );
 }
 
-export function ControlCenter({ api, openBoard, createBoard, revision }) {
+// La semana de entregas: lo atrasado a la izquierda y los siete días que vienen.
+function Week({ data, openBoard }) {
+  const start = Date.parse(`${data.asOfDate}T00:00:00Z`);
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(start + index * 86400000);
+    const key = date.toISOString().slice(0, 10);
+    return {
+      key,
+      label:
+        index === 0
+          ? "Hoy"
+          : index === 1
+            ? "Mañana"
+            : capital(
+                new Intl.DateTimeFormat("es-CL", {
+                  weekday: "long",
+                  timeZone: "UTC",
+                }).format(date),
+              ),
+      number: displayDate(date),
+      cards: data.upcomingCards.filter((card) => card.dueAt === key),
+    };
+  });
+  return (
+    <section className="week" aria-labelledby="week-title">
+      <h2 id="week-title">Entregas de la semana</h2>
+      <ol>
+        {days.map((day, index) => (
+          <li
+            key={day.key}
+            className={`${index === 0 ? "is-today" : ""}${day.cards.length ? "" : " is-free"}`}
+          >
+            <h3>
+              {day.label} <span>{day.number}</span>
+            </h3>
+            {day.cards.length ? (
+              <ul>
+                {day.cards.map((card) => (
+                  <li key={card.id}>
+                    <button
+                      type="button"
+                      className={`tab-${card.priority.toLowerCase()}`}
+                      onClick={() => openBoard(card.boardId, card.id)}
+                    >
+                      <strong>{card.title}</strong>
+                      <span>{card.assignee ?? "Sin responsable"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Libre</p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function ControlCenter({
+  api,
+  openBoard,
+  createBoard,
+  revision,
+  readOnly,
+}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [manual, setManual] = useState(0);
@@ -117,195 +160,172 @@ export function ControlCenter({ api, openBoard, createBoard, revision }) {
     [revision, manual],
   );
 
+  const late = data?.totals.overdue ?? 0;
   return (
     <div className="control-center">
-      <section className="control-intro">
+      <header className="page-head">
         <div>
-          <p className="eyebrow">OPERACIONES DE EQUIPO</p>
           <h1>Centro de control</h1>
-          <p>
-            Coordina entregas y detecta tareas que requieren atención antes de
-            que afecten al equipo.
-          </p>
+          {data && (
+            <p>
+              {late
+                ? `${plural(late, "tarjeta está atrasada", "tarjetas están atrasadas")} y ${plural(data.totals.dueToday, "vence hoy", "vencen hoy")}.`
+                : data.totals.dueToday
+                  ? `Nada atrasado. ${plural(data.totals.dueToday, "tarjeta vence hoy", "tarjetas vencen hoy")}.`
+                  : "Nada atrasado y nada vence hoy."}
+            </p>
+          )}
         </div>
-        <div className="control-sync">
-          <span className="sync-indicator">
-            {error ? <TriangleAlert size={16} /> : <Activity size={16} />}
-            {error
-              ? "Actualización pendiente"
-              : `Actualiza cada ${refreshSeconds} s`}
-          </span>
-          <button
-            className="button secondary"
-            disabled={loading}
-            onClick={() => {
-              setLoading(true);
-              setManual((n) => n + 1);
-            }}
-          >
-            <RefreshCw size={16} /> Actualizar
-          </button>
-        </div>
-      </section>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={loading}
+          onClick={() => {
+            setLoading(true);
+            setManual((n) => n + 1);
+          }}
+        >
+          <RefreshCw size={16} /> Actualizar
+        </button>
+      </header>
       {error && (
         <p className="alert" role="alert">
           {error}
           {data ? " Se muestran los últimos datos disponibles." : ""}
         </p>
       )}
-      {data ? (
+      {!data && loading && <p role="status">Cargando tus tableros…</p>}
+      {data && !data.boards.length && (
+        <section className="empty-board">
+          <h2>Empieza con un tablero</h2>
+          <p>
+            Crea uno por proyecto o equipo. Aquí verás lo atrasado y lo que
+            vence en la semana.
+          </p>
+          {!readOnly && (
+            <button
+              type="button"
+              className="button primary"
+              onClick={createBoard}
+            >
+              Crear tablero
+            </button>
+          )}
+        </section>
+      )}
+      {data?.boards.length > 0 && (
         <>
-          <div className="control-metrics">
-            <Metric
-              icon={Layers3}
-              label="Tableros accesibles"
-              value={formatCount.format(data.totals.boards)}
-              hint="Incluye todos tus roles"
-              tone="blue"
+          <Week
+            data={{
+              upcomingCards: [],
+              asOfDate: data.asOf.slice(0, 10),
+              ...data,
+            }}
+            openBoard={openBoard}
+          />
+          <div className="control-grid">
+            <section className="panel late-panel">
+              <h2>
+                Tarjetas atrasadas
+                {late > 0 && <span className="flag flag-late">{late}</span>}
+              </h2>
+              {data.overdueCards.length ? (
+                <ul className="work-list">
+                  {data.overdueCards.map((card) => (
+                    <li key={card.id}>
+                      <div>
+                        <strong>{card.title}</strong>
+                        <span>
+                          {card.boardTitle}, {card.columnTitle.toLowerCase()}.
+                          Prioridad {priorities[card.priority].toLowerCase()}
+                        </span>
+                      </div>
+                      <time
+                        dateTime={card.dueAt}
+                        title={displayDate(card.dueAt)}
+                      >
+                        {dueState(card.dueAt).text}
+                      </time>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        aria-label={`Abrir tarjeta ${card.title}`}
+                        onClick={() => openBoard(card.boardId, card.id)}
+                      >
+                        Abrir
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">
+                  No hay tarjetas abiertas con fecha vencida.
+                </p>
+              )}
+              {late > data.overdueCards.length && (
+                <p className="hint">
+                  Se muestran las {data.overdueCards.length} más antiguas de{" "}
+                  {late}.
+                </p>
+              )}
+            </section>
+            <OperationsPanel
+              api={api}
+              openBoard={openBoard}
+              revision={revision}
+              readOnly={readOnly}
             />
-            <Metric
-              icon={ListTodo}
-              label="Tarjetas totales"
-              value={formatCount.format(data.totals.cards)}
-              hint={`${formatCount.format(data.status.doing)} en progreso`}
-              tone="violet"
-            />
-            <Metric
-              icon={CheckCircle2}
-              label="Avance total"
-              value={`${data.totals.progress}%`}
-              hint={`${formatCount.format(data.status.done)} completadas`}
-              tone="green"
-            />
-            <Metric
-              icon={CircleAlert}
-              label="Vencidas"
-              value={formatCount.format(data.totals.overdue)}
-              hint={`${formatCount.format(data.totals.dueToday)} vencen hoy`}
-              tone="red"
-            />
-          </div>
-          <OperationsPanel api={api} openBoard={openBoard} revision={revision}/>
-          <div className="control-charts">
-            <Distribution
-              title="Distribución por estado"
-              items={columns}
-              values={data.status}
-              total={data.totals.cards}
-            />
-            <Distribution
-              title="Prioridades de las tarjetas"
-              items={priorities}
-              values={data.priority}
-              total={data.totals.cards}
-            />
-          </div>
-          <section className="control-panel">
-            <h2>Avance por tablero</h2>
-            {data.boards.length ? (
-              <div className="board-overview-list">
+            <section className="panel wide">
+              <h2>Avance por tablero</h2>
+              <ul className="board-overview">
                 {data.boards.map((board) => (
-                  <article className="board-overview" key={board.id}>
-                    <div className="board-overview-main">
+                  <li key={board.id}>
+                    <div>
                       <h3>{board.title}</h3>
-                      <p>
-                        {board.objective || "Sin objetivo definido"} ·{" "}
-                        {roles[board.role]}
-                      </p>
-                      <ul className="overview-counts">
-                        {board.columns.map((column) => (
-                          <li key={column.id}>
-                            {column.name} <strong>{column.count}</strong>
-                          </li>
-                        ))}
-                      </ul>
+                      <p>{board.objective || "Sin objetivo definido."}</p>
                     </div>
-                    <label className="board-overview-progress">
-                      <strong>{board.progress}%</strong>
+                    <div className="overview-progress">
                       <progress
                         aria-label={`Avance de ${board.title}`}
                         max="100"
                         value={board.progress}
                       />
                       <span>
-                        {board.done} de {board.total} completadas
+                        {board.done} de {board.total} terminadas, tu rol es{" "}
+                        {roles[board.role].toLowerCase()}
                       </span>
-                    </label>
+                    </div>
                     <button
+                      type="button"
                       className="button secondary"
                       onClick={() => openBoard(board.id)}
                     >
-                      Abrir tablero <ArrowRight size={16} />
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="control-empty">
-                <p>Crea un tablero para empezar a seguir el trabajo.</p>
-                <button className="button primary" onClick={createBoard}>
-                  Crear tablero
-                </button>
-              </div>
-            )}
-          </section>
-          <section className="control-panel">
-            <h2>
-              <CalendarClock size={21} /> Tarjetas vencidas
-            </h2>
-            {data.overdueCards.length ? (
-              <ul className="overdue-list">
-                {data.overdueCards.map((card) => (
-                  <li key={card.id}>
-                    <div>
-                      <strong>{card.title}</strong>
-                      <span>
-                        {card.boardTitle} · {card.columnTitle}
-                      </span>
-                    </div>
-                    <span
-                      className={`priority priority-${card.priority.toLowerCase()}`}
-                    >
-                      {card.priority === "HIGH"
-                        ? "Alta"
-                        : card.priority === "MEDIUM"
-                          ? "Media"
-                          : "Baja"}
-                    </span>
-                    <time dateTime={card.dueAt}>{displayDay(card.dueAt)}</time>
-                    <button
-                      className="icon"
-                      aria-label={`Abrir tablero de ${card.title}`}
-                      onClick={() => openBoard(card.boardId)}
-                    >
-                      <ArrowRight size={17} />
+                      Abrir tablero
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="muted">
-                No hay tarjetas abiertas con fecha vencida.
-              </p>
-            )}
-            {data.totals.overdue > data.overdueCards.length && (
-              <p className="muted">
-                Se muestran las {data.overdueCards.length} más antiguas de{" "}
-                {data.totals.overdue}.
-              </p>
-            )}
-          </section>
-          <p className="control-timestamp">
-            <Clock3 size={14} /> Última lectura: {displayTime(data.asOf)}. Las
-            tarjetas de hoy no se consideran vencidas.
+            </section>
+            <Distribution
+              title={`Estado de ${plural(data.totals.cards, "tarjeta", "tarjetas")}`}
+              kind="stage"
+              items={stages}
+              values={data.status}
+              total={data.totals.cards}
+            />
+            <Distribution
+              title="Prioridades"
+              kind="level"
+              items={levels}
+              values={data.priority}
+              total={data.totals.cards}
+            />
+          </div>
+          <p className="hint">
+            Datos de las {displayTime(data.asOf)}. Se actualizan solos. Lo que
+            vence hoy todavía no cuenta como atrasado.
           </p>
         </>
-      ) : (
-        loading && (
-          <p className="muted" aria-live="polite">
-            Cargando datos de los tableros…
-          </p>
-        )
       )}
     </div>
   );

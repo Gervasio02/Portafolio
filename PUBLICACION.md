@@ -66,18 +66,21 @@ llega a `main`, copiando el entorno y la identidad de registro de Snake
 dentro del contenedor y se reinicia cada vez que la app se apaga por
 inactividad (vuelve a sembrar los datos de ejemplo).
 
-Si quieres que los movimientos se conserven, crea en GitHub → *Settings →
-Secrets and variables → Actions* el secreto `BODEGANET_DATABASE_URL` con la URL
-de un PostgreSQL (`postgres://usuario:clave@host:5432/base?sslmode=require`) y
-vuelve a ejecutar *Actions → BodegaNet → Run workflow* en `main`. El flujo lo
-pasa como `DATABASE_URL` solo si existe; las migraciones se aplican al arrancar.
+Es lo esperado en la demo: cada visitante trabaja en una copia temporal y no usa
+la base principal. Para usarla en una empresa, con datos que se conserven, hacen
+falta dos cosas: `BODEGANET_MODO=empresa` en la Container App y el secreto
+`BODEGANET_DATABASE_URL` en GitHub → *Settings → Secrets and variables → Actions*,
+con la URL de un PostgreSQL
+(`postgres://usuario:clave@host:5432/base?sslmode=require`). Después, vuelve a
+ejecutar *Actions → BodegaNet → Run workflow* en `main`; las migraciones se
+aplican al arrancar.
 
 ## 5b. Control de Flota (Node.js)
 
 `flota-gervasio-std` la crea el flujo `flota.yml` la primera vez que llega a
 `main`, igual que BodegaNet. Corre con `FLOTA_DEMO=1`: siembra una flota
-ficticia (patentes `DEMO01`–`DEMO10`), habilita «Entrar como invitado» y no
-pide Turnstile ni correo. Los datos viven en SQLite dentro del contenedor y se
+ficticia (patentes `DEMO01`–`DEMO10`), da a cada visitante una copia
+privada con el perfil que elija y no pide Turnstile ni correo. Los datos viven en SQLite dentro del contenedor y se
 vuelven a sembrar cada vez que la app despierta. No usa el dominio ni el logo
 del proyecto original.
 
@@ -108,6 +111,32 @@ Sin esa clave el chat funciona igual, solo que responde «no estoy seguro» con
 un enlace de búsqueda. Para enseñarle, revisa la sección «Asistente» del panel privado y
 edita `asistente/conocimiento.yml` (detalle en `asistente/README.md`).
 
+## Publicar la versión de la auditoría de diciembre de 2026
+
+1. **Respaldar** la base de PostgreSQL: TaskFlow, ReservaYa, TiendaNova y Snake
+   traen migraciones que corren solas al iniciar.
+2. **Crear claves nuevas para Laboratorios** (`PANEL_CLAVE`, `ANALITICA_DB_URL`,
+   `ASISTENTE_IA_CLAVE` y, si se usa, `CONTACTO_WEBHOOK`) y guardarlas solo en
+   los secretos de GitHub. No ponerlas en Azure a mano ni publicar todavía: el
+   flujo anterior las dejaría a la vista otra vez.
+3. **Publicar juntos** Laboratorios y BodegaNet. El script de despliegue ahora
+   recibe las claves en `SECRETOS` y las guarda como secretos de la Container
+   App. Después, desactivar las revisiones antiguas de Laboratorios, que
+   conservan las claves anteriores.
+4. **Definir**, si se quiere usar la administración: `ADMIN_CLAVE` en
+   Interrogatorio; `ADMIN_USUARIO` y `ADMIN_CLAVE` en Snake.
+5. **Conectar Interrogatorio a su base.** Tiene una base propia en el servidor
+   PostgreSQL y su conexión está guardada como el secreto `database-url` de la
+   Container App. Con la versión nueva ya publicada, se activa una sola vez con
+   `az containerapp update --set-env-vars DATABASE_URL=secretref:database-url`;
+   los despliegues siguientes la conservan. BodegaNet no necesita base para la
+   demo: solo con `BODEGANET_MODO=empresa`.
+6. **Comprobar** que las ocho rutas de salud respondan con
+   `Access-Control-Allow-Origin: *` y recién ahí publicar `portal/`.
+
+El detalle de la auditoría de diciembre de 2026 y la forma de volver atrás de
+cada app están en la bóveda de notas, no en este repositorio.
+
 ## Comprobación final (usuarios finales)
 
 Desde un teléfono y un computador que no sean el tuyo:
@@ -117,7 +146,7 @@ Desde un teléfono y un computador que no sean el tuyo:
 3. Interrogatorio: entra como invitado, interroga y acusa.
 4. TaskFlow, ReservaYa, TiendaNova: usa las credenciales de demo de cada README.
    BodegaNet: «Entrar como invitado», registra una salida y revisa el kardex.
-   Control de Flota: «Entrar como invitado» y revisa las alertas de vencimientos.
+   Control de Flota: elige un perfil y revisa las alertas de vencimientos.
 5. Laboratorios: procesa los datos de ejemplo en DataLab, extrae una factura en
    DocFlow y ejecuta una comprobación en CloudOps.
 6. Descarga el CV en PDF desde la sección de contacto.

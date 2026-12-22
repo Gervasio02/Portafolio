@@ -3,13 +3,26 @@ on:
   push:
     branches: [main]
     paths: ["snake/**", ".github/workflows/snake-azure.yml"]
+  pull_request:
+    paths: ["snake/**", ".github/workflows/snake-azure.yml"]
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
 jobs:
-  build:
+  verificar:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: snake
+          POSTGRES_PASSWORD: solo_para_pruebas
+          POSTGRES_DB: snake_pruebas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U snake -d snake_pruebas"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,8 +40,32 @@ jobs:
         working-directory: snake
       - run: npm test
         working-directory: snake
+        env:
+          SNAKE_PRUEBAS_POSTGRES: postgresql://snake:solo_para_pruebas@localhost:5432/snake_pruebas?schema=public
       - run: npm run build
         working-directory: snake
+  imagen:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build -f snake/Dockerfile.api -t snake:ci snake
+  desplegar:
+    name: Publicar en Azure
+    needs: [verificar, imagen]
+    concurrency:
+      group: snake-azure
+    # Los pull requests solo verifican.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -62,8 +99,15 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --query properties.configuration.ingress.fqdn \
             --output tsv)
+          # El dominio general sigue respondiendo con la revisión anterior si la
+          # nueva no arranca: hay que esperar a que la nueva quede lista.
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error --max-time 10 \
+            read -r latest ready < <(az containerapp show \
+              --name "$container_app" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" \
+              --output tsv | tr '\n' ' ') || true
+            if [ -n "$latest" ] && [ "$latest" = "$ready" ] && curl --fail --silent --show-error --max-time 10 \
               "https://${fqdn}/api/health" >/dev/null; then
               printf 'Despliegue verificado: https://%s/api/health\n' "$fqdn" \
                 >> "$GITHUB_STEP_SUMMARY"

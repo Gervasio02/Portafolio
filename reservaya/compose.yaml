@@ -28,6 +28,7 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-CanchaDemo2026}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@reservaya.test}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminDemo2026}
+      DEMO_SPACES: ${DEMO_SPACES:-true}
     ports:
       - "127.0.0.1:8000:8000"
 volumes:

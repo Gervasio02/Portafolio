@@ -27,7 +27,7 @@ public sealed class KardexModel(BodegaDbContext db, ConsultasInventario consulta
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
-        await CargarOpcionesAsync(ProductoId, ct);
+        await CargarOpcionesAsync(ProductoId, ct, todos: true);
         await CargarAsync(ct);
         return Page();
     }
@@ -57,10 +57,11 @@ public sealed class KardexModel(BodegaDbContext db, ConsultasInventario consulta
             return;
         }
 
-        // Si no se eligió bodega, se usa la primera donde el producto tiene saldo.
+        // Si no se eligió bodega, se usa la primera donde el producto tiene saldo (o tuvo movimientos).
         BodegaId ??= await Db.Existencias.AsNoTracking()
             .Where(e => e.ProductoId == ProductoId)
-            .OrderBy(e => e.BodegaId)
+            .OrderByDescending(e => e.Cantidad > 0)
+            .ThenBy(e => e.BodegaId)
             .Select(e => (int?)e.BodegaId)
             .FirstOrDefaultAsync(ct);
         if (BodegaId is null)

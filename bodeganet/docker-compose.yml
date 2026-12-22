@@ -21,6 +21,9 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       DATABASE_URL: postgres://${POSTGRES_USER:-bodeganet}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-bodeganet}
+      BODEGANET_MODO: ${BODEGANET_MODO:-demo}
+      BODEGANET_ADMIN_CORREO: ${BODEGANET_ADMIN_CORREO:-}
+      BODEGANET_ADMIN_CLAVE: ${BODEGANET_ADMIN_CLAVE:-}
     ports:
       - "8080:8080"
 volumes:

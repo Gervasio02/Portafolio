@@ -101,6 +101,7 @@ async function main() {
       create: {
         ...product,
         images: product.images.map((file) => `/products/${file}.jpg`),
+        restockTo: product.stock,
       },
       // Preserve administrator changes and the stock remaining after repeated runs.
       update: {},

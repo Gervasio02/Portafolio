@@ -15,7 +15,6 @@ con OpenAI).
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import re
@@ -25,9 +24,11 @@ from datetime import date
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from .analitica import _origenes
+from .red import leer_json
 
 registro = logging.getLogger("labs.asistente_ia")
 
@@ -177,15 +178,9 @@ def registrar(app: FastAPI, ip_cliente, permitido) -> None:
         if not clave:
             return cors(request, JSONResponse({"detail": "IA no configurada"}, status_code=503))
 
-        crudo = await request.body()
-        if len(crudo) > 1024:
-            raise HTTPException(413, "Pregunta demasiado grande")
-        try:
-            datos = json.loads(crudo or b"{}")
-            pregunta = str(datos.get("pregunta", "")).strip()
-            tono = "informal" if datos.get("registro") == "informal" else "formal"
-        except (json.JSONDecodeError, AttributeError):
-            raise HTTPException(400, "JSON inválido")
+        datos = await leer_json(request, 1024, "Pregunta demasiado grande")
+        pregunta = str(datos.get("pregunta", "")).strip()
+        tono = "informal" if datos.get("registro") == "informal" else "formal"
         if not 2 <= len(pregunta) <= 200:
             raise HTTPException(422, "Pregunta inválida")
 
@@ -203,12 +198,17 @@ def registrar(app: FastAPI, ip_cliente, permitido) -> None:
         por_dia[ip] += 1
         uso["total"] += 1
 
-        mensajes = [
-            {"role": "system", "content": REGLAS.format(contexto=contexto.obtener(), registro=REGISTROS[tono])},
-            {"role": "user", "content": pregunta},
-        ]
+        def preguntar() -> tuple[str, str]:
+            mensajes = [
+                {"role": "system", "content": REGLAS.format(contexto=contexto.obtener(), registro=REGISTROS[tono])},
+                {"role": "user", "content": pregunta},
+            ]
+            return consultar(mensajes, clave)
+
         try:
-            texto, modelo = consultar(mensajes, clave)
+            # El proveedor puede tardar hasta 25 s: en un hilo aparte, para no
+            # detener al resto de los visitantes ni la ruta de salud.
+            texto, modelo = await run_in_threadpool(preguntar)
             texto = texto.strip()
         except httpx.HTTPStatusError as error:
             # Solo el código y el mensaje del proveedor; nunca la clave.

@@ -78,13 +78,12 @@ jobs:
           REGISTRY_SERVER: ${{ vars.AZURE_REGISTRY_LOGIN_SERVER }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
           # Opcional: lo crea Gervasio en Settings → Secrets and variables → Actions.
-          BODEGANET_DATABASE_URL: ${{ secrets.BODEGANET_DATABASE_URL }}
+          # SECRETOS la guarda como secreto de la app, nunca como variable a la vista.
+          SECRETOS: database-url:DATABASE_URL
+          DATABASE_URL: ${{ secrets.BODEGANET_DATABASE_URL }}
         run: |
-          extra=()
-          if [[ -n "${BODEGANET_DATABASE_URL:-}" ]]; then
-            extra+=("DATABASE_URL=$BODEGANET_DATABASE_URL")
-          else
-            echo "::notice::Sin BODEGANET_DATABASE_URL: la demo usa SQLite y se reinicia al apagarse la app."
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::notice::Sin BODEGANET_DATABASE_URL: la base principal es SQLite y se reinicia al apagarse la app."
           fi
           scripts/azure-desplegar-app.sh bodeganet bodeganet /health 8080 \
-            ASPNETCORE_ENVIRONMENT=Production "${extra[@]}"
+            ASPNETCORE_ENVIRONMENT=Production

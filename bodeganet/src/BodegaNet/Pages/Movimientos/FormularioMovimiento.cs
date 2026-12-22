@@ -1,3 +1,4 @@
+using BodegaNet.Ayudas;
 using BodegaNet.Datos;
 using BodegaNet.Dominio;
 using BodegaNet.Servicios;
@@ -19,6 +20,10 @@ public abstract class FormularioMovimiento : PageModel
 
     public List<SelectListItem> OpcionesBodegas { get; private set; } = [];
 
+    /// <summary>Identifica este envío: un doble clic manda el mismo valor y se registra una sola vez.</summary>
+    [BindProperty]
+    public Guid OperacionId { get; set; } = Guid.NewGuid();
+
     /// <summary>Saldos actuales para mostrar junto al formulario.</summary>
     public List<FilaExistencia> Saldos { get; private set; } = [];
 
@@ -28,29 +33,33 @@ public abstract class FormularioMovimiento : PageModel
             .Where(p => p.Id == productoId && p.Activo)
             .Select(p => p.Unidad)
             .SingleOrDefaultAsync(ct);
-        if (unidad is null || !await Db.Bodegas.AnyAsync(b => b.Id == bodegaId, ct))
+        if (unidad is null || !await Db.Bodegas.AnyAsync(b => b.Id == bodegaId && b.Activa, ct))
         {
             return NotFound();
         }
 
-        var cantidad = await Db.Existencias.AsNoTracking()
+        var saldo = await Db.Existencias.AsNoTracking()
             .Where(e => e.ProductoId == productoId && e.BodegaId == bodegaId)
-            .Select(e => e.Cantidad)
+            .Select(e => new { e.Cantidad, e.CostoPromedio })
             .SingleOrDefaultAsync(ct);
         Response.Headers.CacheControl = "no-store";
-        return new JsonResult(new { cantidad, unidad });
+        return new JsonResult(new { cantidad = saldo?.Cantidad ?? 0, unidad, costoPromedio = saldo?.CostoPromedio ?? 0 });
     }
 
-    protected async Task CargarOpcionesAsync(int? productoId, CancellationToken ct)
+    /// <param name="productoId">Producto elegido, para mostrar sus saldos.</param>
+    /// <param name="todos">Incluye productos inactivos y bodegas cerradas: sirven para consultar, no para registrar.</param>
+    /// <param name="ct">Cancelación.</param>
+    protected async Task CargarOpcionesAsync(int? productoId, CancellationToken ct, bool todos = false)
     {
         OpcionesProductos = await Db.Productos.AsNoTracking()
-            .Where(p => p.Activo)
+            .Where(p => p.Activo || todos)
             .OrderBy(p => p.Sku)
-            .Select(p => new SelectListItem(p.Sku + " · " + p.Nombre, p.Id.ToString()))
+            .Select(p => new SelectListItem(p.Sku + " " + p.Nombre + (p.Activo ? "" : " (inactivo)"), p.Id.ToString()))
             .ToListAsync(ct);
         OpcionesBodegas = await Db.Bodegas.AsNoTracking()
+            .Where(b => b.Activa || todos)
             .OrderBy(b => b.Codigo)
-            .Select(b => new SelectListItem(b.Codigo + " · " + b.Nombre, b.Id.ToString()))
+            .Select(b => new SelectListItem(b.Codigo + " " + b.Nombre + (b.Activa ? "" : " (cerrada)"), b.Id.ToString()))
             .ToListAsync(ct);
         if (productoId is not null)
         {
@@ -71,9 +80,15 @@ public abstract class FormularioMovimiento : PageModel
         {
             await registrar();
         }
+        catch (OperacionRepetidaException)
+        {
+            TempData["Atencion"] = "Este formulario ya se había enviado, así que el movimiento quedó registrado una sola vez. "
+                + "Si querías registrar otro igual, abre un formulario nuevo.";
+            return RedirectToPage("/Kardex", new { productoId, bodegaId });
+        }
         catch (ReglaInventarioException ex)
         {
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AgregarRegla(ex);
             await CargarOpcionesAsync(productoId, ct);
             return Page();
         }

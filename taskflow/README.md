@@ -1,5 +1,47 @@
 # TaskFlow
 
+Tablero Kanban colaborativo para equipos que coordinan entregas e incidencias.
+El objetivo es detectar a tiempo el trabajo que puede bloquear una entrega.
+Cada tablero puede describir su objetivo y tiene su propio propietario,
+editores y lectores. PostgreSQL guarda tarjetas, prioridades, plazos y roles.
+
+Sin sesión se ve una **portada pública** (`src/Portada.jsx`): qué hace, el
+objetivo, las funciones y por qué confiar en los datos, con «Entrar como
+invitado» y «Ver el panel de administración».
+
+El **Centro de control** abre al iniciar sesión. Muestra avance y distribución
+por estado, prioridad y tablero, las entregas de los próximos siete días y las
+tarjetas vencidas abiertas. Desde allí abres la tarjeta y trabajas la excepción.
+
+## Demostración privada
+
+Cada visitante recibe **su propia copia** de dos tableros ficticios: puede crear,
+mover y borrar sin afectar a nadie. El espacio dura 24 horas y luego se elimina.
+«Ver el panel de administración» abre la misma copia con el panel visible en
+modo de consulta: solo muestra cuentas y tableros ficticios, y el servidor
+rechaza cualquier cambio en `/api/admin`. En la demo no se invita a otras
+personas ni se modifica la cuenta. Hay un cupo de 300 espacios vigentes y de 10
+por hora y dirección IP en producción.
+
+La cuenta compartida anterior (`demo@taskflow.example` / `TaskFlow-demo-2026`)
+sigue funcionando, ahora de solo lectura en toda la API.
+
+## Administración
+
+Una cuenta administradora ve el panel `#/administracion`: resumen, búsqueda de
+cuentas y tableros, y registro de cambios. Puede nombrar o retirar
+administradores, bloquear cuentas, generar una contraseña temporal (se muestra
+una vez y obliga a cambiarla), eliminar cuentas, traspasar tableros y borrarlos.
+Administrar **no** da acceso al contenido: para leer las tarjetas de un tablero
+hay que ser miembro. Siempre queda al menos una cuenta administradora activa.
+
+La primera se nombra desde el servidor, sobre una cuenta ya registrada:
+
+```sh
+npm run admin:grant -- persona@empresa.cl
+npm run admin:grant -- persona@empresa.cl --quitar
+```
+
 ## SLA y notificaciones internas
 
 Cada tarjeta permite configurar un SLA de 1 a 8.760 horas corridas desde su creación. No usa horario laboral ni sustituye la fecha límite del calendario. Editar la cantidad de horas recalcula el vencimiento desde la creación original; dejarla vacía retira el SLA. Solo dueños y editores pueden modificarlo.
@@ -7,18 +49,6 @@ Cada tarjeta permite configurar un SLA de 1 a 8.760 horas corridas desde su crea
 El centro de control consulta `/api/operations` y muestra cumplimiento, tareas fuera de SLA y estadísticas por responsable usando únicamente los tableros accesibles para la sesión. Las alertas corresponden a tareas abiertas cuyo SLA venció. La marca de lectura es persistente y privada por usuario y vencimiento. No se envían correos ni notificaciones del sistema operativo.
 
 Mover una tarjeta a Hecho registra su fecha de cierre; reabrirla la elimina y un cierre posterior vuelve a evaluarse. Los cierres anteriores a esta función mantienen fecha desconocida: no se inventa cumplimiento histórico. Las alertas desaparecen cuando se cierra la tarjeta o se retira su SLA. Se actualizan con el mecanismo de consulta periódica existente, que suspende las consultas en pestañas ocultas.
-
-Tablero Kanban colaborativo para equipos que coordinan entregas e incidencias.
-El objetivo es detectar a tiempo el trabajo que puede bloquear una entrega.
-Cada tablero puede describir su objetivo y tiene su propio propietario,
-editores y lectores. PostgreSQL guarda tarjetas, prioridades, plazos y roles.
-
-Sin sesión se ve una **portada pública** (`src/Portada.jsx`): qué hace, el
-objetivo, las funciones y por qué confiar en los datos, con «Entrar como invitado».
-
-El **Centro de control** abre al iniciar sesión. Muestra avance y distribución
-por estado, prioridad y tablero, y ordena las tarjetas vencidas abiertas.
-Desde allí puedes ir al tablero correspondiente y trabajar la excepción.
 
 ## Inicio rápido
 
@@ -28,16 +58,23 @@ Con Docker y Docker Compose:
 docker compose up --build
 ```
 
-Abre [localhost:3001](http://localhost:3001). Selecciona **Entrar como invitado de
-demo** para conocer el centro de control y dos tableros de muestra. Esta
-cuenta tiene permisos de lectura. Registra una cuenta propia para crear un tablero, añadir y mover tarjetas
-e invitar a alguien. En Docker local también puedes usar
-`equipo@taskflow.example` / `TaskFlow-local-owner-2026` para editar el tablero de
-muestra. Estas credenciales de ejemplo son para ejecución local.
+Abre [localhost:3001](http://localhost:3001) y elige **Entrar como invitado**, o
+registra una cuenta para invitar a otras personas. Los datos de ejemplo crean
+además estas cuentas, solo para ejecución local:
+
+| Cuenta                    | Contraseña                  | Para qué                              |
+| ------------------------- | --------------------------- | ------------------------------------- |
+| `admin@taskflow.example`  | `TaskFlow-local-admin-2026` | Administrar cuentas y tableros.       |
+| `equipo@taskflow.example` | `TaskFlow-local-owner-2026` | Dueña de los dos tableros de muestra. |
+| `demo@taskflow.example`   | `TaskFlow-demo-2026`        | Consulta compartida, sin cambios.     |
+
+Nadie puede registrarse con un correo de `taskflow.example`: ese dominio queda
+reservado para los datos ficticios.
 
 Las invitaciones generan un enlace para copiar y compartir de forma manual al
 correo indicado. El destinatario accede con ese correo y canjea el enlace una
-sola vez. El enlace es válido durante siete días.
+sola vez. El enlace es válido durante siete días; el dueño ve las pendientes y
+puede anularlas desde «Personas».
 
 ## Desarrollo
 
@@ -54,8 +91,17 @@ npm run api:dev
 ```
 
 En otra terminal, `npm run dev` y abre [localhost:5173](http://localhost:5173).
-Vite pasa las llamadas de `/api` a Express en el puerto 3001. En Docker y en
+Vite pasa las llamadas de `/api` a Express en el puerto 3001 (cámbialo con la
+variable `API_URL` de la terminal si usas otro `PORT`). En Docker y en
 producción Express sirve el frontend compilado y la API desde el mismo origen.
+
+Sin Docker sirve cualquier PostgreSQL 17. Si tampoco lo tienes instalado,
+`embedded-postgres` lo descarga en una carpeta aparte, fuera del repositorio:
+
+```sh
+npm init -y && npm i embedded-postgres@17.6.0-beta.15
+node --input-type=module -e "import P from 'embedded-postgres'; import {existsSync} from 'node:fs'; const p=new P({databaseDir:'./datos',user:'taskflow',password:'taskflow_local_only',port:5433,persistent:true,initdbFlags:['--encoding=UTF8','--locale=C']}); existsSync('./datos') || await p.initialise(); await p.start(); for(const n of ['taskflow','taskflow_test']) await p.createDatabase(n).catch(()=>{}); console.log('PostgreSQL listo en 5433'); setInterval(()=>{},1e6)"
+```
 
 ## Historias de usuario
 
@@ -66,6 +112,10 @@ producción Express sirve el frontend compilado y la API desde el mismo origen.
 - Como lector, puedo consultar y filtrar tarjetas sin cambiar el tablero.
 - Como miembro de un equipo, puedo revisar indicadores de mis tableros,
   localizar tarjetas vencidas y ver los cambios de otra sesión.
+- Como cualquier cuenta, puedo cambiar mi nombre o contraseña, salir de un
+  tablero ajeno y eliminar mi cuenta.
+- Como administrador, puedo resolver accesos y traspasar un tablero cuyo dueño
+  ya no está, sin leer su contenido.
 
 ## Modelo y decisiones
 
@@ -75,12 +125,13 @@ erDiagram
   USER ||--o{ MEMBERSHIP : tiene
   BOARD ||--o{ MEMBERSHIP : permite
   BOARD ||--o{ INVITATION : genera
+  USER ||--o{ ADMIN_EVENT : registra
   BOARD ||--|{ COLUMN : contiene
   COLUMN ||--o{ CARD : ordena
 ```
 
 `src/` contiene la app React y sus pruebas. `server/` separa Express,
-autenticación, reglas de tableros y consultas del centro de control. `prisma/`
+autenticación, administración, demostración, reglas de tableros y consultas del centro de control. `prisma/`
 contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la API real contra PostgreSQL.
 
 - **Express y Prisma.** Express permite que el control de acceso sea visible en
@@ -88,7 +139,14 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 - **Sesiones.** Bcrypt guarda contraseñas hasheadas. El JWT de acceso dura 15
   minutos y vive en memoria del cliente. El JWT de renovación se rota mediante
   cookie HttpOnly; en PostgreSQL se guarda solo su hash. Cerrar sesión elimina
-  esa sesión de renovación y borra su cookie.
+  esa sesión de renovación y borra su cookie. Cada solicitud vuelve a consultar
+  la cuenta: un bloqueo o cambio de contraseña rige de inmediato. Las pestañas
+  se turnan para renovar y ninguna otra página puede abrir ni renovar sesiones.
+- **Edición simultánea.** `PATCH` de una tarjeta cambia solo los campos que
+  recibe, y el historial anota cuáles fueron.
+- **Límites.** 50 tableros por dueño (5 en la demo), 500 tarjetas y 1.000
+  comentarios por tablero; 20 ingresos por minuto e IP, 240 cambios y 5
+  intentos de contraseña por minuto y cuenta.
 - **Orden de tarjetas.** Las escrituras relacionadas bloquean la fila del
   tablero en PostgreSQL y comprueban el rol dentro de la transacción. Esto
   serializa altas y movimientos concurrentes en el mismo tablero. Una sola
@@ -116,7 +174,9 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 | Ruta                                                        | Acceso y uso                                                                             |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `GET /api/dashboard?tz=America%2FSantiago`                  | Autenticado. Indicadores y hasta 20 tarjetas vencidas de tableros accesibles.            |
-| `GET /api/health`                                           | Público. Comprueba conexión con PostgreSQL.                                              |
+| `GET /api/operations`, `POST /api/notifications/read`       | Autenticado. SLA, carga por persona y alertas leídas.                                    |
+| `GET /api/health`                                           | Público, legible desde otros sitios y sin credenciales. Comprueba PostgreSQL.            |
+| `POST /api/auth/demo`                                       | Público. Recibe `role` (`USER` o `ADMIN`) y abre un espacio de 24 horas.                 |
 | `POST /api/auth/register`, `/login`                         | Público. JSON con correo/contraseña; el registro también recibe nombre.                  |
 | `POST /api/auth/refresh`, `/logout`                         | Cookie de renovación.                                                                    |
 | `GET /api/boards`, `GET /api/boards/:id`                    | Miembro. Lista y detalle, respectivamente.                                               |
@@ -126,8 +186,18 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 | `PATCH /api/boards/:id/cards/:cardId`, `DELETE …/:cardId`   | Dueño/editor. Modifica o elimina una tarjeta.                                            |
 | `POST /api/boards/:id/cards/:cardId/move`                   | Dueño/editor. Recibe `columnId` y `beforeId` opcional.                                   |
 | `POST /api/boards/:id/invitations`                          | Dueño. Recibe `email` y `role` (`EDITOR` o `VIEWER`).                                    |
+| `GET /api/boards/:id/invitations`, `DELETE …/:invitationId` | Dueño. Lista o anula las invitaciones pendientes.                                        |
+| `PATCH /api/boards/:id/columns/:columnId`                   | Dueño. Cambia el límite de trabajo en curso.                                             |
+| `GET /api/boards/:id/activity`, `…/cards/:cardId/activity`  | Miembro. Historial del tablero o de una tarjeta.                                         |
+| `POST /api/boards/:id/cards/:cardId/comments`               | Dueño/editor. Agrega un comentario.                                                      |
 | `POST /api/invitations/accept`                              | Autenticado. Recibe `token` como JSON.                                                   |
-| `PATCH /api/boards/:id/members/:userId`, `DELETE …/:userId` | Dueño. Modifica rol o retira a un miembro.                                               |
+| `PATCH /api/boards/:id/members/:userId`, `DELETE …/:userId` | Dueño. Modifica rol o retira a un miembro; cada persona puede salir por su cuenta.       |
+| `PATCH /api/account`, `DELETE /api/account`                 | Autenticado. Cambia el nombre o elimina la cuenta (pide la contraseña).                  |
+| `POST /api/account/password`                                | Autenticado. Cambia la contraseña y cierra las otras sesiones.                           |
+| `GET /api/admin/summary`, `/users`, `/boards`, `/events`    | Administrador. Consultas; en la demo, solo datos ficticios.                              |
+| `PATCH /api/admin/users/:id`, `DELETE …/:id`                | Administrador. Rol, bloqueo o eliminación.                                               |
+| `POST /api/admin/users/:id/password`                        | Administrador. Genera una contraseña temporal.                                           |
+| `PATCH /api/admin/boards/:id/owner`, `DELETE …/boards/:id`  | Administrador. Traspasa o elimina un tablero.                                            |
 
 En rutas protegidas envía `Authorization: Bearer <accessToken>`.
 Las fechas límite usan `AAAA-MM-DD` y las prioridades son `LOW`,
@@ -150,14 +220,10 @@ concurrencia de tarjetas contra PostgreSQL. El umbral de API es 70 % para
 ramas, funciones, líneas y sentencias. React Testing Library cubre registro,
 errores de acceso, filtro de tarjetas y recuperación del centro de control.
 Los tests verifican la actualización de indicadores luego de cambios desde otra
-sesión y que un lector nunca cuente tableros privados o con acceso revocado. GitHub Actions arranca PostgreSQL y
+sesión y que un lector nunca cuente tableros privados o con acceso revocado.
+`tests/accounts.test.js` cubre administración, demo aislada, cuentas y carreras
+entre sesiones. GitHub Actions arranca PostgreSQL y
 ejecuta migración, lint, pruebas y compilación en cada push/PR.
-
-Sugerencias de commits por fase: `docs: define taskflow requirements`,
-`feat: implement boards and sessions`, `test: exercise authorization and card order`,
-`feat: build kanban workspace`, `test: cover sign-up and filtering`,
-`chore: configure compose and ci`, `docs: document taskflow architecture`,
-`chore: prepare container deployment`.
 
 ## Despliegue de demo
 
@@ -174,7 +240,7 @@ administrada o existente:
    menos 32 caracteres. Usa `NODE_ENV=production`, conserva el puerto 3001 o
    define `PORT` según el proveedor y sirve la aplicación con HTTPS.
 4. Si hay exactamente un proxy inverso de confianza delante de Express, define
-   `TRUST_PROXY=1`. La aplicación sirve frontend y API desde el mismo origen
+   `TRUST_PROXY=1`. En Azure Container Apps se activa solo. La aplicación sirve frontend y API desde el mismo origen
    por defecto; omite `APP_ORIGIN` en este caso.
 5. La imagen de aplicación ejecuta `prisma migrate deploy` antes de abrir el
    servidor, de modo que una revisión nueva no atiende tráfico con un esquema
@@ -182,8 +248,8 @@ administrada o existente:
    migraciones con `docker build --target db-tools -t taskflow-db-tools .` y
    ejecútala una sola vez antes de actualizar el servicio.
 6. Inicia la imagen de aplicación y comprueba `/api/health`. Registra un
-   usuario y verifica crear y mover una tarjeta. Para habilitar la cuenta de
-   demo, ejecuta previamente `NODE_ENV=production npm run db:seed` en un
+   usuario y verifica crear y mover una tarjeta. «Entrar como invitado» funciona
+   sin sembrar datos. Para la cuenta compartida anterior, ejecuta previamente `NODE_ENV=production npm run db:seed` en un
    entorno con las herramientas de Prisma o en la imagen `taskflow-db-tools`,
    pasando `DATABASE_URL` y `DEMO_OWNER_PASSWORD` (16–72 bytes).
 
@@ -191,7 +257,8 @@ Consulta las capturas del centro de control en
 [escritorio](docs/screenshots/taskflow-control.png) y
 [móvil](docs/screenshots/taskflow-control-mobile.png), y del tablero en
 [escritorio](docs/screenshots/taskflow-desktop.png) y
-[móvil](docs/screenshots/taskflow-mobile.png). Para repetir el flujo visual,
+[móvil](docs/screenshots/taskflow-mobile.png), y de la
+[administración](docs/screenshots/taskflow-admin.png). Para repetir el flujo visual,
 registra una cuenta nueva, crea un tablero y una tarjeta, arrástrala a
 **En progreso** y recarga para comprobar la persistencia.
 

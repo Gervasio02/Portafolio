@@ -1,127 +1,195 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Clock3 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { account, api, type Booking } from "./api";
-import { dateTime, price } from "./format";
+import { api, type Booking } from "./api";
+import {
+  bookingWhen,
+  calendarEvent,
+  isoDay,
+  isoHour,
+  dateLabel,
+  price,
+  saveFile,
+  slotRange,
+} from "./format";
+import { useSession } from "./session";
+import { Dialog, ErrorNote, usePageTitle } from "./ui";
 
-export function BookingList({
-  bookings,
-  admin = false,
+const isAhead = (booking: Booking) =>
+  booking.status === "confirmed" && Date.parse(booking.starts_at) > Date.now();
+
+function BookingRow({
+  booking,
+  onCancel,
 }: {
-  bookings: Booking[];
-  admin?: boolean;
+  booking: Booking;
+  onCancel: () => void;
 }) {
-  const cache = useQueryClient();
-  const [receiptError, setReceiptError] = useState("");
-  const [receiptBusy, setReceiptBusy] = useState(false);
-  async function downloadReceipt(id: number) {
-    setReceiptBusy(true); setReceiptError("");
-    try {
-      const data = await api<object>(`/bookings/${id}/receipt`);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
-      const link = document.createElement("a"); link.href=url; link.download=`reserva-RY-${id}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    } catch(error) { setReceiptError(error instanceof Error ? error.message : "No se pudo obtener el comprobante."); }
-    finally { setReceiptBusy(false); }
-  }
-  const cancel = useMutation({
-    mutationFn: (id: number) => api<Booking>(`/bookings/${id}`, "DELETE"),
-    onSuccess: () =>
-      Promise.all([
-        cache.invalidateQueries({ queryKey: ["bookings"] }),
-        cache.invalidateQueries({ queryKey: ["availability"] }),
-        cache.invalidateQueries({ queryKey: ["admin-bookings"] }),
-      ]),
-  });
-
+  const day = isoDay(booking.starts_at);
+  const ahead = isAhead(booking);
   return (
-    <>
-      {receiptError && <p role="alert" className="error">{receiptError}</p>}
-      {cancel.error && (
-        <p className="error" role="alert">
-          {cancel.error.message}
+    <li className={`reservation ${ahead ? "" : "past"}`}>
+      <p className="reservation-date" aria-hidden="true">
+        <strong>{Number(day.slice(-2))}</strong>
+        <span>{dateLabel(day, { month: "short" })}</span>
+      </p>
+      <div className="reservation-info">
+        <h3>{booking.service}</h3>
+        <p>
+          <span className="sr-only">{bookingWhen(booking.starts_at)}</span>
+          <span aria-hidden="true">
+            {dateLabel(day, { weekday: "long" })}, de{" "}
+            {slotRange(isoHour(booking.starts_at))}
+          </span>
         </p>
-      )}
-      {bookings.length === 0 ? (
-        <div className="empty">
-          <CalendarDays size={32} />
-          <h3>Sin reservas</h3>
-          {!admin && (
-            <Link to="/" className="btn-primary">
-              Buscar cancha
-            </Link>
-          )}
-        </div>
-      ) : (
-        <ul className="booking-list">
-          {bookings.map((booking) => (
-            <li key={booking.id}>
-              <div>
-                <h3>{booking.service}</h3>
-                <p className="muted">
-                  <Clock3 size={15} /> {dateTime(booking.starts_at)}
-                </p>
-                <p>{price(booking.price)}</p>
-              </div>
-              <div className="booking-status">
-                <button className="btn-text" disabled={receiptBusy} onClick={()=>void downloadReceipt(booking.id)}>Descargar comprobante</button>
-                <span className={`status ${booking.status}`}>
-                  {booking.status === "confirmed" ? "Confirmada" : "Cancelada"}
-                </span>
-                {booking.status === "confirmed" &&
-                  Date.parse(booking.starts_at) > Date.now() && (
-                    <button
-                      className="btn-text"
-                      disabled={cancel.isPending}
-                      onClick={() => {
-                        if (window.confirm("¿Cancelar esta reserva?"))
-                          cancel.mutate(booking.id);
-                      }}
-                    >
-                      Cancelar
-                    </button>
-                  )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+        <p className="muted">
+          {booking.court}, {price(booking.price)}
+        </p>
+        {booking.status === "cancelled" && (
+          <p className="cancelled-note">
+            {booking.cancelled_by === "venue"
+              ? `Cancelada por el recinto${booking.cancel_reason ? `: ${booking.cancel_reason}` : ""}`
+              : "Cancelada"}
+          </p>
+        )}
+      </div>
+      <div className="row-actions">
+        <Link className="link" to={`/reservas/${booking.id}/comprobante`}>
+          Comprobante
+        </Link>
+        {ahead ? (
+          <>
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                saveFile(
+                  `reserva-RY-${booking.id}.ics`,
+                  "text/calendar",
+                  calendarEvent(booking),
+                )
+              }
+            >
+              Al calendario
+            </button>
+            <button type="button" className="link danger" onClick={onCancel}>
+              Cancelar turno
+            </button>
+          </>
+        ) : (
+          <Link className="link" to={`/cancha/${booking.service_id}`}>
+            Reservar de nuevo
+          </Link>
+        )}
+      </div>
+    </li>
   );
 }
 
 export function ReservationsPage() {
-  const session = useQuery({ queryKey: ["account"], queryFn: account });
+  usePageTitle("Mis reservas");
+  const cache = useQueryClient();
+  const session = useSession();
+  const account = session.data?.account;
+  const [target, setTarget] = useState<Booking | null>(null);
   const bookings = useQuery({
     queryKey: ["bookings"],
     queryFn: () => api<Booking[]>("/bookings"),
-    enabled: Boolean(session.data),
+    enabled: Boolean(account),
   });
+  const cancel = useMutation({
+    mutationFn: (id: number) => api<Booking>(`/bookings/${id}`, "DELETE"),
+    onSuccess: () => setTarget(null),
+    onSettled: () => {
+      void cache.invalidateQueries({ queryKey: ["bookings"] });
+      void cache.invalidateQueries({ queryKey: ["availability"] });
+    },
+  });
+  // El próximo turno va primero; el historial, del más reciente al más antiguo.
+  const ahead = bookings.data?.filter(isAhead).reverse() ?? [];
+  const rest = bookings.data?.filter((item) => !isAhead(item)) ?? [];
+  const row = (booking: Booking) => (
+    <BookingRow
+      key={booking.id}
+      booking={booking}
+      onCancel={() => {
+        cancel.reset();
+        setTarget(booking);
+      }}
+    />
+  );
+
   return (
-    <main className="container section">
-      <p className="eyebrow">Tu actividad</p>
+    <main id="contenido" className="container page narrow">
       <h1>Mis reservas</h1>
-      <div className="panel">
-        {session.isPending ? (
-          <p>Comprobando sesión…</p>
-        ) : session.error ? (
-          <p role="alert" className="error">
-            {session.error.message}
-          </p>
-        ) : !session.data ? (
-          <Link className="btn-primary" to="/ingresar?next=/reservas">
-            Inicia sesión para ver tu historial
+      {session.isPending || (account && bookings.isPending) ? (
+        <p role="status">Cargando tus reservas…</p>
+      ) : session.error || bookings.error ? (
+        <ErrorNote
+          error={session.error ?? bookings.error}
+          retry={() => void (session.error ? session : bookings).refetch()}
+        />
+      ) : !account ? (
+        <div className="empty">
+          <p>Ingresa para ver tus turnos, cancelarlos o repetirlos.</p>
+          <Link className="button" to="/ingresar?next=/reservas">
+            Ingresar
           </Link>
-        ) : bookings.isPending ? (
-          <p>Cargando reservas…</p>
-        ) : bookings.error ? (
-          <p role="alert" className="error">
-            {bookings.error.message}
-          </p>
-        ) : (
-          <BookingList bookings={bookings.data ?? []} />
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <section aria-labelledby="ahead">
+            <h2 id="ahead">Próximas</h2>
+            {ahead.length ? (
+              <ul className="reservations">{ahead.map(row)}</ul>
+            ) : (
+              <div className="empty">
+                <p>No tienes turnos por jugar.</p>
+                <Link to="/" className="button">
+                  Buscar un turno libre
+                </Link>
+              </div>
+            )}
+          </section>
+          {rest.length > 0 && (
+            <section aria-labelledby="rest">
+              <h2 id="rest">Anteriores y canceladas</h2>
+              <ul className="reservations">{rest.map(row)}</ul>
+            </section>
+          )}
+        </>
+      )}
+      {target && (
+        <Dialog title="¿Cancelar este turno?" onClose={() => setTarget(null)}>
+          <div className="stack">
+            <p>
+              {target.service}. {bookingWhen(target.starts_at)}.
+            </p>
+            <p className="muted">
+              El turno queda libre para otra persona. Si cambias de idea,
+              tendrás que reservarlo otra vez.
+            </p>
+            <ErrorNote error={cancel.error} />
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="button danger"
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate(target.id)}
+              >
+                {cancel.isPending ? "Cancelando…" : "Cancelar turno"}
+              </button>
+              <button
+                type="button"
+                className="button quiet"
+                onClick={() => setTarget(null)}
+              >
+                Conservarlo
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </main>
   );
 }

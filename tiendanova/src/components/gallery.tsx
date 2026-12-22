@@ -2,16 +2,21 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { fallbackImage } from "@/lib/images";
 
 export function Gallery({ images, name }: { images: string[]; name: string }) {
   const [index, select] = useState(0);
-  const files = images.length ? images : ["/products/workspace.jpg"];
+  const files = images.length ? images : [fallbackImage];
   return (
     <div>
       <div className="detail-photo">
         <Image
           src={files[index] ?? files[0]}
-          alt={name}
+          alt={
+            files.length > 1
+              ? `${name}, foto ${index + 1} de ${files.length}`
+              : name
+          }
           fill
           preload
           sizes="(min-width: 760px) 50vw, 100vw"

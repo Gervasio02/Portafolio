@@ -1,13 +1,17 @@
 using System.ComponentModel.DataAnnotations;
+using BodegaNet.Api;
+using BodegaNet.Dominio;
 using BodegaNet.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BodegaNet.Pages;
 
 [AllowAnonymous]
-public sealed class LoginModel(ServicioUsuarios usuarios) : PageModel
+[EnableRateLimiting(Politicas.Acceso)]
+public sealed class LoginModel(ServicioAcceso acceso) : PageModel
 {
     [BindProperty]
     public DatosLogin Datos { get; set; } = new();
@@ -15,8 +19,26 @@ public sealed class LoginModel(ServicioUsuarios usuarios) : PageModel
     [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
 
-    public IActionResult OnGet() =>
-        User.Identity?.IsAuthenticated == true ? Redirect(Destino()) : Page();
+    public bool PermiteInvitado => acceso.PermiteInvitado;
+
+    /// <summary>Por qué se cerró la sesión anterior, si fue la app quien la cerró.</summary>
+    public string? Motivo { get; private set; }
+
+    public IActionResult OnGet(string? motivo)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return Redirect(Destino());
+        }
+
+        Motivo = motivo switch
+        {
+            "practica" => "Tu copia de práctica venció. Entra de nuevo y tendrás otra con los datos de ejemplo.",
+            "cuenta" => "Tu sesión se cerró porque cambiaron los permisos o la clave de la cuenta. Vuelve a entrar.",
+            _ => null,
+        };
+        return Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
@@ -25,29 +47,32 @@ public sealed class LoginModel(ServicioUsuarios usuarios) : PageModel
             return Page();
         }
 
-        var usuario = await usuarios.ValidarAsync(Datos.Correo!, Datos.Clave!, ct);
-        if (usuario is null)
-        {
-            ModelState.AddModelError(string.Empty, "Correo o clave incorrectos.");
-            return Page();
-        }
-
-        await ServicioUsuarios.IniciarSesionAsync(HttpContext, usuario);
-        return Redirect(Destino());
+        return await EntrarAsync(() => acceso.EntrarConClaveAsync(HttpContext, Datos.Correo!, Datos.Clave!, ct), "Correo o clave incorrectos.");
     }
 
     public async Task<IActionResult> OnPostInvitadoAsync(CancellationToken ct)
     {
         ModelState.Clear();
-        var invitado = await usuarios.InvitadoAsync(ct);
-        if (invitado is null)
+        return await EntrarAsync(() => acceso.EntrarComoInvitadoAsync(HttpContext, null, ct), "El acceso de invitado no está disponible.");
+    }
+
+    private async Task<IActionResult> EntrarAsync(Func<Task<Usuario?>> entrar, string rechazo)
+    {
+        try
         {
-            ModelState.AddModelError(string.Empty, "El acceso de invitado no está disponible.");
-            return Page();
+            if (await entrar() is not null)
+            {
+                return Redirect(Destino());
+            }
+
+            ModelState.AddModelError(string.Empty, rechazo);
+        }
+        catch (EspaciosAgotadosException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
         }
 
-        await ServicioUsuarios.IniciarSesionAsync(HttpContext, invitado);
-        return Redirect(Destino());
+        return Page();
     }
 
     // Solo se vuelve a rutas locales, para no abrir una redirección a otro sitio.

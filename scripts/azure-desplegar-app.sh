@@ -6,7 +6,10 @@
 # Uso (desde GitHub Actions, tras azure/login):
 #   scripts/azure-desplegar-app.sh <app> <contexto> <ruta-salud> <puerto> [VAR=valor ...]
 # Variables de entorno requeridas: REGISTRY_NAME, REGISTRY_SERVER.
-# Opcionales: AZURE_RESOURCE_GROUP, SECRETOS_ALEATORIOS ("nombre:VARIABLE ...").
+# Opcionales: AZURE_RESOURCE_GROUP, SECRETOS_ALEATORIOS ("nombre:VARIABLE ...")
+# y SECRETOS ("nombre:VARIABLE ..."): lee cada VARIABLE del entorno, la guarda
+# como secreto de la Container App y la app la recibe por referencia. Las claves
+# van siempre aquí: los argumentos VAR=valor quedan a la vista en Azure.
 set -euo pipefail
 
 app="$1"; contexto="$2"; salud="$3"; puerto="$4"; shift 4
@@ -50,6 +53,19 @@ for par in ${SECRETOS_ALEATORIOS:-}; do
   referencias+=("${variable}=secretref:${secreto}")
 done
 
+# Secretos que llegan de GitHub. Los que vienen vacíos se omiten.
+nuevos=()
+for par in ${SECRETOS:-}; do
+  secreto="${par%%:*}"; variable="${par##*:}"
+  [[ -n "${!variable:-}" ]] || continue
+  nuevos+=("${secreto}=${!variable}")
+  referencias+=("${variable}=secretref:${secreto}")
+done
+if (( ${#nuevos[@]} )); then
+  az containerapp secret set -n "$nombre" -g "$grupo" --only-show-errors \
+    --secrets "${nuevos[@]}" >/dev/null
+fi
+
 az containerapp update -n "$nombre" -g "$grupo" --only-show-errors \
   --image "$imagen" \
   --revision-suffix "${GITHUB_SHA:0:7}-${GITHUB_RUN_ID}" \
@@ -57,8 +73,13 @@ az containerapp update -n "$nombre" -g "$grupo" --only-show-errors \
   --set-env-vars "$@" "${referencias[@]}" >/dev/null
 
 fqdn=$(az containerapp show -n "$nombre" -g "$grupo" --query properties.configuration.ingress.fqdn -o tsv)
+# El dominio sigue respondiendo con la revisión anterior si la nueva no arranca:
+# hay que esperar a que la última revisión sea también la última lista.
 for intento in {1..30}; do
-  if curl --fail --silent --show-error --max-time 10 "https://${fqdn}${salud}" >/dev/null; then
+  read -r ultima lista < <(az containerapp show -n "$nombre" -g "$grupo" --only-show-errors \
+    --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" -o tsv \
+    | tr '\n' ' ') || true
+  if [[ -n "${ultima:-}" && "$ultima" == "${lista:-}" ]] && curl --fail --silent --show-error --max-time 10 "https://${fqdn}${salud}" >/dev/null; then
     printf 'Despliegue verificado: https://%s%s\n' "$fqdn" "$salud" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
     exit 0
   fi

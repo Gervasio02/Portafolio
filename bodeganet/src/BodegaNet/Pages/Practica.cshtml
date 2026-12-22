@@ -1,0 +1,13 @@
+@page
+@model PracticaModel
+@{
+    ViewData["Title"] = "Empezar de nuevo";
+}
+<section class="mensaje">
+    <h1>¿Volver a los datos de ejemplo?</h1>
+    <p>Se borran los movimientos, productos, bodegas y cuentas que agregaste en esta copia. No se puede deshacer.</p>
+    <form method="post" asp-page-handler="Reiniciar" class="acciones">
+        <button type="submit" class="boton">Borrar y empezar de nuevo</button>
+        <a class="boton boton-fantasma" href="/">Conservar mis cambios</a>
+    </form>
+</section>

@@ -157,12 +157,12 @@ describe.skipIf(!hasTestDatabase)("orders in PostgreSQL", () => {
       where: { items: { some: { productId: ids.product } } },
     });
     const outsider = order.userId === ids.actor ? ids.competitor! : ids.actor!;
-    await expect(cancelOrder(db, outsider, order.id)).rejects.toThrow(
-      "Pedido no encontrado",
-    );
+    await expect(
+      cancelOrder(db, { userId: outsider }, order.id),
+    ).rejects.toThrow("Pedido no encontrado");
     const results = await Promise.all([
-      cancelOrder(db, order.userId, order.id),
-      cancelOrder(db, order.userId, order.id),
+      cancelOrder(db, { userId: order.userId }, order.id),
+      cancelOrder(db, { userId: order.userId }, order.id),
     ]);
     expect(results.every((result) => result.status === "CANCELLED")).toBe(true);
     expect(
@@ -201,7 +201,7 @@ describe.skipIf(!hasTestDatabase)("orders in PostgreSQL", () => {
     };
     await expect(
       placeOrder(db, order.userId, { ...checkout, coupon: "bad" }),
-    ).rejects.toThrow("Cupón");
+    ).rejects.toThrow("no existe");
     const result = await placeOrder(db, order.userId, checkout);
     expect(result.total).toBe(8910);
     expect(result.discount).toBe(990);
@@ -270,8 +270,8 @@ describe.skipIf(!hasTestDatabase)("orders in PostgreSQL", () => {
       (await db.order.findUniqueOrThrow({ where: { id: order.id } })).status,
     ).toBe("RETURN_REQUESTED");
     const decisions = await Promise.all([
-      resolveReturn(db, requested.id, "APPROVED", "Revisión completada"),
-      resolveReturn(db, requested.id, "APPROVED", "Revisión completada"),
+      resolveReturn(db, {}, requested.id, "APPROVED", "Revisión completada"),
+      resolveReturn(db, {}, requested.id, "APPROVED", "Revisión completada"),
     ]);
     expect(decisions.every((item) => item.status === "APPROVED")).toBe(true);
     expect(

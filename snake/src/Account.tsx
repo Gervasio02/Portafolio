@@ -1,289 +1,435 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Direction, Mode } from "./engine";
-import { achievements } from "./progress";
-type Replay = {
-  id: number;
-  mode: Mode;
-  seed: number;
-  ticks: number;
-  score: number;
-  moves: { tick: number; direction: Direction }[];
-};
-type User = { id: string; name: string };
-type Row = {
-  id: string;
-  score: number;
-  createdAt: string;
-  user: { name: string };
-};
-type Profile = {
-  stats: { best: number; average: number; played: number };
-  games: { id: string; mode: string; score: number; createdAt: string }[];
-};
-const base = import.meta.env.VITE_API_URL || "";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  api,
+  ApiError,
+  messageOf,
+  useLoad,
+  type Profile,
+  type Session,
+} from "./api";
+import { achievements, MODE_LABEL } from "./progress";
+
 export function Account({
-  mode,
-  replay,
+  session,
+  pendingScore,
+  savedCount,
+  onWatch,
 }: {
-  mode: Mode;
-  replay: Replay | null;
+  session: Session;
+  /** Puntaje de la partida que se guardará al entrar, si hay una esperando. */
+  pendingScore: number | null;
+  savedCount: number;
+  onWatch: (id: string) => Promise<void>;
 }) {
-  const [user, setUser] = useState<User | null>(null),
-    [token, setToken] = useState(""),
-    [name, setName] = useState(""),
-    [password, setPassword] = useState(""),
-    [register, setRegister] = useState(false),
-    [message, setMessage] = useState(""),
-    [rows, setRows] = useState<Row[]>([]),
-    [profile, setProfile] = useState<Profile | null>(null),
-    [loading, setLoading] = useState(false);
-  const submitted = useRef<number | null>(null);
-  const [rankingError, setRankingError] = useState(false);
-  const request = useCallback(
-    async (path: string, opts: RequestInit = {}) => {
-      const response = await fetch(`${base}/api${path}`, {
-        ...opts,
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...opts.headers,
-        },
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || "No se pudo conectar con el servidor");
-      }
-      return response.status === 204 ? null : response.json();
-    },
-    [token],
-  );
-  const ranking = useCallback(
-    () =>
-      request(`/ranking?mode=${mode}`)
-        .then((data) => {
-          setRows(data);
-          setRankingError(false);
-        })
-        .catch(() => {
-          setRows([]);
-          setRankingError(true);
-        }),
-    [request, mode],
-  );
-  useEffect(() => {
-    void ranking();
-  }, [ranking]);
-  useEffect(() => {
-    void fetch(`${base}/api/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data) {
-          setUser(data.user);
-          setToken(data.accessToken);
-        }
-      })
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
-    if (!token) return;
-    const timer = window.setInterval(
-      () => {
-        void fetch(`${base}/api/auth/refresh`, {
-          method: "POST",
-          credentials: "include",
-        })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (data) {
-              setToken(data.accessToken);
-              setUser(data.user);
-            }
-          })
-          .catch(() => {});
-      },
-      10 * 60 * 1000,
+  const { user } = session;
+  if (!user)
+    return <AccessForm session={session} pendingScore={pendingScore} />;
+  if (user.role === "demo")
+    return (
+      <main className="page">
+        <h1>Estás de visita</h1>
+        <p className="lead">
+          Abriste el panel de moderación en modo de solo lectura. Para guardar
+          partidas necesitas una cuenta propia.
+        </p>
+        <button
+          className="button"
+          onClick={() => void session.close("Saliste de la demostración.")}
+        >
+          Salir de la demostración
+        </button>
+      </main>
     );
-    return () => window.clearInterval(timer);
-  }, [token]);
-  useEffect(() => {
-    if (token)
-      void request("/profile")
-        .then(setProfile)
-        .catch(() => setProfile(null));
-    else setProfile(null);
-  }, [request, token]);
-  useEffect(() => {
-    if (!replay || submitted.current === replay.id) return;
-    submitted.current = replay.id;
-    if (!token) return;
-    const { id, ...body } = replay;
-    void id;
-    setMessage("Guardando partida…");
-    void request("/games", { method: "POST", body: JSON.stringify(body) })
-      .then(() => {
-        setMessage("Puntaje verificado y guardado.");
-        void ranking();
-        return request("/profile");
-      })
-      .then(setProfile)
-      .catch((e) => setMessage(e.message));
-  }, [replay, token, request, ranking]);
-  async function authenticate(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
+  return (
+    <ProfileView
+      key={user.id}
+      session={session}
+      savedCount={savedCount}
+      onWatch={onWatch}
+    />
+  );
+}
+
+function AccessForm({
+  session,
+  pendingScore,
+}: {
+  session: Session;
+  pendingScore: number | null;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState<{ message: string; field?: string } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  function check() {
+    const value = name.trim();
+    if (!value) return { message: "Escribe tu nombre.", field: "name" };
+    if (creating && value.length < 3)
+      return {
+        message: "El nombre necesita al menos 3 caracteres.",
+        field: "name",
+      };
+    if (creating && !/^[a-zA-Z0-9_]+$/.test(value))
+      return {
+        message: "Usa solo letras sin tilde, números y guion bajo.",
+        field: "name",
+      };
+    if (!password)
+      return { message: "Escribe tu contraseña.", field: "password" };
+    if (creating && password.length < 8)
+      return {
+        message: `Le faltan ${8 - password.length} caracteres para llegar a 8.`,
+        field: "password",
+      };
+    return null;
+  }
+  const fail = (problem: { message: string; field?: string }) => {
+    setError(problem);
+    form.current
+      ?.querySelector<HTMLInputElement>(`[name="${problem.field ?? "name"}"]`)
+      ?.focus();
+  };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const problem = check();
+    if (problem) return fail(problem);
+    setBusy(true);
+    setError(null);
     try {
-      const data = await request(register ? "/auth/register" : "/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ name, password }),
+      await session.open(creating ? "register" : "login", {
+        name: name.trim(),
+        password,
       });
-      setUser(data.user);
-      setToken(data.accessToken);
-      setPassword("");
-      setMessage("Sesión iniciada.");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Error de conexión");
-    } finally {
-      setLoading(false);
+      setBusy(false);
+      fail({
+        message: messageOf(e),
+        field:
+          e instanceof ApiError
+            ? (e.field ?? (e.status === 409 ? "name" : undefined))
+            : undefined,
+      });
     }
   }
-  async function logout() {
-    try {
-      await request("/auth/logout", { method: "POST" });
-    } catch {}
-    setUser(null);
-    setToken("");
-    setMessage("Sesión cerrada.");
-  }
-  const medals = achievements(profile?.games || []);
+  const errorFor = (field: string) =>
+    error?.field === field ? (
+      <span className="field-error" id={`${field}-error`} role="alert">
+        {error.message}
+      </span>
+    ) : null;
+
   return (
-    <>
-      <section className="panel account">
-        <div className="panel-heading">
-          {user ? "TU PERFIL" : "GUARDA TUS PUNTAJES"} <span>✳</span>
+    <main className="page narrow">
+      <h1>{creating ? "Crea tu cuenta" : "Entra a tu cuenta"}</h1>
+      <p className="lead">
+        {pendingScore !== null
+          ? `Tu partida de ${pendingScore} puntos está esperando: se guarda apenas entres.`
+          : "Con cuenta apareces en el ranking y guardas tus partidas y logros. Para jugar no hace falta."}
+      </p>
+      {session.notice && (
+        <p className="notice" role="status">
+          {session.notice}
+        </p>
+      )}
+      <form
+        ref={form}
+        className="access"
+        noValidate
+        onSubmit={(e) => void submit(e)}
+      >
+        <label htmlFor="name">Nombre</label>
+        <input
+          id="name"
+          name="name"
+          value={name}
+          maxLength={24}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-invalid={error?.field === "name"}
+          aria-describedby={
+            error?.field === "name" ? "name-error" : "name-help"
+          }
+          onChange={(e) => setName(e.target.value)}
+        />
+        {errorFor("name") ??
+          (creating && (
+            <span className="help" id="name-help">
+              Se muestra en el ranking. De 3 a 24 letras, números o guion bajo.
+            </span>
+          ))}
+        <label htmlFor="password">Contraseña</label>
+        <div className="password">
+          <input
+            id="password"
+            name="password"
+            type={visible ? "text" : "password"}
+            value={password}
+            maxLength={72}
+            autoComplete={creating ? "new-password" : "current-password"}
+            autoCapitalize="none"
+            aria-invalid={error?.field === "password"}
+            aria-describedby={
+              error?.field === "password" ? "password-error" : "password-help"
+            }
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button
+            type="button"
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+          >
+            {visible ? "Ocultar" : "Mostrar"}
+          </button>
         </div>
-        {user ? (
-          <>
-            <p>
-              Hola, <b>{user.name}</b>
+        {errorFor("password") ??
+          (creating && (
+            <span className="help" id="password-help">
+              Al menos 8 caracteres. No pedimos correo, así que no se puede
+              recuperar: guárdala bien.
+            </span>
+          ))}
+        {error && !error.field && (
+          <p className="field-error" role="alert">
+            {error.message}
+          </p>
+        )}
+        <button className="button go" disabled={busy}>
+          {busy ? "Un momento…" : creating ? "Crear cuenta" : "Entrar"}
+        </button>
+      </form>
+      <p>
+        {creating ? "¿Ya tienes una?" : "¿Primera vez aquí?"}{" "}
+        <button
+          className="link"
+          onClick={() => {
+            setCreating(!creating);
+            setError(null);
+          }}
+        >
+          {creating ? "Entrar a mi cuenta" : "Crear una cuenta"}
+        </button>
+      </p>
+    </main>
+  );
+}
+
+function ProfileView({
+  session,
+  savedCount,
+  onWatch,
+}: {
+  session: Session;
+  savedCount: number;
+  onWatch: (id: string) => Promise<void>;
+}) {
+  const user = session.user!;
+  const { data, error, reload } = useLoad(
+    () => api<Profile>("/profile"),
+    [savedCount],
+  );
+  const [removing, setRemoving] = useState(false);
+  const medals = achievements(data?.modes ?? []);
+  const unlocked = medals.filter((medal) => medal.unlocked).length;
+  return (
+    <main className="page">
+      <div className="page-head">
+        <h1>{user.name}</h1>
+        <button className="button small" onClick={() => void session.close()}>
+          Cerrar sesión
+        </button>
+      </div>
+      {error && (
+        <div className="empty" role="alert">
+          <p>{error}</p>
+          <button className="button" onClick={reload}>
+            Volver a cargar
+          </button>
+        </div>
+      )}
+      {!data && !error && <p className="empty">Cargando tus partidas…</p>}
+      {data && (
+        <>
+          {data.blocked && (
+            <p className="notice">
+              Moderación dejó tu cuenta fuera del ranking. Puedes seguir
+              jugando, pero tus partidas no se guardan.
             </p>
-            {profile && (
-              <p className="account-stats">
-                {profile.stats.played} partidas · Mejor {profile.stats.best} ·
-                Promedio {Math.round(profile.stats.average)}
-              </p>
-            )}
-            <button className="account-button" onClick={() => void logout()}>
-              Cerrar sesión
-            </button>
-            {profile && profile.games.length > 0 && (
-              <details>
-                <summary>Historial de partidas</summary>
-                <ul>
-                  {profile.games.slice(0, 10).map((g) => (
-                    <li key={g.id}>
-                      {g.mode} · {g.score} puntos ·{" "}
-                      {new Date(g.createdAt).toLocaleDateString("es-CL")}
+          )}
+          {data.publicName !== user.name && (
+            <p className="notice">
+              Moderación ocultó tu nombre. En el ranking apareces como{" "}
+              <b>{data.publicName}</b>.
+            </p>
+          )}
+          <dl className="stats">
+            <div>
+              <dt>Partidas</dt>
+              <dd>{data.stats.played}</dd>
+            </div>
+            <div>
+              <dt>Promedio</dt>
+              <dd>{Math.round(data.stats.average)}</dd>
+            </div>
+            {(["classic", "wrap", "timed"] as const).map((mode) => (
+              <div key={mode}>
+                <dt>Mejor en {MODE_LABEL[mode]}</dt>
+                <dd>
+                  {data.modes.find((item) => item.mode === mode)?.best ?? "–"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="columns">
+            <section>
+              <h2>Últimas partidas</h2>
+              {data.games.length === 0 ? (
+                <p className="empty">
+                  Todavía no guardas partidas. Termina una con al menos una
+                  fruta y aparecerá aquí.
+                </p>
+              ) : (
+                <ul className="history">
+                  {data.games.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.score}</strong>
+                      <span>
+                        {MODE_LABEL[item.mode]}
+                        {item.daily && ", desafío diario"}
+                        <small>
+                          {new Date(item.createdAt).toLocaleString("es-CL", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </small>
+                        {item.hidden && (
+                          <small>Moderación la sacó del ranking</small>
+                        )}
+                      </span>
+                      <button
+                        className="button small"
+                        onClick={() => void onWatch(item.id)}
+                        aria-label={`Ver la partida de ${item.score} puntos`}
+                      >
+                        Ver
+                      </button>
                     </li>
                   ))}
                 </ul>
-              </details>
-            )}
-          </>
-        ) : (
-          <form onSubmit={(e) => void authenticate(e)}>
-            <p>
-              Juega como invitado o inicia sesión para guardar tus resultados.
-            </p>
-            <label>
-              Nombre de usuario
-              <input
-                required
-                minLength={3}
-                maxLength={24}
-                pattern="[a-zA-Z0-9_]+"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="username"
-              />
-            </label>
-            <label>
-              Contraseña
-              <input
-                required
-                minLength={8}
-                maxLength={72}
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={register ? "new-password" : "current-password"}
-              />
-            </label>
-            <button className="account-button" disabled={loading}>
-              {loading
-                ? "Espera…"
-                : register
-                  ? "Crear cuenta"
-                  : "Iniciar sesión"}
-            </button>
-            <button
-              type="button"
-              className="switch"
-              onClick={() => setRegister(!register)}
-            >
-              {register ? "Ya tengo cuenta" : "Crear una cuenta"}
-            </button>
-          </form>
-        )}
-        {message && <p role="status">{message}</p>}
-      </section>
-      {user && (
-        <section className="panel achievements">
-          <div className="panel-heading">
-            LOGROS Y PROGRESO{" "}
-            <span>
-              {medals.filter((item) => item.unlocked).length}/{medals.length}
-            </span>
+              )}
+            </section>
+            <section>
+              <h2>
+                Logros: {unlocked} de {medals.length}
+              </h2>
+              <ul className="medals">
+                {medals.map((medal) => (
+                  <li key={medal.id} className={medal.unlocked ? "won" : ""}>
+                    <b>{medal.title}</b>
+                    <span>{medal.description}</span>
+                    <progress
+                      max={medal.target}
+                      value={medal.progress}
+                      aria-label={medal.title}
+                    />
+                    <small>
+                      {medal.unlocked
+                        ? "Conseguido"
+                        : `${medal.progress} de ${medal.target}`}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
-          <div className="achievement-list">
-            {medals.map((item) => (
-              <div key={item.id} className={item.unlocked ? "unlocked" : ""}>
-                <span aria-hidden="true">{item.unlocked ? "◆" : "◇"}</span>
-                <div>
-                  <b>{item.title}</b>
-                  <small>{item.description}</small>
-                  <progress max={item.target} value={item.progress} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+          {user.role !== "admin" && (
+            <button className="link danger" onClick={() => setRemoving(true)}>
+              Borrar mi cuenta
+            </button>
+          )}
+        </>
       )}
-      <section className="panel leaderboard">
-        <div className="panel-heading">
-          RANKING GLOBAL <span>TOP 10</span>
-        </div>
-        {rows.length ? (
-          <ol>
-            {rows.map((row) => (
-              <li key={row.id}>
-                <span>{row.user.name}</span>
-                <b>{row.score}</b>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p>
-            {rankingError
-              ? "El ranking no está disponible en este momento."
-              : "Aún no hay puntajes para este modo."}
-          </p>
+      {removing && (
+        <RemoveAccount
+          session={session}
+          played={data?.stats.played ?? 0}
+          onCancel={() => setRemoving(false)}
+        />
+      )}
+    </main>
+  );
+}
+
+function RemoveAccount({
+  session,
+  played,
+  onCancel,
+}: {
+  session: Session;
+  played: number;
+  onCancel: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => dialog.current?.showModal(), []);
+  async function remove(event: FormEvent) {
+    event.preventDefault();
+    if (!password) return setError("Escribe tu contraseña.");
+    setBusy(true);
+    try {
+      await api("/profile", "DELETE", { password });
+      await session.close("Tu cuenta y tus partidas se borraron.");
+    } catch (e) {
+      setError(messageOf(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <dialog ref={dialog} onClose={onCancel} aria-labelledby="borrar">
+      <form noValidate onSubmit={(e) => void remove(e)}>
+        <h2 id="borrar">¿Borrar tu cuenta?</h2>
+        <p>
+          Se borran tu nombre, tus logros y{" "}
+          {played === 1 ? "tu partida guardada" : `tus ${played} partidas`}. No
+          se puede deshacer.
+        </p>
+        <label htmlFor="confirm">Contraseña</label>
+        <input
+          id="confirm"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          aria-invalid={error !== ""}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error && (
+          <span className="field-error" role="alert">
+            {error}
+          </span>
         )}
-      </section>
-    </>
+        <div className="dialog-actions">
+          <button className="button danger" disabled={busy}>
+            {busy ? "Borrando…" : "Borrar mi cuenta"}
+          </button>
+          <button
+            type="button"
+            className="button quiet"
+            onClick={() => dialog.current?.close()}
+          >
+            Conservarla
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }

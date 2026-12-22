@@ -1,109 +1,135 @@
 # Interrogatorio
 
-Prototipo de juego de misterio en español con API FastAPI, interfaz React y un motor determinista. El jugador entrevista sospechosos, presenta pruebas, guarda notas y formula una acusación. La verdad se genera en el servidor a partir de una semilla; las respuestas actuales también son deterministas y no consumen servicios de IA.
+Juego de deducción en español ambientado en el Hotel Ónix. A las 22:00 alguien
+abrió una puerta con su tarjeta; diez minutos después había un cuerpo. Hay 25
+preguntas y tres pruebas para descubrir quién fue. API en FastAPI, interfaz en
+React y un motor de reglas determinista, sin servicios de IA.
 
-> **Estado:** publicado en Azure Container Apps como demo pública
-> (<https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/>).
-> El motor ofrece tres familias de expedientes con título, resumen, cronología
-> y conexiones o contradicciones entre evidencias.
+> Demo pública:
+> <https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/>
 
-## Inicio con Docker
+## Cómo se juega
 
-Requisitos: Docker Desktop con Compose. Desde esta carpeta:
+1. **Pruebas.** En la escena quedaron tres rasgos: color de tarjeta, mano y
+   calzado. Ninguna prueba nombra a nadie.
+2. **Interrogar.** Se pregunta por temas o con palabras propias. Repetir una
+   pregunta, o hacer una que no se entiende, no gasta.
+3. **Cotejar.** Con la prueba a la vista nadie miente sobre ese rasgo. El cuadro
+   de cotejo se llena solo; descartar personas es trabajo del jugador.
+4. **Acusar.** Solo una persona calza con las tres pruebas. Hacen falta al menos
+   3 preguntas y la acusación es definitiva.
 
-```bash
-docker compose up --build
+| Dificultad | Personas | Pruebas por encontrar | Quién miente |
+| ---------- | -------- | --------------------- | ------------ |
+| Fácil      | 3        | Ninguna               | Quien lo hizo, sobre dónde estaba |
+| Medio      | 4        | 1                     | Además niega un rasgo hasta ver la prueba |
+| Difícil    | 5        | 2                     | Además alguien inocente miente sobre dónde estaba |
+
+Puntaje de un acierto: 100, menos 2 por pregunta y menos 15 por cada prueba sin
+cotejar con la persona acusada (mínimo 10). Una acusación equivocada vale 0.
+
+## Levantarlo en local (un solo proceso)
+
+Python 3.12 y Node.js 20 o superior. Desde esta carpeta, en PowerShell:
+
+```powershell
+cd frontend; npm ci; $env:VITE_API_URL=""; npm run build; cd ..
+cd backend; python -m pip install -r requirements.txt
+$env:STATIC_DIR="../frontend/dist"; $env:ADMIN_CLAVE="clave-local-de-pruebas"
+python -m uvicorn app.main:app --port 4105
 ```
 
-Abre http://localhost:8080; API y documentación interactiva en http://localhost:8000/docs. La configuración incluida es exclusivamente para desarrollo local. Para cerrar, usa `docker compose down`. Los datos de PostgreSQL persisten en un volumen.
+Abre <http://localhost:4105>. Usa SQLite en `backend/interrogatorio.db`. Sin
+`JWT_SECRET` las sesiones se pierden al reiniciar.
 
-## Inicio sin Docker
+Para desarrollar con recarga: `python -m uvicorn app.main:app --reload` en
+`backend` y `npm run dev` en `frontend` (la interfaz llama a
+`http://localhost:8000`).
 
-Python 3.12 y Node.js 20+ son necesarios. En una terminal, desde `backend`:
+Con Docker: `docker compose up --build` y <http://localhost:8080> (PostgreSQL).
 
-```bash
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
-```
+## Usuarios
 
-En otra, desde `frontend`:
+No hay cuentas de demostración.
 
-```bash
-npm install
-npm run dev
-```
+| Rol | Cómo entra | Qué puede hacer |
+| --- | ---------- | --------------- |
+| Invitado | «Jugar como invitado» | Jugar; sus casos duran 30 días en ese navegador |
+| Cuenta | Registro propio | Lo mismo, desde cualquier equipo, y entrar al ranking |
+| Observador | `#/admin`, sin clave | Ver estadísticas, partidas y expedientes; no cambia nada |
+| Administrador | `#/admin` con `ADMIN_CLAVE` | Además borra partidas y cuentas, limpia invitados antiguos y gestiona expedientes |
 
-Abre la dirección que muestra Vite. Por defecto la API usa SQLite local y el frontend llama a `http://localhost:8000`. El inicio de sesión requiere usuario alfanumérico (se permite guion bajo) y contraseña de 8 caracteres o más. También existe modo invitado; conservar el token del navegador permite recuperar sus partidas.
+El observador no ve nombres de cuentas, notas ni la solución de casos abiertos.
+Los permisos se comprueban en el servidor en cada petición.
 
-## Pruebas
+## API
 
-Desde `backend`: `python -m pytest --cov=app`. Desde `frontend`: `npm run build`. Los tests no hacen llamadas a un modelo externo.
+- `POST /auth/guest`, `/auth/register`, `/auth/login`. Con el token de invitado
+  en la cabecera, registro e inicio de sesión se llevan sus casos.
+- `GET /cases`, `POST /games`, `GET /games`, `GET /games/{id}`
+- `POST /games/{id}/question` (SSE), `PUT /games/{id}/notes`,
+  `POST /games/{id}/accuse`
+- `GET /ranking?difficulty=facil|medio|dificil`
+- `POST /admin/session`, `/admin/demo`, `/admin/purge`; `GET /admin/summary`,
+  `/admin/games`, `/admin/users`, `/admin/cases`; `POST`/`PUT /admin/cases`
+- `GET /health` (proceso; única ruta legible desde cualquier origen, para que el
+  portal muestre el estado real) y `GET /ready` (proceso y base de datos)
+
+El contrato completo está en `/docs`.
 
 ## Arquitectura
 
-```mermaid
-flowchart LR
-  Web[React + Vite] -->|HTTP / SSE| API[FastAPI]
-  API --> Engine[Motor determinista]
-  API --> DB[(PostgreSQL o SQLite)]
-```
+| Archivo (`backend/app`) | Contenido |
+| ----------------------- | --------- |
+| `engine.py`     | Verdad del caso, testimonios, puntaje y garantías (`validate_case`) |
+| `engine_v1.py`  | Reglas anteriores, solo para partidas antiguas |
+| `modelos.py`    | Tablas y migración aditiva al arrancar |
+| `seguridad.py`  | Contraseñas, tokens y permisos |
+| `limites.py`    | Límite de peticiones |
+| `main.py`, `admin.py` | Rutas |
 
-El motor construye el caso con una semilla y verifica sus invariantes. La semilla
-selecciona una de tres familias narrativas y mantiene reproducibles sospechosos,
-cronología, evidencias y culpable. El servidor guarda progreso y notas y devuelve
-solo la vista pública. Las respuestas se seleccionan con reglas, no con un LLM:
-por ello no hay costes de tokens. SSE entrega la respuesta completa en un único
-evento.
+**Migraciones.** Al arrancar se crean las tablas que falten y se agregan las
+columnas nuevas a `games`; nunca se borra ni reescribe una fila.
 
-## API principal
+## Seguridad y límites
 
-- `POST /auth/register`, `/auth/login`, `/auth/guest`
-- `POST /games`, `GET /games`, `GET /games/{id}`
-- `POST /games/{id}/question`, `PUT /games/{id}/notes`
-- `POST /games/{id}/accuse`, `GET /ranking`, `GET /health`
+- Argon2, mensajes iguales para usuario inexistente y clave incorrecta.
+- Límite por IP y minuto: registro 5, inicio de sesión 10, invitados 20, casos
+  nuevos 20 (y 300 al día), lista de casos 60, acciones de juego 120, clave de administración 5
+  y 600 en total. Además, 10 contraseñas equivocadas por cuenta e IP cada diez
+  minutos (300 por cuenta entre todas las IP). Responde `429` con `Retry-After`.
+  La IP es la última de `X-Forwarded-For`, la que agrega Azure; en IPv6, su /64.
+- Los hashes de Argon2 (64 MB cada uno) se calculan de a uno, para que varios
+  ingresos simultáneos no agoten la memoria del contenedor.
+- Los casos de invitados con más de 30 días se borran al iniciar la app: su pase
+  ya venció y nadie puede volver a abrirlos.
+- Los tokens dejan de valer si se borra la cuenta o cambia `ADMIN_CLAVE`.
+- Hasta 30 casos abiertos por persona y 32 KB por petición.
+- Política de contenido (CSP) sin recursos externos.
+- El limitador vive en memoria: sirve para una réplica.
+- El código es público: quien conozca el código de un caso puede calcular su
+  solución. Por eso se entrega al cerrarlo y repetirlo no suma al ranking.
 
-Las rutas de partidas requieren el token Bearer. El contrato detallado está en `/docs` cuando la API está en marcha.
+## Producción
 
-## Seguridad y límites conocidos
+`Dockerfile` compila la interfaz y la sirve desde FastAPI en el puerto 8000.
 
-- Contraseñas con Argon2 y límites de tamaño en todas las entradas.
-- **Límite de peticiones por IP** (`app/limites.py`): registro 5/min, inicio
-  de sesión 10/min, invitados 20/min, creación de partidas 120/min y 600
-  peticiones/min en total. Responde `429` con `Retry-After`. Se desactiva con
-  `RATE_LIMIT=off` (solo para pruebas).
-- Cabeceras `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
-- Con `APP_ENV=production`, el servidor exige `JWT_SECRET` aleatorio de 32+
-  caracteres. Las sesiones duran 12 horas.
-- `/health` comprueba el proceso y `/ready` además la base de datos.
+| Variable       | Uso |
+| -------------- | --- |
+| `APP_ENV`      | `production` exige `JWT_SECRET` |
+| `JWT_SECRET`   | Aleatorio, de 32 caracteres o más |
+| `DATABASE_URL` | Por defecto SQLite en `/data`; acepta PostgreSQL |
+| `ADMIN_CLAVE`  | Opcional, 16 caracteres o más. Sin ella solo existe el observador |
+| `CORS_ORIGINS` | Solo si otra web llama a la API |
+| `RATE_LIMIT`   | `off` lo desactiva (solo pruebas) |
 
-Límites conocidos: el limitador vive en memoria (vale para una réplica; con
-varias habría que usar Redis) y no hay revocación de tokens antes de su
-vencimiento. La semilla y las pistas permiten reconstruir la solución a quien
-lea el código: es un juego, no un secreto.
+El flujo `.github/workflows/interrogatorio.yml` prueba y, en `main`, publica.
 
-## Producción (un solo contenedor)
+## Pruebas
 
-`Dockerfile` en esta carpeta compila la interfaz y la sirve desde FastAPI en el
-puerto 8000, con la API en el mismo dominio. Variables:
+- `backend`: `python -m pytest` (312 pruebas, con base temporal). Para correrlas
+  en PostgreSQL, define `INTERROGATORIO_PRUEBAS_DB` con una base vacía.
+- `frontend`: `npm run build` (comprueba tipos y compila).
 
-| Variable       | Uso                                                        |
-| -------------- | ---------------------------------------------------------- |
-| `APP_ENV`      | `production`                                               |
-| `JWT_SECRET`   | Secreto aleatorio de 32+ caracteres (secreto de Azure)     |
-| `DATABASE_URL` | Por defecto SQLite en `/data`; acepta PostgreSQL           |
-| `CORS_ORIGINS` | Solo si otra web llama a la API                            |
-
-```bash
-docker build -t interrogatorio . && docker run -p 8000:8000 \
-  -e APP_ENV=production -e JWT_SECRET=$(openssl rand -base64 48) interrogatorio
-```
-
-El flujo `.github/workflows/interrogatorio.yml` prueba y, en `main`, publica la
-imagen y actualiza la Container App `interrogatorio-gervasio-std`.
-
-## Material para portafolio
-
-La interfaz y el flujo local fueron verificados en escritorio y a 390 px:
-creación de sesión invitada, apertura de expediente, cronología, conexiones de
-evidencias, pregunta y respuesta. La versión publicada se verifica con el mismo
-flujo contra la URL de Azure.
+Tipografías Limelight y Atkinson Hyperlegible, servidas desde la app (licencia
+SIL OFL).

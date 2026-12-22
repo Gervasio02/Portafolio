@@ -27,14 +27,14 @@ function agregarColumnas(db, tabla, defs) {
   for (const [col, def] of defs) if (!existentes.includes(col)) db.exec(`ALTER TABLE ${tabla} ADD COLUMN ${col} ${def}`);
 }
 
-function open() {
-  if (DB_PATH !== ':memory:') {
-    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true, mode: 0o700 });
-    const fd = fs.openSync(DB_PATH, 'a', 0o600);
+function open(ruta = DB_PATH) {
+  if (ruta !== ':memory:') {
+    fs.mkdirSync(path.dirname(ruta), { recursive: true, mode: 0o700 });
+    const fd = fs.openSync(ruta, 'a', 0o600);
     try { if (process.platform !== 'win32') fs.fchmodSync(fd, 0o600); }
     finally { fs.closeSync(fd); }
   }
-  const db = new DatabaseSync(DB_PATH);
+  const db = new DatabaseSync(ruta);
   db.exec(`
     PRAGMA busy_timeout = 5000;
     PRAGMA journal_mode = WAL;

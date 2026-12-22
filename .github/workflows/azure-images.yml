@@ -104,8 +104,15 @@ jobs:
             taskflow|reservaya) health_path="/api/health" ;;
             tiendanova) health_path="/health" ;;
           esac
+          # El dominio general sigue respondiendo con la revisión anterior si la
+          # nueva no arranca: hay que esperar a que la nueva quede lista.
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error --max-time 10 \
+            read -r latest ready < <(az containerapp show \
+              --name "$container_app" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" \
+              --output tsv | tr '\n' ' ') || true
+            if [[ -n "${latest:-}" && "$latest" == "${ready:-}" ]] && curl --fail --silent --show-error --max-time 10 \
               "https://${fqdn}${health_path}" >/dev/null; then
               printf 'Despliegue verificado: https://%s%s\n' "$fqdn" "$health_path" \
                 >> "$GITHUB_STEP_SUMMARY"

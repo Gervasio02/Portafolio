@@ -24,14 +24,19 @@ if (
 ) {
   throw new Error("Genera secretos nuevos para producción.");
 }
+// Azure Container Apps siempre pone un proxy delante y define este nombre. Sin
+// la IP real, los límites por visitante se aplicarían a todos juntos.
+const proxied =
+  process.env.TRUST_PROXY ?? (process.env.CONTAINER_APP_NAME ? "1" : "0");
 const db = new PrismaClient();
 const port = Number(process.env.PORT ?? 3001);
 const app = createApp(db, {
   accessSecret,
   refreshSecret,
   production,
+  demoLimit: production ? 10 : 1000,
   origin: process.env.APP_ORIGIN,
-  trustProxy: process.env.TRUST_PROXY === "1" ? 1 : undefined,
+  trustProxy: proxied === "1" ? 1 : undefined,
   log: (entry) => console.log(JSON.stringify(entry)),
 });
 const server = app.listen(port, () =>

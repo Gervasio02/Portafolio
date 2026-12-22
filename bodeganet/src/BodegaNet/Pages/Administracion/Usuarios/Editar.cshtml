@@ -1,0 +1,58 @@
+@page "{id:int}"
+@model BodegaNet.Pages.Administracion.Usuarios.EditarModel
+@{
+    ViewData["Title"] = "Editar cuenta";
+}
+<div class="titulo-pagina">
+    <h1>Cuenta de @Model.Cuenta.Nombre</h1>
+    <a asp-page="/Administracion/Usuarios/Index">Volver a usuarios</a>
+</div>
+<p class="tenue">@Model.Cuenta.Correo</p>
+<div asp-validation-summary="ModelOnly" class="aviso aviso-error estrecha" role="alert"></div>
+<form method="post" class="formulario estrecha" novalidate>
+    <h2>Datos y permisos</h2>
+    <div class="campo">
+        <label asp-for="Datos.Nombre"></label>
+        <input asp-for="Datos.Nombre" maxlength="80" autocomplete="off" />
+        <span asp-validation-for="Datos.Nombre" class="error"></span>
+    </div>
+    @if (Model.EsPropia)
+    {
+        <input type="hidden" asp-for="Datos.Rol" />
+        <input type="hidden" name="Datos.Activo" value="true" />
+        <p class="ayuda">Tu rol y tu estado los cambia otro administrador, para que nadie se quede sin acceso por error.</p>
+        <span asp-validation-for="Datos.Rol" class="error"></span>
+    }
+    else
+    {
+        <div class="campo">
+            <label asp-for="Datos.Rol"></label>
+            <select asp-for="Datos.Rol" asp-items="new SelectList(Roles.Todos)"></select>
+            <span asp-validation-for="Datos.Rol" class="error"></span>
+        </div>
+        <div class="campo-check">
+            <input asp-for="Datos.Activo" />
+            <label asp-for="Datos.Activo">Puede entrar a BodegaNet</label>
+            <span asp-validation-for="Datos.Activo" class="error"></span>
+        </div>
+        <p class="ayuda">Si cambias el rol o le quitas el acceso, su sesión abierta se cierra de inmediato. Su historial se conserva.</p>
+    }
+    <div class="acciones"><button type="submit" class="boton">Guardar cambios</button></div>
+</form>
+@if (Model.EsPropia)
+{
+    <p><a asp-page="/Cuenta">Cambiar mi clave</a></p>
+}
+else
+{
+    <form method="post" asp-page-handler="Clave" class="formulario estrecha" novalidate>
+        <h2>Asignar una clave nueva</h2>
+        <div class="campo">
+            <label for="Datos_Clave">Clave nueva</label>
+            <input id="Datos_Clave" asp-for="Datos.Clave" type="password" autocomplete="new-password" />
+            <span class="ayuda">Al menos @ServicioUsuarios.ClaveMinima caracteres. Sus sesiones abiertas se cierran.</span>
+            <span asp-validation-for="Datos.Clave" class="error"></span>
+        </div>
+        <div class="acciones"><button type="submit" class="boton boton-secundario">Asignar clave</button></div>
+    </form>
+}

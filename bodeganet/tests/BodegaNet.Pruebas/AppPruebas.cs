@@ -39,6 +39,24 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     }
 
     [Fact]
+    public async Task SoloSaludSePuedeLeerDesdeOtroOrigenYSinCredenciales()
+    {
+        var cliente = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        cliente.DefaultRequestHeaders.Add("Origin", "https://portal.example");
+
+        var salud = await cliente.GetAsync("/health");
+        Assert.Equal("*", salud.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.False(salud.Headers.Contains("Access-Control-Allow-Credentials"));
+        Assert.Equal("""{"estado":"ok","servicio":"bodeganet"}""", await salud.Content.ReadAsStringAsync());
+
+        foreach (var ruta in new[] { "/", "/Login", "/api/resumen", "/api/productos", "/css/site.css", "/no-existe" })
+        {
+            var otra = await cliente.GetAsync(ruta);
+            Assert.False(otra.Headers.Contains("Access-Control-Allow-Origin"), ruta);
+        }
+    }
+
+    [Fact]
     public async Task SinSesionLaInterfazRedirigeAlLoginYLaApiResponde401()
     {
         var cliente = Cliente();
@@ -115,7 +133,8 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
 
         var alertas = await cliente.GetFromJsonAsync<JsonElement>("/api/alertas");
         var skus = alertas.EnumerateArray().Select(a => a.GetProperty("sku").GetString()).ToList();
-        Assert.Equal(new string?[] { "EMB-003", "LIM-001", "SEG-002" }, skus);
+        // Primero lo más cerca de agotarse: queda el 50 % del mínimo, luego el 63 % y el 93 %.
+        Assert.Equal(new string?[] { "LIM-001", "EMB-003", "SEG-002" }, skus);
 
         var resumen = await cliente.GetFromJsonAsync<JsonElement>("/api/resumen");
         Assert.True(resumen.GetProperty("valorTotal").GetDecimal() > 0);

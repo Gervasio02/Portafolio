@@ -1,14 +1,22 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
+import {
+  Prisma,
+  type Actor,
+  type PrismaClient,
+  type Status,
+  type StockReason,
+} from "@prisma/client";
 import { checkoutSchema, type AddressInput } from "./validation";
+import { visibleTo } from "./access";
+import { money } from "./money";
 
 export class CommerceError extends Error {}
 
-export const money = (value: number) =>
-  new Intl.NumberFormat("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  }).format(value);
+type Tx = Prisma.TransactionClient;
+export const maxOrdersPerHour = 12;
+export const returnDays = 30;
+const day = 86_400_000;
+
+export const shortId = (id: string) => id.slice(-8).toUpperCase();
 
 export function calculateTotal(lines: { price: number; quantity: number }[]) {
   return lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
@@ -21,15 +29,31 @@ export function variantPrice(basePrice: number, adjustment: number) {
   return price;
 }
 
-export function nextStatus(
-  status:
-    | "PAID"
-    | "SHIPPED"
-    | "DELIVERED"
-    | "CANCELLED"
-    | "RETURN_REQUESTED"
-    | "RETURNED",
-) {
+/** Lo que ve un cliente en el catálogo: precio más bajo y si queda algo. */
+export function offer(product: {
+  price: number;
+  stock: number;
+  variants: { priceAdjustment: number; stock: number }[];
+}) {
+  const options = [
+    // Con variantes, la versión estándar solo se ofrece si tiene unidades.
+    ...(product.stock > 0 || !product.variants.length
+      ? [{ price: product.price, stock: product.stock }]
+      : []),
+    ...product.variants.map((variant) => ({
+      price: product.price + variant.priceAdjustment,
+      stock: variant.stock,
+    })),
+  ];
+  const prices = options.map((option) => option.price);
+  return {
+    from: Math.min(...prices),
+    varies: new Set(prices).size > 1,
+    stock: options.reduce((sum, option) => sum + option.stock, 0),
+  };
+}
+
+export function nextStatus(status: Status) {
   if (status === "PAID") return "SHIPPED";
   if (status === "SHIPPED") return "DELIVERED";
   return null;
@@ -41,6 +65,102 @@ export function isPrismaError(error: unknown, code: string) {
   );
 }
 
+type StockChange = {
+  productId: string;
+  variantId: string | null;
+  delta: number;
+  reason: StockReason;
+  note?: string | null;
+  orderId?: string;
+};
+
+/**
+ * Único camino para mover stock. La condición viaja en el UPDATE, así que dos
+ * operaciones simultáneas nunca dejan unidades negativas ni se pisan.
+ * Devuelve false si no alcanza el stock o el artículo no existe.
+ */
+export async function moveStock(tx: Tx, change: StockChange) {
+  const { productId, variantId, delta, reason, note, orderId } = change;
+  const enough = delta < 0 ? { gte: -delta } : undefined;
+  let balance: number;
+  try {
+    const updated = variantId
+      ? await tx.productVariant.update({
+          where: { id: variantId, productId, stock: enough },
+          data: { stock: { increment: delta } },
+          select: { stock: true },
+        })
+      : await tx.product.update({
+          where: { id: productId, stock: enough },
+          data: { stock: { increment: delta } },
+          select: { stock: true },
+        });
+    balance = updated.stock;
+  } catch (error) {
+    if (isPrismaError(error, "P2025")) return false;
+    throw error;
+  }
+  await tx.stockMovement.create({
+    data: {
+      productId,
+      variantId,
+      delta,
+      balance,
+      reason,
+      note: note || null,
+      orderId,
+    },
+  });
+  return true;
+}
+
+const record = (
+  tx: Tx,
+  orderId: string,
+  status: Status,
+  actor: Actor,
+  note?: string | null,
+) =>
+  tx.orderEvent.create({
+    data: { orderId, status, actor, note: note || null },
+  });
+
+// Mismo orden de bloqueo en compras y reposiciones para no provocar interbloqueos.
+const stockOrder = (
+  a: { productId: string; variantId: string | null },
+  b: { productId: string; variantId: string | null },
+) =>
+  a.productId < b.productId
+    ? -1
+    : a.productId > b.productId
+      ? 1
+      : (a.variantId ?? "") < (b.variantId ?? "")
+        ? -1
+        : 1;
+
+async function returnUnits(
+  tx: Tx,
+  order: {
+    id: string;
+    items: { productId: string; variantId: string | null; quantity: number }[];
+  },
+  reason: "CANCELLATION" | "RETURN",
+) {
+  for (const item of [...order.items].sort(stockOrder)) {
+    const moved = await moveStock(tx, {
+      productId: item.productId,
+      variantId: item.variantId,
+      delta: item.quantity,
+      reason,
+      orderId: order.id,
+    });
+    if (!moved)
+      throw new CommerceError(
+        "No pudimos reponer el inventario de este pedido.",
+      );
+  }
+}
+
 export async function placeOrder(
   db: PrismaClient,
   userId: string,
@@ -48,35 +168,43 @@ export async function placeOrder(
 ) {
   const request = checkoutSchema.safeParse(raw);
   if (!request.success)
-    throw new CommerceError("Revisa la dirección y el método de pago.");
-  const { key, addressId, payment } = request.data;
+    throw new CommerceError(
+      "Selecciona una dirección de entrega y un resultado para el pago de prueba.",
+    );
+  const { key, addressId, payment, seen } = request.data;
   const coupon = request.data.coupon.toUpperCase();
   const where = { userId_checkoutKey: { userId, checkoutKey: key } };
   const previous = await db.order.findUnique({ where });
   if (previous) return previous;
   if (coupon && coupon !== "DEMO10")
-    throw new CommerceError("Cupón de prueba no válido.");
+    throw new CommerceError(
+      `El cupón «${coupon}» no existe. Prueba con DEMO10 o deja el campo vacío.`,
+    );
   if (payment === "decline")
     throw new CommerceError(
-      "El pago simulado fue rechazado. El carrito sigue disponible.",
+      "El pago simulado fue rechazado, como lo pediste. No se creó el pedido y tu carrito sigue igual.",
     );
 
   try {
     return await db.$transaction(async (tx) => {
-      // A database transaction lock serializes each customer's cart and checkout.
+      // Bloquea al cliente: su carrito y sus compras pasan de a una.
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
       const existing = await tx.order.findUnique({ where });
       if (existing) return existing;
 
+      const recent = await tx.order.count({
+        where: { userId, createdAt: { gte: new Date(Date.now() - 3_600_000) } },
+      });
+      if (recent >= maxOrdersPerHour)
+        throw new CommerceError(
+          `Llegaste al máximo de ${maxOrdersPerHour} compras de prueba por hora. Inténtalo más tarde.`,
+        );
       const saved = await tx.address.findFirst({
         where: { id: addressId, userId },
       });
       if (!saved)
         throw new CommerceError("Selecciona una dirección de tu cuenta.");
-      const cart = await tx.cartItem.findMany({
-        where: { userId },
-        orderBy: { productId: "asc" },
-      });
+      const cart = await tx.cartItem.findMany({ where: { userId } });
       if (!cart.length) throw new CommerceError("El carrito está vacío.");
       if (
         cart.length > 20 ||
@@ -84,7 +212,14 @@ export async function placeOrder(
       ) {
         throw new CommerceError("Revisa las cantidades del carrito.");
       }
+      const lines = cart
+        .map(({ variantId, ...line }) => ({
+          ...line,
+          variantId: variantId === "base" ? null : variantId,
+        }))
+        .sort(stockOrder);
 
+      const orderId = crypto.randomUUID();
       const items: {
         productId: string;
         name: string;
@@ -93,60 +228,39 @@ export async function placeOrder(
         variantId: string | null;
         variantName: string | null;
       }[] = [];
-      for (const line of cart) {
+      for (const line of lines) {
         const product = await tx.product.findFirst({
-          where: { id: line.productId, active: true },
+          where: { id: line.productId, ...visibleTo(userId) },
           select: { name: true, price: true },
         });
-        if (!product)
-          throw new CommerceError(
-            "Una pieza cambió de disponibilidad. Revisa el carrito.",
-          );
-        try {
-          // PostgreSQL rechecks stock after acquiring the row lock. A loser rolls back the whole purchase.
-          if (line.variantId === "base") {
-            await tx.product.update({
-              where: {
-                id: line.productId,
-                active: true,
-                stock: { gte: line.quantity },
-              },
-              data: { stock: { decrement: line.quantity } },
-            });
-            items.push({
-              productId: line.productId,
-              quantity: line.quantity,
-              ...product,
-              variantId: null,
-              variantName: null,
-            });
-          } else {
-            const variant = await tx.productVariant.update({
+        const variant = line.variantId
+          ? await tx.productVariant.findFirst({
               where: {
                 id: line.variantId,
                 productId: line.productId,
                 active: true,
-                stock: { gte: line.quantity },
               },
-              data: { stock: { decrement: line.quantity } },
-              select: { id: true, name: true, priceAdjustment: true },
-            });
-            items.push({
-              productId: line.productId,
-              quantity: line.quantity,
-              name: product.name,
-              price: variantPrice(product.price, variant.priceAdjustment),
-              variantId: variant.id,
-              variantName: variant.name,
-            });
-          }
-        } catch (error) {
-          if (!isPrismaError(error, "P2025")) throw error;
+              select: { name: true, priceAdjustment: true },
+            })
+          : null;
+        if (!product || (line.variantId && !variant))
           throw new CommerceError(
-            "Una pieza cambió de disponibilidad. Revisa el carrito.",
+            "Un producto de tu carrito ya no está a la venta. Quítalo para continuar.",
           );
-        }
+        items.push({
+          productId: line.productId,
+          variantId: line.variantId,
+          variantName: variant?.name ?? null,
+          name: product.name,
+          price: variantPrice(product.price, variant?.priceAdjustment ?? 0),
+          quantity: line.quantity,
+        });
       }
+      const subtotal = calculateTotal(items);
+      if (seen !== undefined && seen !== subtotal)
+        throw new CommerceError(
+          `Los precios cambiaron mientras comprabas. El subtotal ahora es ${money(subtotal)}. Revísalo y vuelve a confirmar.`,
+        );
 
       const address: AddressInput = {
         label: saved.label,
@@ -154,10 +268,10 @@ export async function placeOrder(
         city: saved.city,
         region: saved.region,
       };
-      const subtotal = calculateTotal(items);
       const discount = coupon === "DEMO10" ? Math.floor(subtotal / 10) : 0;
       const order = await tx.order.create({
         data: {
+          id: orderId,
           userId,
           checkoutKey: key,
           total: subtotal - discount,
@@ -167,6 +281,20 @@ export async function placeOrder(
           items: { create: items },
         },
       });
+      for (const item of items) {
+        const moved = await moveStock(tx, {
+          productId: item.productId,
+          variantId: item.variantId,
+          delta: -item.quantity,
+          reason: "SALE",
+          orderId,
+        });
+        if (!moved)
+          throw new CommerceError(
+            `Ya no quedan ${item.quantity} unidades de ${item.name}. Ajusta la cantidad en tu carrito.`,
+          );
+      }
+      await record(tx, orderId, "PAID", "CUSTOMER");
       await tx.cartItem.deleteMany({ where: { userId } });
       return order;
     });
@@ -179,20 +307,25 @@ export async function placeOrder(
   }
 }
 
-/** Cancel a paid simulated order exactly once, restoring inventory atomically. */
+/**
+ * Cancela una sola vez un pedido pagado y devuelve las unidades. `scope` limita
+ * qué pedidos puede tocar quien llama (los suyos, o los de su panel).
+ */
 export async function cancelOrder(
   db: PrismaClient,
-  userId: string,
+  scope: Prisma.OrderWhereInput,
   orderId: string,
+  actor: Actor = "CUSTOMER",
+  note?: string,
 ) {
   return db.$transaction(async (tx) => {
     const order = await tx.order.findFirst({
-      where: { id: orderId, userId },
-      include: { items: { orderBy: { productId: "asc" } } },
+      where: { AND: [{ id: orderId }, scope] },
+      include: { items: true },
     });
     if (!order) throw new CommerceError("Pedido no encontrado.");
     const changed = await tx.order.updateMany({
-      where: { id: orderId, userId, status: "PAID" },
+      where: { id: orderId, status: "PAID" },
       data: { status: "CANCELLED" },
     });
     if (!changed.count) {
@@ -202,23 +335,57 @@ export async function cancelOrder(
       if (current.status === "CANCELLED") return current;
       throw new CommerceError("Solo se puede cancelar antes del despacho.");
     }
-    for (const item of order.items) {
-      if (item.variantId)
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { increment: item.quantity } },
-        });
-      else
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        });
-    }
+    await returnUnits(tx, order, "CANCELLATION");
+    await record(tx, orderId, "CANCELLED", actor, note);
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 }
 
-/** Request one auditable return for a delivered order owned by the customer. */
+/** Avanza un pedido un paso, solo si sigue en el estado que vio la tienda. */
+export async function advanceOrder(
+  db: PrismaClient,
+  scope: Prisma.OrderWhereInput,
+  input: {
+    id: string;
+    expected: Status;
+    carrier?: string;
+    trackingCode?: string;
+  },
+) {
+  const status = nextStatus(input.expected);
+  if (!status) throw new CommerceError("Este pedido ya no puede avanzar.");
+  return db.$transaction(async (tx) => {
+    const changed = await tx.order.updateMany({
+      where: { AND: [{ id: input.id, status: input.expected }, scope] },
+      data: {
+        status,
+        ...(status === "SHIPPED" && {
+          carrier: input.carrier || null,
+          trackingCode: input.trackingCode || null,
+        }),
+      },
+    });
+    if (!changed.count)
+      throw new CommerceError(
+        "El pedido cambió de estado o no puedes modificarlo. Actualiza la página para ver cómo quedó.",
+      );
+    await record(tx, input.id, status, "STORE");
+    return status;
+  });
+}
+
+/** Desde cuándo corre el plazo: la entrega, o la compra en pedidos antiguos. */
+export function returnDeadline(order: {
+  createdAt: Date;
+  events: { status: Status; createdAt: Date }[];
+}) {
+  const delivered = order.events.find((event) => event.status === "DELIVERED");
+  return new Date(
+    (delivered?.createdAt ?? order.createdAt).getTime() + returnDays * day,
+  );
+}
+
+/** Una devolución por pedido entregado, pedida por su titular. */
 export async function requestReturn(
   db: PrismaClient,
   userId: string,
@@ -229,7 +396,10 @@ export async function requestReturn(
     await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
     const order = await tx.order.findFirst({
       where: { id: orderId, userId },
-      include: { returnRequest: true },
+      include: {
+        returnRequest: true,
+        events: { orderBy: { createdAt: "asc" } },
+      },
     });
     if (!order) throw new CommerceError("Pedido no encontrado.");
     if (order.returnRequest) return order.returnRequest;
@@ -237,9 +407,10 @@ export async function requestReturn(
       throw new CommerceError(
         "La devolución se puede solicitar después de la entrega.",
       );
-    const deadline = new Date(order.createdAt.getTime() + 30 * 86400000);
-    if (deadline < new Date())
-      throw new CommerceError("El plazo de devolución de 30 días terminó.");
+    if (returnDeadline(order) < new Date())
+      throw new CommerceError(
+        `El plazo de devolución de ${returnDays} días terminó.`,
+      );
     const created = await tx.returnRequest.create({
       data: { orderId, userId, reason },
     });
@@ -247,24 +418,23 @@ export async function requestReturn(
       where: { id: orderId },
       data: { status: "RETURN_REQUESTED" },
     });
+    await record(tx, orderId, "RETURN_REQUESTED", "CUSTOMER");
     return created;
   });
 }
 
-/**
- * Resolve a return once. Approval restores the exact base or variant stock in
- * the same transaction as the audit decision.
- */
+/** Resuelve una devolución una sola vez; al aprobarla repone el stock exacto. */
 export async function resolveReturn(
   db: PrismaClient,
+  scope: Prisma.OrderWhereInput,
   requestId: string,
   decision: "APPROVED" | "REJECTED",
   adminNote: string,
 ) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "ReturnRequest" WHERE id = ${requestId} FOR UPDATE`;
-    const request = await tx.returnRequest.findUnique({
-      where: { id: requestId },
+    const request = await tx.returnRequest.findFirst({
+      where: { id: requestId, order: scope },
       include: { order: { include: { items: true } } },
     });
     if (!request) throw new CommerceError("Solicitud no encontrada.");
@@ -275,37 +445,28 @@ export async function resolveReturn(
     if (request.order.status !== "RETURN_REQUESTED")
       throw new CommerceError("El pedido ya no admite esta decisión.");
 
-    const changed = await tx.returnRequest.updateMany({
-      where: { id: requestId, status: "REQUESTED" },
+    const resolved = await tx.returnRequest.update({
+      where: { id: requestId },
       data: {
         status: decision,
         adminNote: adminNote || null,
         resolvedAt: new Date(),
       },
     });
-    if (!changed.count)
-      throw new CommerceError("La solicitud ya fue resuelta.");
-
-    if (decision === "APPROVED") {
-      for (const item of request.order.items) {
-        if (item.variantId)
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: { stock: { increment: item.quantity } },
-          });
-        else
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { increment: item.quantity } },
-          });
-      }
-    }
+    if (decision === "APPROVED")
+      await returnUnits(tx, request.order, "RETURN");
+    const status = decision === "APPROVED" ? "RETURNED" : "DELIVERED";
     await tx.order.update({
       where: { id: request.orderId },
-      data: {
-        status: decision === "APPROVED" ? "RETURNED" : "DELIVERED",
-      },
+      data: { status },
     });
-    return tx.returnRequest.findUniqueOrThrow({ where: { id: requestId } });
+    await record(
+      tx,
+      request.orderId,
+      status,
+      "STORE",
+      decision === "REJECTED" ? "Devolución rechazada" : null,
+    );
+    return resolved;
   });
 }

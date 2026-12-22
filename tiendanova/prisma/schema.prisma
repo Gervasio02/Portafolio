@@ -11,6 +11,8 @@ datasource db {
 enum Role {
   CUSTOMER
   ADMIN
+  // Visitante que prueba el panel: solo modifica lo que él mismo creó.
+  DEMO
 }
 
 enum Category {
@@ -28,6 +30,21 @@ enum Status {
   RETURNED
 }
 
+enum StockReason {
+  INITIAL
+  SALE
+  CANCELLATION
+  RETURN
+  RESTOCK
+  ADJUSTMENT
+}
+
+enum Actor {
+  CUSTOMER
+  STORE
+  SYSTEM
+}
+
 enum ReturnStatus {
   REQUESTED
   APPROVED
@@ -40,11 +57,16 @@ model User {
   email        String          @unique
   passwordHash String
   role         Role            @default(CUSTOMER)
+  // Cuenta creada con un clic para probar el panel; se borra a los 7 días.
+  temporary    Boolean         @default(false)
+  // Cliente ficticio que da datos de ejemplo al panel. No puede iniciar sesión.
+  sample       Boolean         @default(false)
   createdAt    DateTime        @default(now())
   cart         CartItem[]
   addresses    Address[]
   orders       Order[]
   returns      ReturnRequest[]
+  products     Product[]
 }
 
 model Product {
@@ -57,13 +79,21 @@ model Product {
   stock       Int
   images      String[]
   active      Boolean          @default(true)
+  // Con dueño, el producto solo existe para esa cuenta de demostración.
+  ownerId     String?
+  minStock    Int              @default(3)
+  restockTo   Int?
+  restockedAt DateTime?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
+  owner       User?            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  movements   StockMovement[]
   cart        CartItem[]
   orderItems  OrderItem[]
   variants    ProductVariant[]
 
   @@index([active, category, price])
+  @@index([ownerId])
 }
 
 model ProductVariant {
@@ -114,14 +144,45 @@ model Order {
   coupon        String?
   status        Status         @default(PAID)
   address       Json
+  carrier       String?
+  trackingCode  String?
   createdAt     DateTime       @default(now())
   user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   items         OrderItem[]
   returnRequest ReturnRequest?
+  events        OrderEvent[]
 
   @@unique([userId, checkoutKey])
   @@index([userId, createdAt])
   @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    Status
+  actor     Actor
+  note      String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model StockMovement {
+  id        String      @id @default(cuid())
+  productId String
+  variantId String?
+  delta     Int
+  balance   Int
+  reason    StockReason
+  note      String?
+  orderId   String?
+  createdAt DateTime    @default(now())
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
 }
 
 model OrderItem {

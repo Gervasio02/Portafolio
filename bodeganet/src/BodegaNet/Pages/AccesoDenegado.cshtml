@@ -1,10 +1,18 @@
 @page
 @model AccesoDenegadoModel
 @{
-    ViewData["Title"] = "Acceso denegado";
+    ViewData["Title"] = "Sin permiso";
 }
-<section class="tarjeta estrecha">
-    <h1>No tienes permiso para esta acción</h1>
-    <p>Tu rol es <strong>@User.Rol()</strong>. Registrar movimientos requiere el rol Bodeguero o Administrador, y crear productos o bodegas, el rol Administrador.</p>
-    <p><a class="boton" href="/">Volver al panel</a></p>
+<section class="mensaje">
+    <h1>Tu rol no permite esta acción</h1>
+    <p>Entraste como <strong>@User.Rol()</strong>. Registrar movimientos requiere el rol Bodeguero o Administrador. Productos, bodegas y usuarios los maneja un Administrador.</p>
+    @if (User.EnPractica())
+    {
+        <p>Estás practicando: cambia de perfil en la barra de arriba y vuelve a intentarlo.</p>
+    }
+    else
+    {
+        <p>Si necesitas este permiso, pídeselo a quien administra las cuentas de tu empresa.</p>
+    }
+    <p><a class="boton" href="/">Volver al inicio</a></p>
 </section>

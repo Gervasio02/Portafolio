@@ -23,9 +23,11 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from .analitica import ZONA, Almacen, _origenes, _proyecto, _texto
+from .red import leer_json
 
 SERVICIOS = {"taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "labs", "flota"}
 TIPOS_CONTACTO = {"empleo", "proyecto", "consulta"}
@@ -111,6 +113,7 @@ def avisar_discord(url: str, texto: str) -> None:
 
 def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
     contacto_ip: dict[str, deque] = defaultdict(deque)
+    intentos_ip: dict[str, deque] = defaultdict(deque)
     medicion_ip: dict[str, deque] = defaultdict(deque)
     cache: dict[str, tuple[float, dict]] = {}
 
@@ -126,18 +129,6 @@ def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
     def exigir_origen(request: Request) -> None:
         if (request.headers.get("origin") or "").rstrip("/") not in _origenes():
             raise HTTPException(403, "Origen no permitido")
-
-    async def leer_json(request: Request, limite: int) -> dict:
-        crudo = await request.body()
-        if len(crudo) > limite:
-            raise HTTPException(413, "Demasiado grande")
-        try:
-            datos = json.loads(crudo or b"{}")
-        except json.JSONDecodeError:
-            raise HTTPException(400, "JSON inválido")
-        if not isinstance(datos, dict):
-            raise HTTPException(400, "JSON inválido")
-        return datos
 
     def en_cache(clave: str, calcular) -> dict:
         guardado = cache.get(clave)
@@ -157,8 +148,10 @@ def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
     @app.post("/api/contacto", tags=["portada"])
     async def contacto(request: Request, tareas: BackgroundTasks):
         exigir_origen(request)
-        if not permitido(contacto_ip, ip_cliente(request), 5, 3600):
-            return cors(request, JSONResponse({"detail": "Ya recibí varios mensajes desde tu conexión. Escríbeme por correo."}, status_code=429))
+        ip = ip_cliente(request)
+        muchos = JSONResponse({"detail": "Ya recibí varios mensajes desde tu conexión. Escríbeme por correo."}, status_code=429)
+        if not permitido(intentos_ip, ip, 40, 3600):
+            return cors(request, muchos)
         datos = await leer_json(request, 6000)
         if _texto(datos.get("sitio_web"), 100):  # campo trampa para bots
             return cors(request, Response(status_code=204))
@@ -179,7 +172,11 @@ def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
             errores["mensaje"] = "Cuéntame un poco más (al menos 20 caracteres)."
         if errores:
             return cors(request, JSONResponse({"detail": "Faltan datos", "errores": errores}, status_code=422))
-        almacen.guardar_fila(
+        # El cupo de 5 por hora cuenta mensajes enviados, no errores al escribir.
+        if not permitido(contacto_ip, ip, 5, 3600):
+            return cors(request, muchos)
+        await run_in_threadpool(
+            almacen.guardar_fila,
             "contacto_mensajes",
             {"creado": datetime.now(timezone.utc).isoformat(), "nombre": nombre, "correo": correo, "tipo": tipo, "mensaje": mensaje.strip()},
         )
@@ -209,13 +206,17 @@ def registrar(app: FastAPI, almacen: Almacen, ip_cliente, permitido) -> None:
             ok = bool(item.get("ok"))
             try:
                 ms = max(0, min(int(item.get("ms")), 120_000)) if ok else None
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 raise HTTPException(422, "Tiempo inválido")
             # Un servicio repetido en el mismo lote cuenta una sola vez.
             filas[servicio] = {"servicio": servicio, "ok": int(ok), "ms": ms}
         creado = datetime.now(timezone.utc).isoformat()
-        for fila in filas.values():
-            almacen.guardar_fila("disponibilidad", {"creado": creado, **fila})
+
+        def guardar():
+            for fila in filas.values():
+                almacen.guardar_fila("disponibilidad", {"creado": creado, **fila})
+
+        await run_in_threadpool(guardar)
         return cors(request, Response(status_code=204))
 
     @app.get("/api/publico/disponibilidad", tags=["portada"])

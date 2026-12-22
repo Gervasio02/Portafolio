@@ -1,65 +1,84 @@
 "use client";
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-const number = new Intl.NumberFormat("es-CL");
-export function SalesChart({
-  data,
-}: {
-  data: { day: string; sales: number }[];
-}) {
+import { useState } from "react";
+import { money } from "@/lib/money";
+
+type Day = { key: string; label: string; sales: number };
+
+/** Tope del eje: 1, 2 o 5 por una potencia de diez, para leer cifras redondas. */
+function niceMax(value: number) {
+  if (value <= 0) return 10_000;
+  const power = 10 ** Math.floor(Math.log10(value));
+  return [1, 2, 2.5, 5, 10].map((step) => step * power).find((n) => n >= value)!;
+}
+const compact = (value: number) =>
+  value >= 1_000_000
+    ? `$${(value / 1_000_000).toLocaleString("es-CL")} M`
+    : value >= 1000
+      ? `$${(value / 1000).toLocaleString("es-CL")} mil`
+      : `$${value}`;
+
+export function SalesChart({ days }: { days: Day[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const max = niceMax(Math.max(...days.map((day) => day.sales)));
+  const shown = active === null ? null : days[active];
+  // Con muchos días se rotulan pocos, siempre incluido el último.
+  const every = Math.ceil(days.length / 6);
   return (
-    <div
-      className="chart"
-      role="img"
-      aria-label={`Ventas de los últimos 7 días. ${data.map(({ day, sales }) => `${day}: ${number.format(sales)} pesos`).join("; ")}`}
-    >
-      <ResponsiveContainer
-        width="100%"
-        height={220}
-        minWidth={0}
-        initialDimension={{ width: 420, height: 220 }}
-      >
-        <BarChart
-          data={data}
-          margin={{ top: 12, right: 9, left: 4, bottom: 4 }}
-          accessibilityLayer={false}
+    <figure className="chart">
+      <p className="chart-read" aria-hidden>
+        {shown
+          ? `${shown.label}: ${money(shown.sales)}`
+          : "Toca una barra para ver el monto del día"}
+      </p>
+      <div className="chart-plot" aria-hidden>
+        <div className="chart-axis">
+          <span>{compact(max)}</span>
+          <span>{compact(max / 2)}</span>
+          <span>$0</span>
+        </div>
+        <div
+          className="chart-bars"
+          onPointerLeave={() => setActive(null)}
         >
-          <CartesianGrid stroke="#e5e8db" vertical={false} />
-          <XAxis
-            dataKey="day"
-            tickLine={false}
-            axisLine={false}
-            fontSize={12}
-          />
-          <YAxis
-            tickFormatter={(value) => number.format(value)}
-            tickLine={false}
-            axisLine={false}
-            fontSize={12}
-            width={75}
-          />
-          <Tooltip
-            formatter={(value) => [
-              `$${number.format(Number(value))}`,
-              "Ventas",
-            ]}
-          />
-          <Bar
-            dataKey="sales"
-            fill="#506c35"
-            radius={[6, 6, 0, 0]}
-            isAnimationActive={false}
-          />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+          {days.map((day, index) => (
+            <div
+              key={day.key}
+              className={active === index ? "slot active" : "slot"}
+              onPointerEnter={() => setActive(index)}
+              onPointerDown={() => setActive(index)}
+            >
+              <i style={{ height: `${(day.sales / max) * 100}%` }} />
+              {(days.length - 1 - index) % every === 0 && (
+                <span>{day.label}</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <details className="fold small">
+        <summary>Ver los montos en una tabla</summary>
+        <div className="table-scroll" tabIndex={0} role="group" aria-label="Ventas por día">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Día</th>
+                <th scope="col" className="num">
+                  Ventas
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...days].reverse().map((day) => (
+                <tr key={day.key}>
+                  <td>{day.label}</td>
+                  <td className="num">{money(day.sales)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </figure>
   );
 }

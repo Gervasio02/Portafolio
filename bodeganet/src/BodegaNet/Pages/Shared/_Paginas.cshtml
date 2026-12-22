@@ -1,0 +1,15 @@
+@model BodegaNet.Pages.Shared.Paginacion
+@if (Model.Paginas > 1)
+{
+    <nav class="paginas" aria-label="Páginas">
+        @if (Model.Actual > 1)
+        {
+            <a class="boton boton-fantasma" asp-page="@Model.Pagina" asp-all-route-data="Model.Ruta(Model.Actual - 1)" rel="prev">Más recientes</a>
+        }
+        <span class="tenue">Página @Formato.Numero(Model.Actual) de @Formato.Numero(Model.Paginas)</span>
+        @if (Model.Actual < Model.Paginas)
+        {
+            <a class="boton boton-fantasma" asp-page="@Model.Pagina" asp-all-route-data="Model.Ruta(Model.Actual + 1)" rel="next">Más antiguos</a>
+        }
+    </nav>
+}

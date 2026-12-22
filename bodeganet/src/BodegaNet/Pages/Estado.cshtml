@@ -1,0 +1,10 @@
+@page "{codigo:int}"
+@model EstadoModel
+@{
+    ViewData["Title"] = Model.Titulo;
+}
+<section class="mensaje">
+    <h1>@Model.Titulo</h1>
+    <p>@Model.Detalle</p>
+    <p><a class="boton" href="@Model.Destino">@Model.Accion</a></p>
+</section>

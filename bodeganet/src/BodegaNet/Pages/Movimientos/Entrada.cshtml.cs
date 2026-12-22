@@ -22,6 +22,12 @@ public sealed class EntradaModel(BodegaDbContext db, ServicioInventario inventar
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
+        var costo = 0m;
+        if (!string.IsNullOrWhiteSpace(Datos.CostoUnitario) && (!MontoChileno.Leer(Datos.CostoUnitario, out costo) || costo <= 0))
+        {
+            ModelState.AddModelError("Datos.CostoUnitario", "Escribe un costo mayor que cero, como 1.250 o 1.250,50.");
+        }
+
         if (!ModelState.IsValid)
         {
             await CargarOpcionesAsync(Datos.ProductoId, ct);
@@ -30,9 +36,9 @@ public sealed class EntradaModel(BodegaDbContext db, ServicioInventario inventar
 
         var productoId = Datos.ProductoId!.Value;
         var bodegaId = Datos.BodegaId!.Value;
-        return await RegistrarAsync(productoId, bodegaId, "Entrada registrada. Puedes ver las unidades disponibles en el historial.", () =>
+        return await RegistrarAsync(productoId, bodegaId, $"Recibiste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya están en el saldo.", () =>
             inventario.RegistrarEntradaAsync(
-                new SolicitudEntrada(productoId, bodegaId, Datos.Cantidad!.Value, Datos.CostoUnitario!.Value, Datos.Referencia),
+                new SolicitudEntrada(productoId, bodegaId, Datos.Cantidad!.Value, costo, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);
     }
 
@@ -52,11 +58,9 @@ public sealed class EntradaModel(BodegaDbContext db, ServicioInventario inventar
 
         [Display(Name = "Costo unitario")]
         [Required(ErrorMessage = "Indica el costo unitario.")]
-        [Range(typeof(decimal), "0.0001", "1000000000", ErrorMessage = "El costo unitario debe ser mayor que cero.",
-            ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
-        public decimal? CostoUnitario { get; set; }
+        public string? CostoUnitario { get; set; }
 
-        [Display(Name = "Documento o referencia")]
+        [Display(Name = "Documento o referencia (opcional)")]
         [StringLength(120, ErrorMessage = "La referencia admite hasta 120 caracteres.")]
         public string? Referencia { get; set; }
     }

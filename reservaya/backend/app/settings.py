@@ -15,6 +15,7 @@ class Settings:
     database_url: str
     jwt_secret: str
     secure_cookies: bool
+    demo_spaces: bool = True
 
     @classmethod
     def load(cls) -> "Settings":
@@ -22,4 +23,5 @@ class Settings:
             database_url=normalise_database_url(os.environ["DATABASE_URL"]),
             jwt_secret=os.environ["JWT_SECRET"],
             secure_cookies=os.getenv("COOKIE_SECURE", "true").lower() == "true",
+            demo_spaces=os.getenv("DEMO_SPACES", "true").lower() == "true",
         )

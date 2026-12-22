@@ -1,25 +1,36 @@
 import { cache } from "react";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "./db";
+import type { Panel } from "./access";
 
 export const currentUser = cache(async () => {
   const session = await auth();
   if (!session?.user?.id) return null;
   return db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      temporary: true,
+    },
   });
 });
 
-export async function requireUser() {
+export async function requireUser(returnTo?: string) {
   const user = await currentUser();
-  if (!user) redirect("/entrar");
+  if (!user) redirect(returnTo ? `/entrar?volver=${returnTo}` : "/entrar");
   return user;
 }
 
-export async function requireAdmin() {
-  const user = await requireUser();
-  if (user.role !== "ADMIN") notFound();
-  return user;
+/**
+ * Puerta del panel. La llama cada página y cada acción de /admin: el rol se lee
+ * de la base en cada petición, no del token de sesión.
+ */
+export async function requirePanel(): Promise<Panel> {
+  const user = await currentUser();
+  if (user?.role !== "ADMIN" && user?.role !== "DEMO") redirect("/panel-demo");
+  return { userId: user.id, demo: user.role === "DEMO" };
 }

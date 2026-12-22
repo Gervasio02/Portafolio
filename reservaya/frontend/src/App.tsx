@@ -1,125 +1,161 @@
-import {
-  CalendarDays,
-  LogOut,
-  MoveUpRight,
-  Trophy,
-  UserCircle,
-} from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect } from "react";
 import {
   Link,
   NavLink,
   Route,
   Routes,
+  useLocation,
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import { account, api } from "./api";
-import { AdminPage } from "./AdminPage";
 import { AuthForm } from "./AuthForm";
+import { DemoInvite } from "./DemoInvite";
 import { BookingPage } from "./BookingPage";
+import { timeOf } from "./format";
 import { HomePage } from "./HomePage";
+import { ReceiptPage } from "./ReceiptPage";
 import { ReservationsPage } from "./ReservationsPage";
+import { useDemo, useLogout, useSession } from "./session";
+import { ErrorNote, usePageTitle } from "./ui";
+
+// Quien reserva no descarga el panel del recinto.
+const AdminPage = lazy(() => import("./admin/AdminPage"));
 
 function Header() {
-  const cache = useQueryClient();
-  const navigate = useNavigate();
-  const session = useQuery({ queryKey: ["account"], queryFn: account });
-  const logout = useMutation({
-    mutationFn: () => api<void>("/auth/logout", "POST"),
-    onSuccess: () => {
-      cache.setQueryData(["account"], null);
-      cache.removeQueries({ queryKey: ["bookings"] });
-      cache.removeQueries({ queryKey: ["admin-bookings"] });
-      void navigate("/");
-    },
-  });
+  const session = useSession();
+  const logout = useLogout();
+  const demo = useDemo();
+  const account = session.data?.account;
+  const expires = session.data?.demo_expires_at;
   return (
-    <header className="topbar">
-      <div className="container header-inner">
-        <Link className="brand" to="/">
-          <span>
-            <Trophy size={18} />
-          </span>{" "}
-          Reserva<b>Ya</b>
-        </Link>
-        <nav aria-label="Navegación principal">
-          <NavLink end to="/">
-            Canchas
-          </NavLink>
-          <NavLink to="/reservas">
-            <CalendarDays size={16} /> <span>Mis reservas</span>
-          </NavLink>
-          {session.data?.role === "admin" && (
-            <NavLink to="/admin">Administración</NavLink>
-          )}
-          {session.data ? (
-            <button
-              className="chip"
-              type="button"
-              onClick={() => logout.mutate()}
-              disabled={logout.isPending}
-              aria-label="Cerrar sesión"
-            >
-              <LogOut size={16} />
-              <span>Salir</span>
-            </button>
-          ) : (
-            <Link className="chip" to="/ingresar">
-              <UserCircle size={17} />
-              <span>Ingresar</span>
-            </Link>
-          )}
-        </nav>
+    <header className="no-print">
+      <a className="skip" href="#contenido">
+        Saltar al contenido
+      </a>
+      <div className="topbar">
+        <div className="container topbar-inner">
+          <Link className="brand" to="/">
+            ReservaYa
+          </Link>
+          <nav aria-label="Principal">
+            <NavLink end to="/">
+              Turnos
+            </NavLink>
+            <NavLink to="/reservas">Mis reservas</NavLink>
+            {account?.role === "admin" && (
+              <NavLink to="/admin">Mi recinto</NavLink>
+            )}
+            {account ? (
+              <button
+                type="button"
+                onClick={() => logout.mutate()}
+                disabled={logout.isPending}
+              >
+                Salir
+              </button>
+            ) : (
+              !session.isPending && <NavLink to="/ingresar">Ingresar</NavLink>
+            )}
+          </nav>
+        </div>
       </div>
-      {logout.error && (
-        <p className="container error" role="alert">
-          {logout.error.message}
-        </p>
+      {expires && account && (
+        <div className="demo-bar">
+          <div className="container">
+            <p>
+              Recinto de prueba, solo tuyo. Se borra a las {timeOf(expires)}.
+              Estás como{" "}
+              <strong>{account.role === "admin" ? "dueño" : "jugador"}</strong>.
+            </p>
+            <button
+              type="button"
+              disabled={demo.isPending}
+              onClick={() =>
+                demo.mutate(account.role === "admin" ? "client" : "admin")
+              }
+            >
+              {account.role === "admin"
+                ? "Cambiar a jugador"
+                : "Cambiar a dueño"}
+            </button>
+          </div>
+        </div>
       )}
+      <div className="container">
+        <ErrorNote error={logout.error ?? demo.error} />
+      </div>
     </header>
   );
 }
 
+/** Solo rutas internas: `//otro-sitio` también empieza con barra. */
+export const safeNext = (next: string | null) =>
+  next && /^\/(?![/\\])/.test(next) ? next : null;
+
 function LoginPage() {
+  usePageTitle("Ingresar");
   const navigate = useNavigate();
   const [query] = useSearchParams();
-  const next = query.get("next") === "/reservas" ? "/reservas" : "/";
+  const next = safeNext(query.get("next"));
   return (
-    <main className="container section">
-      <div className="panel login-panel">
-        <AuthForm done={() => void navigate(next)} />
+    <main id="contenido" className="container page">
+      <div className="ticket login">
+        <AuthForm
+          done={(account) =>
+            void navigate(next ?? (account.role === "admin" ? "/admin" : "/"))
+          }
+        />
+      </div>
+      <DemoInvite />
+    </main>
+  );
+}
+
+function NotFound() {
+  usePageTitle("Página no encontrada");
+  return (
+    <main id="contenido" className="container page">
+      <div className="empty">
+        <h1>Esa página no existe</h1>
+        <Link className="button" to="/">
+          Ver turnos libres
+        </Link>
       </div>
     </main>
   );
 }
 
 export function App() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!navigator.userAgent.includes("jsdom")) window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className="app">
       <Header />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/cancha/:id" element={<BookingPage />} />
-        <Route path="/reservas" element={<ReservationsPage />} />
-        <Route path="/ingresar" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route
-          path="*"
-          element={
-            <main className="container section">
-              <h1>Página no encontrada</h1>
-              <Link to="/">Volver al inicio</Link>
-            </main>
-          }
-        />
-      </Routes>
-      <footer className="footer">
+      <Suspense
+        fallback={
+          <main id="contenido" className="container page">
+            <p role="status">Abriendo tu recinto…</p>
+          </main>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/cancha/:id" element={<BookingPage key={pathname} />} />
+          <Route path="/reservas" element={<ReservationsPage />} />
+          <Route path="/reservas/:id/comprobante" element={<ReceiptPage />} />
+          <Route path="/ingresar" element={<LoginPage />} />
+          <Route path="/admin/:tab?" element={<AdminPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+      <footer className="footer no-print">
         <div className="container">
-          <span>ReservaYa · Rancagua, Chile</span>
-          <a href="/api/docs">
-            API <MoveUpRight size={14} />
-          </a>
+          <span>
+            Centro deportivo ficticio de Rancagua, Chile. Ningún pago es real.
+          </span>
+          <a href="/api/docs">Documentación de la API</a>
         </div>
       </footer>
     </div>

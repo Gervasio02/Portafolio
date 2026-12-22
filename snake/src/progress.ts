@@ -1,6 +1,13 @@
 import type { Mode } from "./engine";
 
-export type CompletedGame = { mode: string; score: number };
+export const MODES: Mode[] = ["classic", "wrap", "timed"];
+export const MODE_LABEL: Record<Mode, string> = {
+  classic: "Clásico",
+  wrap: "Sin paredes",
+  timed: "Contrarreloj",
+};
+
+export type ModeStats = { mode: string; best: number; played: number };
 export type Achievement = {
   id: string;
   title: string;
@@ -12,67 +19,62 @@ export type Achievement = {
 export type DailyChallenge = {
   date: string;
   mode: Mode;
+  seed: number;
   target: number;
   label: string;
 };
 
-export function achievements(games: CompletedGame[]): Achievement[] {
-  const played = games.length;
-  const best = games.reduce((value, game) => Math.max(value, game.score), 0);
-  const modes = new Set(games.map((game) => game.mode)).size;
+/** Se calculan con los totales de la cuenta, no con las últimas partidas. */
+export function achievements(stats: ModeStats[]): Achievement[] {
+  const played = stats.reduce((sum, item) => sum + item.played, 0);
+  const best = stats.reduce((value, item) => Math.max(value, item.best), 0);
+  const modes = stats.filter((item) => item.played > 0).length;
+  const make = (
+    id: string,
+    title: string,
+    description: string,
+    value: number,
+    target: number,
+  ): Achievement => ({
+    id,
+    title,
+    description,
+    unlocked: value >= target,
+    progress: Math.min(value, target),
+    target,
+  });
   return [
-    {
-      id: "first",
-      title: "Primera partida",
-      description: "Guarda tu primer resultado verificado.",
-      unlocked: played >= 1,
-      progress: Math.min(played, 1),
-      target: 1,
-    },
-    {
-      id: "explorer",
-      title: "Explorador",
-      description: "Completa una partida en los tres modos.",
-      unlocked: modes >= 3,
-      progress: Math.min(modes, 3),
-      target: 3,
-    },
-    {
-      id: "century",
-      title: "Centurión",
-      description: "Consigue al menos 100 puntos.",
-      unlocked: best >= 100,
-      progress: Math.min(best, 100),
-      target: 100,
-    },
-    {
-      id: "veteran",
-      title: "Veterano",
-      description: "Guarda diez partidas verificadas.",
-      unlocked: played >= 10,
-      progress: Math.min(played, 10),
-      target: 10,
-    },
+    make("first", "Primera muda", "Guarda tu primera partida.", played, 1),
+    make("explorer", "Todo terreno", "Juega los tres modos.", modes, 3),
+    make("century", "Tres cifras", "Llega a 100 puntos.", best, 100),
+    make("veteran", "Diez vueltas", "Guarda diez partidas.", played, 10),
   ];
 }
 
+/** Fecha en Chile (AAAA-MM-DD): el desafío cambia a la misma hora para todos. */
+export function chileanDate(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santiago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
 export function dailyChallenge(date = new Date()): DailyChallenge {
-  const key = [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
-  const seed = [...key].reduce(
-    (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
-    2166136261,
-  );
-  const modes: Mode[] = ["classic", "wrap", "timed"];
-  const mode = modes[seed % modes.length];
+  const key = chileanDate(date);
+  const seed =
+    [...key].reduce(
+      (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
+      2166136261,
+    ) || 1;
+  const mode = MODES[seed % MODES.length];
   const target = 60 + (seed % 5) * 20;
   return {
     date: key,
     mode,
+    seed,
     target,
-    label: `Consigue ${target} puntos en modo ${mode === "classic" ? "Clásico" : mode === "wrap" ? "Sin paredes" : "Contrarreloj"}.`,
+    label: `Llega a ${target} puntos en ${MODE_LABEL[mode]}.`,
   };
 }

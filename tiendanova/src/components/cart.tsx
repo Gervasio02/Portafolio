@@ -2,9 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { importCart, updateCart, type FormState } from "@/app/actions";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { importCart, quoteCart, updateCart } from "@/app/actions";
+import type { FormState } from "@/lib/form-state";
+import { money } from "@/lib/money";
 import {
   parseCart,
   readCartSnapshot,
@@ -13,13 +22,18 @@ import {
   writeLocalCart,
   type LocalItem,
 } from "@/lib/cart-storage";
-import { Feedback } from "./forms";
+import { Feedback } from "./fields";
 
 type Item = LocalItem & { active?: boolean };
-const price = (amount: number) =>
-  new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(
-    amount,
-  );
+const offline = {
+  error:
+    "No hay conexión con la tienda. Revisa tu internet e inténtalo otra vez.",
+};
+const reference = ({ productId, variantId, quantity }: LocalItem) => ({
+  productId,
+  variantId,
+  quantity,
+});
 
 export function Cart({
   signedIn,
@@ -39,161 +53,196 @@ export function Cart({
   const selected: Item[] = signedIn ? items : local;
   const [pending, start] = useTransition();
   const [state, setState] = useState<FormState>({});
+  const checked = useRef(false);
   const subtotal = selected.reduce(
     (total, line) => total + line.price * line.quantity,
     0,
   );
 
-  function change(productId: string, variantId: string, quantity: number) {
+  useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
+    const saved = parseCart(readCartSnapshot());
+    if (!saved.length) return;
     start(async () => {
       if (signedIn) {
-        setState(await updateCart(productId, variantId, quantity));
+        // Se vacía antes de enviar: si el efecto se repite, no suma dos veces.
+        writeLocalCart([]);
+        try {
+          const result = await importCart(saved.map(reference));
+          if (result.error) writeLocalCart(saved);
+          setState(result);
+        } catch {
+          writeLocalCart(saved);
+          setState(offline);
+        }
         return;
       }
-      const result = writeLocalCart(
-        local.flatMap((line) =>
-          line.productId === productId && line.variantId === variantId
+      try {
+        const quotes = await quoteCart(saved.map(reference));
+        let changed = false;
+        const next = parseCart(readCartSnapshot()).map((line) => {
+          const quote = quotes.find(
+            (candidate) =>
+              candidate.productId === line.productId &&
+              candidate.variantId === line.variantId,
+          );
+          if (!quote) return line;
+          const price = quote.price ?? line.price;
+          if (price !== line.price) changed = true;
+          return { ...line, price, stock: quote.stock };
+        });
+        writeLocalCart(next);
+        if (changed)
+          setState({
+            success: "Actualizamos los precios que cambiaron desde tu visita.",
+          });
+      } catch {
+        // Sin conexión se muestra lo guardado; al comprar se comprueba todo.
+      }
+    });
+  }, [signedIn]);
+
+  function change(line: Item, quantity: number) {
+    const removed = { success: `Quitaste ${line.name}.` };
+    start(async () => {
+      if (signedIn) {
+        try {
+          const result = await updateCart(
+            line.productId,
+            line.variantId,
+            quantity,
+          );
+          setState(result.error ? result : quantity ? {} : removed);
+        } catch {
+          setState(offline);
+        }
+        return;
+      }
+      const saved = writeLocalCart(
+        local.flatMap((item) =>
+          item.productId === line.productId && item.variantId === line.variantId
             ? quantity
-              ? [{ ...line, quantity }]
+              ? [{ ...item, quantity }]
               : []
-            : [line],
+            : [item],
         ),
       );
       setState(
-        result
-          ? {}
-          : { error: "No pudimos guardar tu carrito en este navegador." },
+        !saved
+          ? { error: "Este navegador no permite guardar el carrito." }
+          : quantity
+            ? {}
+            : removed,
       );
     });
   }
 
   return (
-    <div className="cart-grid">
-      <div>
-        {signedIn && local.length > 0 && (
-          <div className="panel import-panel">
-            <p>Tienes productos guardados en este navegador.</p>
-            <button
-              type="button"
-              className="button outline"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const result = await importCart(
-                    local.map(({ productId, variantId, quantity }) => ({
-                      productId,
-                      variantId,
-                      quantity,
-                    })),
-                  );
-                  if (result.success) writeLocalCart([]);
-                  setState(result);
-                })
-              }
-            >
-              Importar mi carrito local
-            </button>
-          </div>
-        )}
-        <Feedback state={state} />
-        {selected.length ? (
+    <>
+      <Feedback state={state} />
+      {!selected.length ? (
+        <div className="empty">
+          <h2>Tu carrito está vacío</h2>
+          <p>Elige algo del catálogo y aparecerá aquí.</p>
+          <Link className="button main" href="/#catalogo">
+            Ver catálogo
+          </Link>
+        </div>
+      ) : (
+        <div className="cart-grid" aria-busy={pending}>
           <ul className="cart-list">
-            {selected.map((line) => (
-              <li
-                className="cart-line"
-                key={`${line.productId}:${line.variantId}`}
-              >
-                <Image
-                  src={line.image}
-                  alt=""
-                  width={92}
-                  height={82}
-                  className="cart-image"
-                />
-                <div className="line-title">
-                  <Link href={`/catalogo/${line.slug}`}>{line.name}</Link>
-                  {line.variantName && (
-                    <p className="muted small">{line.variantName}</p>
-                  )}
-                  <p className="muted small">{price(line.price)} por unidad</p>
-                  {(line.active === false || line.quantity > line.stock) && (
-                    <p className="error-text small">
-                      Disponibilidad actual:{" "}
-                      {line.active === false ? "agotado" : line.stock}
+            {selected.map((line) => {
+              const gone = line.active === false || line.stock === 0;
+              const limit = Math.min(25, line.stock);
+              return (
+                <li key={`${line.productId}:${line.variantId}`}>
+                  <Image src={line.image} alt="" width={92} height={92} />
+                  <div className="line-title">
+                    <Link href={`/catalogo/${line.slug}`}>{line.name}</Link>
+                    <p className="small muted">
+                      {line.variantName && `${line.variantName}, `}
+                      {money(line.price)} c/u
                     </p>
-                  )}
-                </div>
-                <div className="qty" aria-label={`Cantidad de ${line.name}`}>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Quitar una unidad de ${line.name}`}
-                    disabled={pending || line.quantity === 1}
-                    onClick={() =>
-                      change(line.productId, line.variantId, line.quantity - 1)
-                    }
+                    {gone ? (
+                      <p className="field-error">
+                        Ya no está disponible. Quítalo para continuar.
+                      </p>
+                    ) : (
+                      line.quantity > line.stock && (
+                        <p className="field-error">
+                          Solo quedan {line.stock}. Baja la cantidad.
+                        </p>
+                      )
+                    )}
+                  </div>
+                  <div
+                    className="stepper"
+                    role="group"
+                    aria-label={`Cantidad de ${line.name}`}
                   >
-                    <Minus size={15} />
-                  </button>
-                  <span>{line.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label={`Quitar una unidad de ${line.name}`}
+                      disabled={pending || gone || line.quantity === 1}
+                      onClick={() =>
+                        // Si quedó sobre el stock, un toque basta para ajustarla.
+                        change(line, Math.min(line.quantity - 1, limit))
+                      }
+                    >
+                      <Minus size={16} aria-hidden />
+                    </button>
+                    <span>{line.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label={`Agregar una unidad de ${line.name}`}
+                      disabled={pending || gone || line.quantity >= limit}
+                      onClick={() => change(line, line.quantity + 1)}
+                    >
+                      <Plus size={16} aria-hidden />
+                    </button>
+                  </div>
+                  <strong className="line-price">
+                    {money(line.price * line.quantity)}
+                  </strong>
                   <button
                     type="button"
-                    className="icon-button"
-                    aria-label={`Agregar una unidad de ${line.name}`}
-                    disabled={
-                      pending ||
-                      line.active === false ||
-                      line.quantity >= Math.min(25, line.stock)
-                    }
-                    onClick={() =>
-                      change(line.productId, line.variantId, line.quantity + 1)
-                    }
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
-                <div className="line-price">
-                  <strong>{price(line.price * line.quantity)}</strong>
-                  <button
-                    type="button"
-                    className="icon-button"
+                    className="remove"
                     aria-label={`Eliminar ${line.name}`}
                     disabled={pending}
-                    onClick={() => change(line.productId, line.variantId, 0)}
+                    onClick={() => change(line, 0)}
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={18} aria-hidden />
                   </button>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
-        ) : (
-          <div className="empty">
-            <ShoppingBag size={28} />
-            <h2>Tu carrito está vacío</h2>
-            <Link className="button outline" href="/#catalogo">
-              Explorar catálogo <ArrowRight size={17} />
-            </Link>
-          </div>
-        )}
-      </div>
-      <aside className="panel summary">
-        <h2>Resumen</h2>
-        <div className="summary-line">
-          <span>Subtotal</span>
-          <strong>{price(subtotal)}</strong>
-        </div>
-        <p className="muted small">
-          Los pagos son de prueba. La compra no genera cobros ni envíos reales.
-        </p>
-        {signedIn
-          ? selected.length > 0 && children
-          : selected.length > 0 && (
-              <Link href="/entrar?volver=carrito" className="button dark full">
-                Inicia sesión para comprar <ArrowRight size={16} />
-              </Link>
+          <aside className="receipt" aria-labelledby="summary-title">
+            <h2 id="summary-title">Tu compra de prueba</h2>
+            <p className="total">
+              <span>Subtotal</span>
+              <strong>{money(subtotal)}</strong>
+            </p>
+            {signedIn ? (
+              children
+            ) : (
+              <>
+                <Link
+                  href="/entrar?volver=carrito"
+                  className="button main wide"
+                >
+                  Inicia sesión para comprar
+                </Link>
+                <p className="small muted">
+                  Tu carrito te acompaña al entrar. El pago es simulado: no se
+                  cobra nada.
+                </p>
+              </>
             )}
-      </aside>
-    </div>
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

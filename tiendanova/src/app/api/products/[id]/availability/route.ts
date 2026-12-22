@@ -1,32 +1,31 @@
+import { visibleTo } from "@/lib/access";
 import { db } from "@/lib/db";
+import { currentUser } from "@/lib/session";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const headers = { "Cache-Control": "no-store" };
   const { id } = await params;
-  if (id.length > 40)
-    return Response.json({ error: "Producto no disponible" }, { status: 404 });
-  const product = await db.product.findUnique({
-    where: { id },
-    select: { active: true, stock: true },
-  });
-  const variantId = new URL(request.url).searchParams.get("variant");
-  const variant =
-    product?.active && variantId && variantId !== "base"
-      ? await db.productVariant.findFirst({
-          where: { id: variantId, productId: id, active: true },
-          select: { stock: true },
-        })
-      : null;
-  return Response.json(
-    {
-      stock: product?.active
-        ? variantId && variantId !== "base"
-          ? (variant?.stock ?? 0)
-          : product.stock
-        : 0,
+  const variantId = new URL(request.url).searchParams.get("variant") || "base";
+  if (id.length > 40 || variantId.length > 40)
+    return Response.json(
+      { error: "Producto no disponible" },
+      { status: 404, headers },
+    );
+  const user = await currentUser();
+  const product = await db.product.findFirst({
+    where: { id, ...visibleTo(user?.id ?? null) },
+    select: {
+      stock: true,
+      variants: {
+        where: { id: variantId, active: true },
+        select: { stock: true },
+      },
     },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  });
+  const stock =
+    variantId === "base" ? product?.stock : product?.variants[0]?.stock;
+  return Response.json({ stock: stock ?? 0 }, { headers });
 }

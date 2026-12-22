@@ -2,63 +2,82 @@
 @model BodegaNet.Pages.Bodegas.IndexModel
 @{
     ViewData["Title"] = "Bodegas";
+    var b = Model.Seleccionada;
 }
 <div class="titulo-pagina">
     <h1>Bodegas</h1>
     @if (User.EsAdministrador())
     {
-        <a class="boton" href="/Bodegas/Nueva">+ Nueva bodega</a>
+        <a class="boton" href="/Bodegas/Nueva">Crear una bodega</a>
     }
 </div>
-<p class="tenue">Elige una bodega para ver los productos que tiene disponibles.</p>
-<nav class="bodegas" aria-label="Bodegas">
-    @foreach (var b in Model.Bodegas)
-    {
-        <a class="tarjeta bodega @(b.BodegaId == Model.Seleccionada?.BodegaId ? "activa" : "")" href="/Bodegas?bodegaId=@b.BodegaId"
-           aria-current="@(b.BodegaId == Model.Seleccionada?.BodegaId ? "page" : null)">
-            <span class="bodega-codigo">@b.Codigo</span>
-            <strong>@b.Nombre</strong>
-            <span class="tenue">@b.Comuna</span>
-            <span class="bodega-valor">@Formato.Pesos(b.Valor)</span>
-            <span class="tenue">@Formato.Numero(b.Unidades) unidades</span>
-        </a>
-    }
-</nav>
-@if (Model.Seleccionada is not null)
+@if (b is null)
 {
-    <section class="tarjeta">
-        <h2>Existencias en @Model.Seleccionada.Nombre</h2>
+    <section class="vacio">
+        <h2>Todavía no hay bodegas</h2>
+        <p>@(User.EsAdministrador() ? "Crea la primera para empezar a recibir productos." : "Un administrador tiene que crear la primera.")</p>
+    </section>
+}
+else
+{
+    <nav class="pestanas" aria-label="Bodegas">
+        @foreach (var x in Model.Bodegas)
+        {
+            <a href="/Bodegas?bodegaId=@x.BodegaId" aria-current="@(x.BodegaId == b.BodegaId ? "page" : null)"><span class="sku">@x.Codigo</span> @x.Nombre@(x.Activa ? "" : " (cerrada)")</a>
+        }
+    </nav>
+    <section aria-labelledby="bodega-nombre">
+        <div class="titulo-seccion">
+            <h2 id="bodega-nombre">@b.Nombre, @b.Comuna</h2>
+            <div class="acciones">
+                @if (User.PuedeMover() && b.Activa)
+                {
+                    <a class="boton boton-secundario" asp-page="/Movimientos/Entrada" asp-route-bodegaId="@b.BodegaId">Recibir aquí</a>
+                }
+                @if (User.EsAdministrador())
+                {
+                    <a class="boton boton-fantasma" asp-page="/Bodegas/Editar" asp-route-id="@b.BodegaId">Editar bodega</a>
+                }
+                <a class="boton boton-fantasma" asp-page="/Bodegas/Index" asp-page-handler="Csv" asp-route-bodegaId="@b.BodegaId">Exportar CSV</a>
+            </div>
+        </div>
+        <dl class="resumen">
+            <div><dt>Valor guardado</dt><dd>@Formato.Pesos(b.Valor)</dd></div>
+            <div><dt>Unidades</dt><dd>@Formato.Numero(b.Unidades)</dd></div>
+            <div><dt>Productos con stock</dt><dd>@Formato.Numero(Model.Existencias.Count(e => e.Cantidad > 0))</dd></div>
+        </dl>
         @if (Model.Existencias.Count == 0)
         {
-            <p class="tenue">Esta bodega todavía no tiene stock.</p>
+            <div class="vacio">
+                <h3>Esta bodega está vacía</h3>
+                <p>Recibe productos de un proveedor o muévelos desde otra bodega.</p>
+            </div>
         }
         else
         {
-            <div class="tabla">
-                <table>
-                    <thead>
+            <table class="apilable">
+                <thead>
+                    <tr>
+                        <th scope="col">Producto</th>
+                        <th scope="col" class="num">Cantidad</th>
+                        <th scope="col">Unidad</th>
+                        <th scope="col" class="num">Costo promedio</th>
+                        <th scope="col" class="num">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Existencias)
+                    {
                         <tr>
-                            <th scope="col">SKU</th>
-                            <th scope="col">Producto</th>
-                            <th scope="col" class="num">Cantidad</th>
-                            <th scope="col" class="num">Costo prom.</th>
-                            <th scope="col" class="num">Valor</th>
+                            <td class="principal"><a class="con-sku" asp-page="/Kardex" asp-route-productoId="@e.ProductoId" asp-route-bodegaId="@e.BodegaId"><span class="sku">@e.Sku</span> @e.Producto</a></td>
+                            <td class="num" data-t="Cantidad">@Formato.Numero(e.Cantidad)</td>
+                            <td data-t="Unidad">@e.Unidad</td>
+                            <td class="num" data-t="Costo promedio">@Formato.Costo(e.CostoPromedio)</td>
+                            <td class="num" data-t="Valor">@Formato.Pesos(e.Valor)</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var e in Model.Existencias)
-                        {
-                            <tr>
-                                <td>@e.Sku</td>
-                                <td><a asp-page="/Kardex" asp-route-productoId="@e.ProductoId" asp-route-bodegaId="@e.BodegaId">@e.Producto</a></td>
-                                <td class="num">@Formato.Numero(e.Cantidad) @e.Unidad</td>
-                                <td class="num">@Formato.Costo(e.CostoPromedio)</td>
-                                <td class="num">@Formato.Pesos(e.Valor)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </tbody>
+            </table>
         }
     </section>
 }

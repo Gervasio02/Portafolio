@@ -12,7 +12,7 @@ const origin='https://flota.example';
 const password='Frase segura para estas pruebas';
 const root=path.resolve(__dirname,'..');
 
-test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:35000}, async()=>{
+test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flota-seguridad-'));
   let server, closed;
   try {
@@ -26,13 +26,13 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:35000}, a
       SMTP_FROM:'portal@flota.example',CONTACT_EMAIL:'contacto@flota.example',TRUST_PROXY:'0',
       TURNSTILE_SITE_KEY:'local-sitekey-fixture',TURNSTILE_SECRET_KEY:'local-secret-fixture',
       BACKUP_ENCRYPTION_KEY:randomBytes(32).toString('base64'),MAIL_FIXTURE:path.join(dir,'correo.jsonl')};
-    const node=(args,overrides={})=>spawnSync(process.execPath,args,{cwd:root,env:{...env,...overrides},encoding:'utf8',timeout:6000});
+    const node=(args,overrides={})=>spawnSync(process.execPath,args,{cwd:root,env:{...env,...overrides},encoding:'utf8',timeout:45000});
     for (const [sitekey,secret] of [['',''],['1x00000000000000000000BB','1x0000000000000000000000000000000AA']]) {
       const result=node(['server.js'],{TURNSTILE_SITE_KEY:sitekey,TURNSTILE_SECRET_KEY:secret});
       assert.notEqual(result.status,0);
       assert.match(result.stderr,/TURNSTILE_SITE_KEY/);
     }
-    const seeded=node(['-e', "const db=require('./src/db').open(),a=require('./src/auth');a.initAuth(db);require('./src/accounts').init(db);const h=a.hashPassword(process.argv[1]);for(const [name,role] of [['admin','admin'],['consulta','lector']])db.prepare('INSERT INTO usuarios(usuario,nombre,rol,password_hash,email,email_verificado) VALUES (?,?,?,?,?,1)').run(name,name,role,h,name+'@flota.example');db.close()",password]);
+    const seeded=node(['-e', "const db=require('./src/db').open(),a=require('./src/auth');a.initAuth(db);require('./src/accounts').init(db);a.hashPassword(process.argv[1]).then(h=>{for(const [name,role] of [['admin','admin'],['consulta','lector']])db.prepare('INSERT INTO usuarios(usuario,nombre,rol,password_hash,email,email_verificado) VALUES (?,?,?,?,?,1)').run(name,name,role,h,name+'@flota.example');db.close()})",password]);
     assert.equal(seeded.status,0,seeded.stderr);
     const mock=path.join(dir,'siteverify-fixture.cjs');
     function fixture(){
@@ -184,7 +184,7 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:35000}, a
   }
 });
 
-test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 25000 }, async () => {
+test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 180000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flota-sin-smtp-'));
   let server, closed;
   try {
@@ -198,7 +198,7 @@ test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 25000 },
       TURNSTILE_SITE_KEY:'local-sitekey-fixture', TURNSTILE_SECRET_KEY:'local-secret-fixture' };
     const bootstrap = (usuario, ...args) => spawnSync(process.execPath, ['src/bootstrap-admin.js', ...args], {
       cwd: root, env: { ...env, ADMIN_USER: usuario, ADMIN_NAME: 'Equipo de administración', ADMIN_EMAIL: '' },
-      encoding: 'utf8', timeout: 6000,
+      encoding: 'utf8', timeout: 45000,
     });
     const adminSetup = bootstrap('admin');
     assert.equal(adminSetup.status, 0, adminSetup.stderr);

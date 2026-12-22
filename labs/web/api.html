@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0812">
+  <title>API de los laboratorios · Gervasio Torres</title>
+  <link rel="icon" href="/web/marca/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/web/fuentes/fuentes.css">
+  <link rel="stylesheet" href="/web/labs.css">
+  <script src="/web/tema.js"></script>
+  <script type="module" src="/web/api.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra">
+    <a class="marca" href="/"><img src="/web/marca/emblema.svg" width="32" height="32" alt="">Laboratorios</a>
+    <nav aria-label="Laboratorios"><a href="/datalab">DataLab</a><a href="/docflow">DocFlow</a><a href="/cloudops">CloudOps</a></nav>
+    <button type="button" id="tema" class="icono" aria-label="Usar tema claro">☀</button>
+  </header>
+  <main id="contenido" tabindex="-1">
+    <h1>API de los laboratorios</h1>
+    <p class="bajada">Todo lo que hacen las tres herramientas pasa por estas rutas. Pide una sesión de prueba con <code>POST /api/guest</code> y envía el token que recibes en la cabecera <code>Authorization: Bearer …</code>. La descripción completa está en <a href="/openapi.json">openapi.json</a>.</p>
+    <div id="rutas"><p>Cargando la lista de rutas…</p></div>
+  </main>
+  <footer class="pie"><p>Demostración con datos ficticios.</p></footer>
+  <a class="volver-portafolio" href="https://gervasio.sbs/#laboratorios" title="Volver al portafolio de Gervasio Torres"><span aria-hidden="true">←</span> Portafolio</a>
+</body>
+</html>

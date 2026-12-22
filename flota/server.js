@@ -1,33 +1,36 @@
 // Servidor HTTP de Control de Flota — API JSON y archivos estáticos.
 const http = require('node:http');
+const zlib = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
 const { production, origin: configOrigin, contact, port: PORT, validEmail } = require('./src/config');
 const accounts = require('./src/accounts');
 const mail = require('./src/mail');
 const turnstile = require('./src/turnstile');
-const { isIP } = require('node:net');
 const crypto = require('node:crypto');
 const { numero, rut } = require('./public/js/validacion');
 const { open, CATEGORIAS, TIPOS, COMBUSTIBLES, ESTADOS, PROPIEDAD, TIPOS_INCIDENTE, LICENCIAS, DOCUMENTOS } = require('./src/db');
 const auth = require('./src/auth');
 const demo = require('./src/demo');
+const { ipCliente } = require('./src/red');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const db = open();
-auth.initAuth(db);
-
-accounts.init(db);
-turnstile.init(db);
-demo.preparar(db, auth);
-const dummyPassword = auth.hashPassword(crypto.randomBytes(32).toString('hex'));
-function clientIp(req) {
-  const forwarded = typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',').at(-1).trim() : '';
-  return process.env.TRUST_PROXY === '1' && isIP(forwarded) ? forwarded : req.socket.remoteAddress || 'desconocida';
+function abrir(ruta) {
+  const nueva = open(ruta);
+  auth.initAuth(nueva);
+  accounts.init(nueva);
+  turnstile.init(nueva);
+  return nueva;
 }
+const base = abrir();
+demo.retirarInvitadoCompartido(base);
+// En la demostración, `db` apunta a la copia privada del visitante que hace la petición.
+const db = demo.enrutar(base);
+const dummyPassword = auth.claveInutil();
+const clientIp = (req) => ipCliente(req, process.env.TRUST_PROXY === '1');
 
 function limitar(req, grupo, max, minutos, clave = clientIp(req)) {
-  if (!accounts.limit(db, grupo, clave, max, minutos)) throw httpError(429, `Alcanzó el límite de intentos para esta acción. Espere hasta ${minutos} minutos antes de volver a intentarlo.`, 'LIMITE_INTENTOS');
+  if (!accounts.limit(base, grupo, clave, max, minutos)) throw httpError(429, `Alcanzó el límite de intentos para esta acción. Espere hasta ${minutos} minutos antes de volver a intentarlo.`, 'LIMITE_INTENTOS');
 }
 
 // =====================================================================
@@ -48,6 +51,9 @@ function monthKeys(n) {
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const monthLabel = (k) => { const [y, m] = k.split('-'); return `${MESES[Number(m) - 1]} ${y.slice(2)}`; };
 const fmtN = (n) => Math.round(n).toLocaleString('es-CL');
+const enDias = (n) => n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`;
+const haceDias = (n) => n === 1 ? 'hace 1 día' : `hace ${n} días`;
+const fechaCL = (f) => f.split('-').reverse().join('/');
 const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
 function httpError(status, message, codigo) { return Object.assign(new Error(message), { status, codigo }); }
 const DESCONOCIDO = (x) => !x || /^(sin datos|desconocid[oa]|s\/d|n\/a|-)$/i.test(String(x).trim());
@@ -170,28 +176,30 @@ function computeAlerts(vehiculos, stats) {
       else if (m.km_restantes <= Math.max(800, m.intervalo_km * 0.1)) push(v, 'Mantención', 'media', `Mantención próxima: faltan ${fmtN(m.km_restantes)} km`, 'mantencion');
     }
     if (m.dias_restantes != null && !(m.km_restantes != null && m.km_restantes <= 0)) {
-      if (m.dias_restantes < 0) push(v, 'Mantención', 'critica', `Mantención por tiempo vencida hace ${-m.dias_restantes} días (cada ${m.intervalo_meses} meses)`, 'mantencion');
-      else if (m.dias_restantes <= 15 && !(m.km_restantes != null && m.km_restantes <= Math.max(800, m.intervalo_km * 0.1))) push(v, 'Mantención', 'media', `Mantención por tiempo en ${m.dias_restantes} días`, 'mantencion');
+      if (m.dias_restantes < 0) push(v, 'Mantención', 'critica', `Mantención por tiempo vencida ${haceDias(-m.dias_restantes)} (cada ${m.intervalo_meses} meses)`, 'mantencion');
+      else if (m.dias_restantes <= 15 && !(m.km_restantes != null && m.km_restantes <= Math.max(800, m.intervalo_km * 0.1))) push(v, 'Mantención', 'media', `Mantención por tiempo: corresponde ${enDias(m.dias_restantes)}`, 'mantencion');
     }
+    if (m.km_restantes == null && m.dias_restantes == null) push(v, 'Datos incompletos', 'baja', 'Sin registro de la última mantención: no se puede avisar la próxima', 'ficha', { seccion: 'mant' });
     for (const d of documentos(v)) {
       if (d.dias == null) continue;
-      if (d.dias < 0) push(v, 'Documentos', 'critica', `${d.nombre} vencid${d.genero} hace ${-d.dias} días`, 'documento', { campo: d.campo });
-      else if (d.dias <= 30) push(v, 'Documentos', 'alta', `${d.nombre} vence en ${d.dias} días (${d.fecha.split('-').reverse().join('/')})`, 'documento', { campo: d.campo });
+      if (d.dias < 0) push(v, 'Documentos', 'critica', `${d.nombre} vencid${d.genero} ${haceDias(-d.dias)}`, 'documento', { campo: d.campo });
+      else if (d.dias <= 30) push(v, 'Documentos', 'alta', `${d.nombre} vence ${enDias(d.dias)} (${fechaCL(d.fecha)})`, 'documento', { campo: d.campo });
     }
     const faltanDocs = documentos(v).filter((d) => !d.fecha).map((d) => d.nombre);
     if (faltanDocs.length === DOCUMENTOS.length) push(v, 'Documentos', 'media', 'Sin fechas de vencimiento registradas', 'documento');
+    else if (faltanDocs.length) push(v, 'Datos incompletos', 'baja', `Falta la fecha de vencimiento: ${faltanDocs.join(', ')}`, 'documento');
     if (s.dias_sin_lectura == null) push(v, 'Kilometraje', 'media', 'Nunca se ha registrado el kilometraje', 'km');
-    else if (s.dias_sin_lectura > 45) push(v, 'Kilometraje', 'media', `Kilometraje sin actualizar hace ${s.dias_sin_lectura} días`, 'km');
+    else if (s.dias_sin_lectura > 45) push(v, 'Kilometraje', 'media', `Kilometraje sin actualizar ${haceDias(s.dias_sin_lectura)}`, 'km');
     if (s.prom_mensual > 0 && s.gasto_mes > 2.5 * s.prom_mensual && s.gasto_mes - s.prom_mensual > 300000)
-      push(v, 'Gasto inusual', 'alta', `Gastó ${(s.gasto_mes / s.prom_mensual).toFixed(1)} veces su promedio este mes`, 'gastos');
+      push(v, 'Gasto inusual', 'alta', `Gastó ${(s.gasto_mes / s.prom_mensual).toFixed(1).replace('.', ',')} veces su promedio este mes`, 'gastos');
     if (v.rendimiento_ref && s.rend_90 && s.rend_90 < v.rendimiento_ref * 0.8)
-      push(v, 'Consumo de combustible', 'alta', `Rinde ${s.rend_90.toFixed(1)} km/l; lo esperado es ${v.rendimiento_ref} km/l (${Math.round((1 - s.rend_90 / v.rendimiento_ref) * 100)}% peor)`, 'gastos');
+      push(v, 'Consumo de combustible', 'alta', `Rinde ${s.rend_90.toFixed(1).replace('.', ',')} km/l; lo esperado es ${String(v.rendimiento_ref).replace('.', ',')} km/l (${Math.round((1 - s.rend_90 / v.rendimiento_ref) * 100)}% peor)`, 'gastos');
     if (v.conductor_id) {
       const c = conductores.get(v.conductor_id);
       if (c && c.activo && c.venc_licencia) {
         const d = daysBetween(hoy, c.venc_licencia);
-        if (d < 0) push(v, 'Licencia de conducir', 'critica', `Licencia de ${c.nombre} vencida hace ${-d} días`, 'licencia', { conductor_id: c.id, conductor: c.nombre });
-        else if (d <= 30) push(v, 'Licencia de conducir', 'alta', `Licencia de ${c.nombre} vence en ${d} días`, 'licencia', { conductor_id: c.id, conductor: c.nombre });
+        if (d < 0) push(v, 'Licencia de conducir', 'critica', `Licencia de ${c.nombre} vencida ${haceDias(-d)}`, 'licencia', { conductor_id: c.id, conductor: c.nombre });
+        else if (d <= 30) push(v, 'Licencia de conducir', 'alta', `Licencia de ${c.nombre} vence ${enDias(d)}`, 'licencia', { conductor_id: c.id, conductor: c.nombre });
       }
     } else if (v.estado === 'Activo') push(v, 'Datos incompletos', 'baja', 'Sin conductor asignado', 'ficha');
     if (!datosCompletos(v)) {
@@ -203,15 +211,15 @@ function computeAlerts(vehiculos, stats) {
   for (const c of conductores.values()) {
     if (!c.activo || conVehiculo.has(c.id) || !c.venc_licencia) continue;
     const d = daysBetween(hoy, c.venc_licencia);
-    if (d < 0) push(null, 'Licencia de conducir', 'alta', `Licencia de ${c.nombre} vencida hace ${-d} días (sin vehículo asignado)`, 'licencia', { conductor_id: c.id, conductor: c.nombre, sede: c.sede });
-    else if (d <= 30) push(null, 'Licencia de conducir', 'media', `Licencia de ${c.nombre} vence en ${d} días`, 'licencia', { conductor_id: c.id, conductor: c.nombre, sede: c.sede });
+    if (d < 0) push(null, 'Licencia de conducir', 'alta', `Licencia de ${c.nombre} vencida ${haceDias(-d)} (sin vehículo asignado)`, 'licencia', { conductor_id: c.id, conductor: c.nombre, sede: c.sede });
+    else if (d <= 30) push(null, 'Licencia de conducir', 'media', `Licencia de ${c.nombre} vence ${enDias(d)}`, 'licencia', { conductor_id: c.id, conductor: c.nombre, sede: c.sede });
   }
   // Incidentes abiertos
   const porId = new Map(vehiculos.map((v) => [v.id, v]));
   for (const i of db.prepare("SELECT * FROM incidentes WHERE estado = 'Abierto'").all()) {
     const v = porId.get(i.vehiculo_id); if (!v) continue;
     const d = daysBetween(i.fecha, hoy);
-    push(v, 'Incidente', d > 30 ? 'alta' : 'media', `${i.tipo} abierto hace ${d} días${i.descripcion ? ': ' + i.descripcion : ''}`, 'incidente', { incidente_id: i.id });
+    push(v, 'Incidente', d > 30 ? 'alta' : 'media', `${i.tipo}: abierto ${d ? haceDias(d) : 'hoy'}${i.descripcion ? ': ' + i.descripcion : ''}`, 'incidente', { incidente_id: i.id });
   }
   const orden = { critica: 0, alta: 1, media: 2, baja: 3 };
   out.sort((a, b) => orden[a.nivel] - orden[b.nivel] || String(a.patente || a.conductor).localeCompare(String(b.patente || b.conductor)));
@@ -240,6 +248,21 @@ const NUM_DECIMAL = ['rendimiento_ref'];
 const FECHAS_VEH = ['fecha_compra', 'fecha_ult_servicio', 'venc_permiso', 'venc_soap', 'venc_revision', 'venc_seguro'];
 const ETIQUETA = { anio: 'año', km_actual: 'kilometraje', prox_servicio_km: 'próxima mantención', intervalo_km: 'intervalo de km', intervalo_meses: 'intervalo de meses', km_ult_servicio: 'km última mantención', valor_compra: 'valor de compra', rendimiento_ref: 'rendimiento esperado', fecha_compra: 'fecha de compra', fecha_ult_servicio: 'fecha última mantención', venc_permiso: 'permiso de circulación', venc_soap: 'SOAP', venc_revision: 'revisión técnica', venc_seguro: 'seguro' };
 
+// Un año mal digitado (2062 por 2026) apagaría la alerta para siempre.
+function validarVencimiento(f, campo) {
+  const anio = Number(f.slice(0, 4)), actual = new Date().getFullYear();
+  if (anio < 2000 || anio > actual + 12) throw httpError(400, `Revise el año del vencimiento de ${campo}: ${fechaCL(f)}.`);
+}
+function validarSalto(patente, antes, km, dias, confirmar) {
+  if (antes > 0 && km - antes > 3000 * Math.max(1, dias) && confirmar !== true)
+    throw httpError(422, `${patente}: el salto de ${fmtN(km - antes)} km parece muy grande. Revise el número.`, 'CONFIRMAR_KM');
+}
+// Km del odómetro en una fecha: la última lectura hasta ese día o, si no hay, la primera posterior.
+function kmEnFecha(id, fecha) {
+  return (db.prepare('SELECT km FROM lecturas_km WHERE vehiculo_id = ? AND fecha <= ? ORDER BY fecha DESC, km DESC LIMIT 1').get(id, fecha)
+    || db.prepare('SELECT km FROM lecturas_km WHERE vehiculo_id = ? ORDER BY fecha, km LIMIT 1').get(id))?.km ?? null;
+}
+
 function limpiarVehiculo(b, parcial = false) {
   const v = {};
   for (const c of CAMPOS_VEH) {
@@ -255,7 +278,7 @@ function limpiarVehiculo(b, parcial = false) {
       if ((NUM_ENTEROS.includes(c) && !Number.isSafeInteger(x)) || x > (c === 'valor_compra' ? 5_000_000_000 : 10_000_000)) throw httpError(400, 'Valor fuera de rango en ' + (ETIQUETA[c] || c));
       if (['intervalo_km','intervalo_meses','rendimiento_ref','conductor_id'].includes(c) && x === 0) throw httpError(400, 'El valor debe ser mayor a cero en ' + (ETIQUETA[c] || c));
     }
-    if (x !== null && FECHAS_VEH.includes(c)) { x = normFecha(x); if (!x) throw httpError(400, `Fecha inválida en "${ETIQUETA[c]}" (use AAAA-MM-DD o DD/MM/AAAA)`); }
+    if (x !== null && FECHAS_VEH.includes(c)) { x = normFecha(x); if (!x) throw httpError(400, `Fecha inválida en "${ETIQUETA[c]}" (use AAAA-MM-DD o DD/MM/AAAA)`); if (c.startsWith('venc_')) validarVencimiento(x, ETIQUETA[c]); }
     v[c] = x;
   }
   if ('patente' in v) {
@@ -358,6 +381,7 @@ function serieMensual(meses, rows) {
 function crearVehiculo(b) {
   const v = limpiarVehiculo(b);
   if (db.prepare('SELECT 1 FROM vehiculos WHERE patente = ?').get(v.patente)) throw httpError(409, `Ya existe un vehículo con patente ${v.patente}`);
+  if (v.km_actual > 0 && v.km_ult_servicio > v.km_actual) throw httpError(400, 'El km de la última mantención no puede ser mayor que el kilometraje actual.');
   if (v.intervalo_km == null) v.intervalo_km = { Moto: 5000, 'Camión': 15000 }[v.tipo] || 10000;
   if (v.intervalo_meses == null) v.intervalo_meses = 6;
   const cols = Object.keys(v);
@@ -367,13 +391,19 @@ function crearVehiculo(b) {
   normalizarServicio(id);
   return { id };
 }
-function actualizarVehiculo(id, b) {
+function actualizarVehiculo(id, b, confirmar = b.confirmar) {
   const prev = db.prepare('SELECT * FROM vehiculos WHERE id = ?').get(id);
   if (!prev) throw httpError(404, 'Vehículo no encontrado');
   const v = limpiarVehiculo(b, true);
   if (v.patente && v.patente !== prev.patente && db.prepare('SELECT 1 FROM vehiculos WHERE patente = ?').get(v.patente)) throw httpError(409, `Ya existe un vehículo con patente ${v.patente}`);
   if ('km_actual' in v && v.km_actual < prev.km_actual)
     throw httpError(400, `El kilometraje no puede bajar (último: ${fmtN(prev.km_actual)} km). Si fue un error de digitación, elimine la lectura incorrecta en la pestaña "Kilometraje".`);
+  if ('km_actual' in v) {
+    const ultima = db.prepare('SELECT MAX(fecha) f FROM lecturas_km WHERE vehiculo_id = ?').get(id).f;
+    validarSalto(prev.patente, prev.km_actual, v.km_actual, ultima ? daysBetween(ultima, today()) : 1, confirmar);
+  }
+  const kmFinal = v.km_actual ?? prev.km_actual;
+  if (v.km_ult_servicio != null && kmFinal > 0 && v.km_ult_servicio > kmFinal) throw httpError(400, `El km de la última mantención no puede ser mayor que el kilometraje actual (${fmtN(kmFinal)} km).`);
   // Si cambian el km de la última mantención, la próxima se recalcula
   if (v.km_ult_servicio != null) v.prox_servicio_km = null;
   else if (v.prox_servicio_km != null) v.km_ult_servicio = null;
@@ -396,8 +426,8 @@ function registrarKm(id, b) {
   if (antes && km < antes.km) throw httpError(400, `${v.patente}: el kilometraje no puede ser menor que la lectura anterior (${fmtN(antes.km)} km el ${antes.fecha.split('-').reverse().join('/')})`);
   const despues = db.prepare('SELECT km, fecha FROM lecturas_km WHERE vehiculo_id = ? AND fecha > ? ORDER BY fecha ASC, km ASC LIMIT 1').get(id, fecha);
   if (despues && km > despues.km) throw httpError(400, `${v.patente}: hay una lectura posterior menor (${fmtN(despues.km)} km el ${despues.fecha.split('-').reverse().join('/')})`);
-  if (antes && km - antes.km > 3000 * Math.max(1, daysBetween(antes.fecha, fecha)) && b.confirmar !== true)
-    throw httpError(422, `${v.patente}: el salto de ${fmtN(km - antes.km)} km parece muy grande. Revise el número.`);
+  if (antes) validarSalto(v.patente, antes.km, km, daysBetween(antes.fecha, fecha), b.confirmar);
+  if (antes && antes.km === km && antes.fecha === fecha) return { ok: true, repetida: true };
   db.prepare('INSERT INTO lecturas_km (vehiculo_id, fecha, km) VALUES (?,?,?)').run(id, fecha, km);
   if (km > v.km_actual) db.prepare('UPDATE vehiculos SET km_actual = ? WHERE id = ?').run(km, id);
   return { ok: true };
@@ -408,7 +438,9 @@ function registrarKmLote(items) {
   db.exec('BEGIN');
   try {
     for (const it of items) {
-      try { registrarKm(Number(it.vehiculo_id), it); res.guardados++; } catch (e) { res.errores.push({ vehiculo_id: it.vehiculo_id, error: e.message }); }
+      if (!it || typeof it !== 'object') throw httpError(400, 'Una de las lecturas no tiene el formato esperado.');
+      try { registrarKm(Number(it.vehiculo_id), it); res.guardados++; }
+      catch (e) { if (!e.status) throw e; res.errores.push({ vehiculo_id: it.vehiculo_id, error: e.message, codigo: e.codigo }); }
     }
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -420,8 +452,10 @@ function registrarKmLote(items) {
 // =====================================================================
 function listarGastos(q, exportar = false) {
   const where = [], args = [];
-  if (q.desde) { where.push('g.fecha >= ?'); args.push(q.desde); }
-  if (q.hasta) { where.push('g.fecha <= ?'); args.push(q.hasta); }
+  for (const k of ['desde', 'hasta']) if (q[k] && !normFecha(q[k])) throw httpError(400, `La fecha «${k}» no es válida.`);
+  if (q.desde && q.hasta && normFecha(q.desde) > normFecha(q.hasta)) throw httpError(400, 'La fecha «desde» es posterior a la fecha «hasta». Corrija el rango.');
+  if (q.desde) { where.push('g.fecha >= ?'); args.push(normFecha(q.desde)); }
+  if (q.hasta) { where.push('g.fecha <= ?'); args.push(normFecha(q.hasta)); }
   if (q.categoria) { where.push('g.categoria = ?'); args.push(q.categoria); }
   if (q.vehiculo_id) { where.push('g.vehiculo_id = ?'); args.push(Number(q.vehiculo_id)); }
   if (q.sede) { where.push('v.sede = ?'); args.push(q.sede); }
@@ -451,6 +485,13 @@ function crearGasto(b) {
   if (litros != null && (!Number.isFinite(litros) || litros <= 0 || litros > 2000)) throw httpError(400, 'Litros inválidos');
   const km = b.km === '' || b.km == null ? null : numero(b.km);
   if (km != null && (!Number.isSafeInteger(km) || km < 0 || km > 10_000_000)) throw httpError(400, 'Kilometraje inválido');
+  // Un odómetro mal digitado en una boleta distorsiona el rendimiento y el costo por km.
+  if (km) {
+    const antes = db.prepare('SELECT MAX(km) km FROM lecturas_km WHERE vehiculo_id = ? AND fecha < ?').get(vehiculo_id, fecha).km;
+    const despues = db.prepare('SELECT MIN(km) km FROM lecturas_km WHERE vehiculo_id = ? AND fecha > ?').get(vehiculo_id, fecha).km;
+    if (antes != null && km < antes) throw httpError(400, `El kilometraje no calza: antes del ${fechaCL(fecha)} el odómetro de ${v.patente} ya marcaba ${fmtN(antes)} km.`);
+    if (despues != null && km > despues) throw httpError(400, `El kilometraje no calza: después del ${fechaCL(fecha)} el odómetro de ${v.patente} marcaba ${fmtN(despues)} km.`);
+  }
   const preventivo = b.categoria === 'Mantenimiento' && (b.preventivo === true || b.preventivo === 'on' || b.preventivo === '1') ? 1 : 0;
   const reinicioMantencion = !!(preventivo && (!v.fecha_ult_servicio || fecha >= v.fecha_ult_servicio));
   db.exec('BEGIN');
@@ -459,12 +500,31 @@ function crearGasto(b) {
     const r = db.prepare('INSERT INTO gastos (vehiculo_id, fecha, categoria, monto, litros, km, proveedor, descripcion, preventivo, comprobante) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(vehiculo_id, fecha, b.categoria, monto, litros, km, texto(b.proveedor, 'proveedor'), texto(b.descripcion, 'descripción', 2000), preventivo, texto(b.comprobante, 'comprobante', 80));
     if (reinicioMantencion) {
-      const kmServ = km || db.prepare('SELECT km_actual FROM vehiculos WHERE id = ?').get(vehiculo_id).km_actual;
+      const kmServ = km || kmEnFecha(vehiculo_id, fecha) || v.km_actual;
       db.prepare('UPDATE vehiculos SET km_ult_servicio = ?, fecha_ult_servicio = ? WHERE id = ?').run(kmServ || null, fecha, vehiculo_id);
       normalizarServicio(vehiculo_id);
     }
     db.exec('COMMIT');
     return { id: Number(r.lastInsertRowid), preventivo, reinicio_mantencion: reinicioMantencion };
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
+// Si se borra la mantención que servía de referencia, manda la preventiva anterior. Sin ninguna, queda sin dato.
+function eliminarGasto(g) {
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM gastos WHERE id = ?').run(g.id);
+    let mantencion;
+    const v = db.prepare('SELECT fecha_ult_servicio f FROM vehiculos WHERE id = ?').get(g.vehiculo_id);
+    if (g.preventivo && v.f === g.fecha) {
+      const otra = db.prepare('SELECT fecha, km FROM gastos WHERE vehiculo_id = ? AND preventivo = 1 ORDER BY fecha DESC, id DESC LIMIT 1').get(g.vehiculo_id);
+      db.prepare('UPDATE vehiculos SET fecha_ult_servicio = ?, km_ult_servicio = ?, prox_servicio_km = NULL WHERE id = ?')
+        .run(otra?.fecha ?? null, otra ? otra.km || kmEnFecha(g.vehiculo_id, otra.fecha) : null, g.vehiculo_id);
+      normalizarServicio(g.vehiculo_id);
+      mantencion = otra ? 'anterior' : 'sin_datos';
+    }
+    db.exec('COMMIT');
+    return { ok: true, mantencion };
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
@@ -507,7 +567,7 @@ function limpiarConductor(b, parcial = false, id = -1) {
     if (!(k in b)) continue;
     let x = typeof b[k] === 'string' ? b[k].trim() : b[k];
     if (x === '' || x === undefined) x = null;
-    if (k === 'venc_licencia' && x) { x = normFecha(x); if (!x) throw httpError(400, 'Fecha de vencimiento de licencia inválida'); }
+    if (k === 'venc_licencia' && x) { x = normFecha(x); if (!x) throw httpError(400, 'Fecha de vencimiento de licencia inválida'); validarVencimiento(x, 'la licencia'); }
     if (k === 'activo') x = x === false || x === 0 || x === '0' ? 0 : 1;
     if (k === 'licencia_clase' && x && !LICENCIAS.includes(x)) throw httpError(400, `Clase de licencia inválida. Opciones: ${LICENCIAS.join(', ')}`);
     if (!['activo', 'venc_licencia'].includes(k)) x = texto(x, k, k === 'notas' ? 2000 : k === 'email' ? 254 : 120);
@@ -538,8 +598,8 @@ function listarConductores(q = {}) {
   rows = rows.map((c) => ({ ...c, dias_licencia: c.venc_licencia ? daysBetween(hoy, c.venc_licencia) : null }));
   if (q.q) { const t = q.q.toLowerCase(); rows = rows.filter((c) => [c.nombre, c.rut, c.vehiculos, c.sede, c.telefono].some((x) => x && String(x).toLowerCase().includes(t))); }
   if (q.sede) rows = rows.filter((c) => c.sede === q.sede);
-  if (q.licencia === 'vencida') rows = rows.filter((c) => c.dias_licencia != null && c.dias_licencia < 0);
-  if (q.licencia === 'por_vencer') rows = rows.filter((c) => c.dias_licencia != null && c.dias_licencia >= 0 && c.dias_licencia <= 30);
+  if (q.licencia === 'vencida') rows = rows.filter((c) => c.activo && c.dias_licencia != null && c.dias_licencia < 0);
+  if (q.licencia === 'por_vencer') rows = rows.filter((c) => c.activo && c.dias_licencia != null && c.dias_licencia >= 0 && c.dias_licencia <= 30);
   if (q.sin_vehiculo === '1') rows = rows.filter((c) => !c.vehiculos && c.activo);
   return rows;
 }
@@ -583,6 +643,24 @@ function listarIncidentes(q) {
 // =====================================================================
 // Panel
 // =====================================================================
+// Lo que se cumple en los próximos 60 días, en orden. Para mantenciones por km estima la fecha con el uso mensual.
+function agenda(vehiculos, plazo = 60) {
+  const hoy = today(), out = [];
+  const agregar = (fecha, x) => { const dias = daysBetween(hoy, fecha); if (dias >= 0 && dias <= plazo) out.push({ fecha, dias, ...x }); };
+  for (const v of vehiculos) {
+    if (v.estado === 'Inactivo') continue;
+    const base = { vehiculo_id: v.id, quien: v.patente };
+    for (const d of documentos(v)) if (d.fecha) agregar(d.fecha, { ...base, que: d.nombre });
+    const m = mantencion(v);
+    const porKm = m.km_restantes > 0 && v.km_mes > 0 ? addDays(hoy, Math.min(36500, Math.round(m.km_restantes / v.km_mes * 30.44))) : null;
+    if (m.km_restantes != null && m.km_restantes <= 0) continue; // ya vencida: está en las alertas
+    if (porKm && (!m.prox_fecha || porKm < m.prox_fecha)) agregar(porKm, { ...base, que: 'Mantención por km', estimada: true });
+    else if (m.prox_fecha) agregar(m.prox_fecha, { ...base, que: 'Mantención por tiempo' });
+  }
+  for (const c of db.prepare('SELECT nombre, venc_licencia FROM conductores WHERE activo = 1 AND venc_licencia IS NOT NULL').all())
+    agregar(c.venc_licencia, { quien: c.nombre, que: 'Licencia de conducir' });
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.quien.localeCompare(b.quien));
+}
 function panel() {
   const stats = computeStats();
   const vehiculos = db.prepare(SQL_VEH).all();
@@ -594,6 +672,9 @@ function panel() {
   const meses = monthKeys(12);
   const serie = serieMensual(meses, db.prepare(`SELECT substr(fecha,1,7) mes, categoria, SUM(monto) total FROM gastos WHERE fecha >= ? GROUP BY mes, categoria`).all(meses[0] + '-01'));
   const gasto12 = serie.reduce((a, m) => a + m.total, 0);
+  // Una flota con pocos meses de historia no debe promediar meses vacíos.
+  const primerMes = serie.findIndex((m) => m.total > 0);
+  const promMensual = primerMes < 0 ? 0 : gasto12 / (12 - primerMes);
   const km12 = sum(rows, 'km_12m');
   const porCategoria = CATEGORIAS.map((c) => ({ categoria: c, total: serie.reduce((a, m) => a + m[c], 0) })).sort((a, b) => b.total - a.total);
   const agrupar = (fn) => {
@@ -607,33 +688,37 @@ function panel() {
     return [...m.values()].map((o) => ({ ...o, prom_por_vehiculo: o.prom_mensual / o.cantidad })).sort((a, b) => b.cantidad - a.cantidad);
   };
   const contar = (fn) => alertas.filter(fn).length;
+  const conductoresCon = (fn) => new Set(alertas.filter((a) => a.tipo === 'Licencia de conducir' && fn(a)).map((a) => a.conductor_id)).size;
   const conRend = rows.filter((r) => r.rend_90 && r.rendimiento_ref);
   const hoy = new Date();
+  // Comparar un mes a medias con uno completo siempre parece una baja: se usa el mismo tramo.
+  const gastoTramoAnt = db.prepare('SELECT COALESCE(SUM(monto),0) n FROM gastos WHERE fecha >= ? AND fecha <= ?').get(meses[10] + '-01', addMonths(today(), -1)).n;
   return {
     hoy: today(),
     dia_mes: hoy.getDate(), dias_mes: new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate(),
     kpis: {
       vehiculos: rows.length,
       estados: Object.fromEntries(ESTADOS.map((e) => [e, rows.filter((r) => r.estado === e).length])),
-      gasto_mes: serie[11].total, gasto_mes_ant: serie[10].total,
-      prom_mensual: gasto12 / 12, gasto_12m: gasto12,
-      prom_por_vehiculo: rows.length ? gasto12 / 12 / rows.length : 0,
+      gasto_mes: serie[11].total, gasto_mes_ant: serie[10].total, gasto_tramo_ant: gastoTramoAnt,
+      prom_mensual: promMensual, gasto_12m: gasto12,
+      prom_por_vehiculo: rows.length ? promMensual / rows.length : 0,
       km_mes: sum(rows, 'km_mes'),
       costo_km: km12 ? gasto12 / km12 : null,
       completos: rows.filter(datosCompletos).length,
       alertas: { critica: contar((a) => a.nivel === 'critica'), alta: contar((a) => a.nivel === 'alta'), media: contar((a) => a.nivel === 'media'), baja: contar((a) => a.nivel === 'baja') },
       mantencion_vencida: contar((a) => a.tipo === 'Mantención' && a.nivel === 'critica'),
+      mantencion_proxima: contar((a) => a.tipo === 'Mantención' && a.nivel === 'media'),
       docs_vencidos: contar((a) => a.tipo === 'Documentos' && a.nivel === 'critica'),
       docs_por_vencer: contar((a) => a.tipo === 'Documentos' && a.nivel === 'alta'),
-      licencias: contar((a) => a.tipo === 'Licencia de conducir'),
-      licencias_vencidas: contar((a) => a.tipo === 'Licencia de conducir' && a.mensaje.includes('vencida')),
+      licencias: conductoresCon(() => true),
+      licencias_vencidas: conductoresCon((a) => a.mensaje.includes('vencida')),
       km_desactualizado: contar((a) => a.tipo === 'Kilometraje'),
       consumo_anomalo: contar((a) => a.tipo === 'Consumo de combustible'),
       incidentes_abiertos: db.prepare("SELECT COUNT(*) n FROM incidentes WHERE estado = 'Abierto'").get().n,
       sin_conductor: rows.filter((r) => !r.conductor_id && r.estado === 'Activo').length,
       cumplimiento_rend: conRend.length ? conRend.reduce((a, r) => a + r.rend_90 / r.rendimiento_ref, 0) / conRend.length : null,
     },
-    semaforo,
+    semaforo, agenda: agenda(rows),
     serie, porCategoria,
     porMarca: agrupar((r) => r.marca), porSede: agrupar((r) => r.sede), porTipo: agrupar((r) => r.tipo),
     top: rows.filter((r) => r.gasto_mes > 0).sort((a, b) => b.gasto_mes - a.gasto_mes).slice(0, 8)
@@ -649,6 +734,7 @@ function toCSV(rows, cols) {
   const esc = (x) => {
     if (x == null) return '';
     let s = String(x);
+    if (typeof x === 'number') s = s.replace('.', ','); // Excel en español usa coma decimal
     if (typeof x === 'string' && /^[\s\uFEFF]*[=+\-@]|^[\t\r]/.test(s)) s = "'" + s; // evita fórmulas al abrir en Excel
     return /[;,"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
@@ -714,7 +800,7 @@ function importarVehiculos(text) {
         }
         const pat = b.patente.toUpperCase().replace(/[\s.-]+/g, '');
         const ex = db.prepare('SELECT id FROM vehiculos WHERE patente = ?').get(pat);
-        if (ex) { actualizarVehiculo(ex.id, b); res.actualizados++; } else { crearVehiculo(b); res.creados++; }
+        if (ex) { actualizarVehiculo(ex.id, b, true); res.actualizados++; } else { crearVehiculo(b); res.creados++; }
       } catch (e) {
         db.exec('ROLLBACK TO fila_csv');
         if (!e.status) throw e;
@@ -763,7 +849,7 @@ async function crearUsuario(b, user) {
       throw error;
     }
   }
-  const passwordHash = auth.hashPassword(crypto.randomBytes(32).toString('hex'));
+  const passwordHash = auth.claveInutil();
   const r = db.prepare('INSERT INTO usuarios (usuario,nombre,rol,password_hash,email,registro_pendiente) VALUES (?,?,?,?,?,1)')
     .run(usuario, nombre, b.rol, passwordHash, email);
   const id = Number(r.lastInsertRowid);
@@ -881,9 +967,9 @@ function readBody(req, max = 5_000_000) {
     req.on('end', () => resolve(data)); req.on('error', reject);
   });
 }
-async function json(req) {
+async function json(req, max = 32_768) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) throw httpError(415, 'Use el formato JSON.');
-  const t = await readBody(req, 32_768);
+  const t = await readBody(req, max);
   try {
     const value = t ? JSON.parse(t) : {};
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
@@ -899,6 +985,7 @@ const VER = 'ver', EDITAR = 'editar', ELIMINAR = 'eliminar', ADMIN = 'admin';
 const routes = [
   ['GET', /^\/api\/panel$/, () => panel(), VER],
   ['GET', /^\/api\/opciones$/, () => ({
+    hoy: today(),
     categorias: CATEGORIAS, tipos: TIPOS, combustibles: COMBUSTIBLES, estados: ESTADOS, propiedad: PROPIEDAD,
     tipos_incidente: TIPOS_INCIDENTE, licencias: LICENCIAS, documentos: DOCUMENTOS.map(([campo, nombre]) => ({ campo, nombre })),
     marcas: db.prepare("SELECT DISTINCT marca FROM vehiculos WHERE marca IS NOT NULL AND marca <> '' ORDER BY marca").all().map((r) => r.marca).filter((m) => !DESCONOCIDO(m)),
@@ -922,7 +1009,7 @@ const routes = [
     auth.log(db, u, 'Registró kilometraje', `${patenteDe(Number(m[1]))}: ${fmtN(numero(b.km))} km`); return r;
   }, EDITAR],
   ['POST', /^\/api\/km\/lote$/, async (req, m, q, u) => {
-    const r = registrarKmLote((await json(req)).items);
+    const r = registrarKmLote((await json(req, 131_072)).items);
     if (r.guardados) auth.log(db, u, 'Carga rápida de kilometraje', `${r.guardados} vehículos actualizados`); return r;
   }, EDITAR],
   ['DELETE', /^\/api\/lecturas\/(\d+)$/, (req, m, q, u) => {
@@ -940,8 +1027,8 @@ const routes = [
   }, EDITAR],
   ['DELETE', /^\/api\/gastos\/(\d+)$/, (req, m, q, u) => {
     const g = db.prepare('SELECT * FROM gastos WHERE id = ?').get(Number(m[1])); if (!g) throw httpError(404, 'El gasto ya no existe. Actualice la lista de gastos.');
-    db.prepare('DELETE FROM gastos WHERE id = ?').run(g.id);
-    auth.log(db, u, 'Eliminó gasto', `${patenteDe(g.vehiculo_id)}: ${g.categoria} $${fmtN(g.monto)} del ${g.fecha}`); return { ok: true };
+    const r = eliminarGasto(g);
+    auth.log(db, u, 'Eliminó gasto', `${patenteDe(g.vehiculo_id)}: ${g.categoria} $${fmtN(g.monto)} del ${g.fecha}`); return r;
   }, ELIMINAR],
   // conductores
   ['GET', /^\/api\/conductores$/, (req, m, q) => listarConductores(q), VER],
@@ -988,16 +1075,20 @@ const routes = [
   ['GET', /^\/api\/alertas$/, () => computeAlerts(db.prepare(SQL_VEH).all(), computeStats()), VER],
   ['POST', /^\/api\/importar\/vehiculos$/, async (req, m, q, u) => {
     if (!/^text\/(?:plain|csv)(?:\s*;|$)/i.test(req.headers['content-type'] || '')) throw httpError(415, 'Use un archivo CSV.');
-    const r = importarVehiculos(await readBody(req));
+    const r = importarVehiculos(await readBody(req, demo.enCopia() ? 300_000 : undefined));
     auth.log(db, u, 'Importó vehículos', `${r.creados} creados, ${r.actualizados} actualizados, ${r.errores.length} errores`); return r;
   }, EDITAR],
-  ['POST', /^\/api\/me\/password$/, async (req, m, q, u) => accounts.requestChange(db, u, await json(req)), 'propio'],
+  ['POST', /^\/api\/me\/password$/, async (req, m, q, u) => {
+    if (demo.enCopia() && demo.esPerfil(u.usuario)) throw httpError(403, 'Los perfiles de la demostración no usan contraseña.', 'SOLO_DEMO');
+    return accounts.requestChange(db, u, await json(req));
+  }, 'propio'],
   ['POST', /^\/api\/usuarios\/(\d+)\/invitacion$/, (req, m, q, u) => reenviarInvitacion(Number(m[1]), u), ADMIN],
   ['POST', /^\/api\/usuarios\/(\d+)\/enlace$/, (req, m, q, u) => generarEnlaceUsuario(Number(m[1]), u), ADMIN],
   // usuarios (solo administrador)
   ['GET', /^\/api\/usuarios$/, () => db.prepare(`SELECT ${COLS_USR} FROM usuarios WHERE registro_pendiente = 0 OR email_verificado = 1 OR alta_manual = 1 OR password_hash <> '' ORDER BY registro_pendiente DESC, activo DESC, usuario`).all(), ADMIN],
   ['POST', /^\/api\/usuarios$/, async (req, m, q, u) => {
-    limitar(req, 'invitar-admin', 25, 15, u.id);
+    // En la demo todas las copias repiten los mismos id: ahí se cuenta por conexión.
+    limitar(req, 'invitar-admin', 25, 15, demo.enCopia() ? clientIp(req) : u.id);
     const body = await json(req);
     await turnstile.check(db, body.turnstileToken, 'invitar');
     const actor = auth.usuarioDeSesion(db, req);
@@ -1035,50 +1126,54 @@ async function rutasPublicas(req, res, url) {
     return send(200, accounts.requestReset(db, body));
   }
   if (url.pathname === '/api/cuenta/confirmar' && req.method === 'POST') {
-    limitar(req, 'confirmar-ip', 40, 15);
+    limitar(req, 'confirmar-ip', demo.activo ? 15 : 40, 15);
     const body = await json(req);
     const acciones = { registro: 'confirmar_registro', activar: 'activar', recuperar: 'restablecer', cambiar: 'cambiar', alta_manual: 'alta_manual' };
     if (!Object.hasOwn(acciones, body.tipo)) throw httpError(400, 'El enlace no es válido.');
     if (!mail.configured && body.tipo !== 'alta_manual') throw httpError(403, 'Los enlaces por correo están desactivados. Solicite un enlace nuevo al administrador.', 'RECUPERACION_POR_ADMIN');
     await turnstile.check(db, body.turnstileToken, acciones[body.tipo]);
-    return send(200, accounts.complete(db, body));
+    return send(200, await accounts.complete(db, body));
   }
   if (url.pathname === '/api/demo/entrar' && req.method === 'POST' && demo.activo) {
-    // Modo demostración: entra con la cuenta «invitado» (Operador), sin clave.
-    limitar(req, 'demo-ip', 30, 15);
-    const u = db.prepare('SELECT * FROM usuarios WHERE usuario = ?').get(demo.USUARIO);
-    if (!u) throw httpError(503, 'La demostración se está preparando. Intente en unos segundos.', 'DEMO_NO_LISTA');
-    auth.cerrarSesion(db, req);
-    const cookie = auth.crearSesion(db, u.id);
-    auth.log(db, u, 'Entró como invitado');
+    // Modo demostración: entra a una copia privada con el perfil elegido (Operador si no indica uno), sin clave.
+    limitar(req, 'demo-ip', 60, 15);
+    const cookie = demo.entrar(req, await json(req), clientIp(req), abrir);
     return send(200, { ok: true }, { 'Set-Cookie': cookie });
   }
   if (url.pathname === '/api/login' && req.method === 'POST') {
-    limitar(req, 'login-ip', 75, 15);
+    limitar(req, 'login-ip', demo.activo ? 15 : 75, 15); // la demo no usa Turnstile
     const b = await json(req);
     const usuario = typeof b.usuario === 'string' ? b.usuario.trim().toLowerCase().slice(0, 254) : '';
     await turnstile.check(db, b.turnstileToken, 'entrar');
     limitar(req, 'login-usuario', 12, 15, usuario + '|' + clientIp(req));
-    const u = db.prepare('SELECT * FROM usuarios WHERE usuario = ? COLLATE NOCASE OR (email = ? COLLATE NOCASE AND email_verificado = 1)').get(usuario, usuario);
-    const ok = auth.verifyPassword(b.password, u?.password_hash || dummyPassword);
+    const buscar = () => db.prepare('SELECT * FROM usuarios WHERE usuario = ? COLLATE NOCASE OR (email = ? COLLATE NOCASE AND email_verificado = 1)').get(usuario, usuario);
+    const clave = buscar()?.password_hash || dummyPassword;
+    const valida = await auth.verifyPassword(b.password, clave);
+    // La cuenta pudo cambiar mientras se comprobaba la clave: se usa su estado actual.
+    const u = buscar();
+    const ok = valida && u?.password_hash === clave;
     if (!ok || !u?.activo || (!u.email_verificado && !u.alta_manual)) return send(401, { error: mail.configured ? 'Revise su usuario o correo y contraseña. Si acaba de recibir una invitación, abra el enlace de activación.' : 'Revise su usuario y contraseña. Si es su primer acceso, abra el enlace que le entregó el administrador.', codigo: 'CREDENCIALES_INVALIDAS' });
     if (u.registro_pendiente) return send(403, { error: 'Su cuenta está pendiente de aprobación. Un administrador debe autorizar el acceso antes de que pueda entrar.', codigo: 'APROBACION_PENDIENTE' });
     if (u.password_hash.split('$', 1)[0] === 'scrypt') {
-      db.prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?').run(auth.hashPassword(b.password), u.id);
+      const nueva = await auth.hashPassword(b.password);
+      if (!db.prepare('UPDATE usuarios SET password_hash = ? WHERE id = ? AND password_hash = ? AND activo = 1').run(nueva, u.id, clave).changes) throw httpError(409, 'La cuenta cambió mientras entraba. Inicie sesión otra vez.');
     }
     auth.cerrarSesion(db, req);
     const cookie = auth.crearSesion(db, u.id);
+    if (demo.enCopia()) demo.vincular(demo.contexto.getStore(), cookie);
     auth.log(db, u, 'Inició sesión');
     return send(200, { ok: true }, { 'Set-Cookie': cookie });
   }
   if (url.pathname === '/api/logout' && req.method === 'POST') {
     const u = auth.usuarioDeSesion(db, req);
     if (u) auth.log(db, u, 'Cerró sesión');
-    return send(200, { ok: true }, { 'Set-Cookie': auth.cerrarSesion(db, req) });
+    const cookie = auth.cerrarSesion(db, req);
+    if (demo.enCopia()) demo.cerrarCopia(demo.contexto.getStore());
+    return send(200, { ok: true }, { 'Set-Cookie': cookie });
   }
   if (url.pathname === '/api/me' && req.method === 'GET') {
     const u = auth.usuarioDeSesion(db, req);
-    return u ? send(200, { ...u, rol_nombre: auth.ROLES[u.rol], correo_habilitado: mail.configured }) : send(401, { error: 'Sesión no iniciada' });
+    return u ? send(200, { ...u, rol_nombre: auth.ROLES[u.rol], correo_habilitado: mail.configured, demo: demo.enCopia() }) : send(401, { error: 'Sesión no iniciada' });
   }
   return false;
 }
@@ -1106,20 +1201,20 @@ const COLS_VEH_CSV = [['patente', 'patente'], ['marca', 'marca'], ['modelo', 'mo
   ['intervalo_km', 'intervalo_km'], ['intervalo_meses', 'intervalo_meses'], ['km_ult_servicio', 'km_ult_servicio'], ['fecha_ult_servicio', 'fecha_ult_servicio'], ['prox_servicio_km', 'prox_servicio_km'],
   ['venc_permiso', 'venc_permiso'], ['venc_soap', 'venc_soap'], ['venc_revision', 'venc_revision'], ['venc_seguro', 'venc_seguro'], ['notas', 'notas']];
 const csvRoutes = {
-  '/exportar/vehiculos.csv': () => {
-    const { rows } = listarVehiculos({ sort: 'patente' }, true);
+  '/exportar/vehiculos.csv': (q) => {
+    const { rows } = listarVehiculos(q, true);
     return toCSV(rows, [...COLS_VEH_CSV, [(r) => ({ rojo: 'Rojo', amarillo: 'Amarillo', verde: 'Verde', gris: 'Inactivo' }[r.semaforo]), 'semaforo'],
       [(r) => Math.round(r.gasto_mes || 0), 'gasto_mes_actual'], [(r) => Math.round(r.prom_mensual || 0), 'gasto_promedio_mensual'], [(r) => r.km_mes ?? '', 'km_por_mes'],
-      [(r) => r.costo_km ? r.costo_km.toFixed(1) : '', 'costo_por_km'], [(r) => r.rendimiento ? r.rendimiento.toFixed(1) : '', 'rendimiento_real_kml']]);
+      [(r) => r.costo_km ? Number(r.costo_km.toFixed(1)) : '', 'costo_por_km'], [(r) => r.rendimiento ? Number(r.rendimiento.toFixed(1)) : '', 'rendimiento_real_kml']]);
   },
   '/exportar/gastos.csv': (q) => toCSV(listarGastos(q, true).rows, [['fecha', 'fecha'], ['patente', 'patente'], ['marca', 'marca'], ['modelo', 'modelo'], ['sede', 'sede'], ['categoria', 'categoria'], ['monto', 'monto'], ['litros', 'litros'], ['km', 'km'], ['proveedor', 'proveedor'], ['comprobante', 'comprobante'], ['descripcion', 'descripcion'], [(r) => r.preventivo ? 'sí' : '', 'mantencion_preventiva']]),
-  '/exportar/conductores.csv': () => toCSV(listarConductores(), [['nombre', 'nombre'], ['rut', 'rut'], ['telefono', 'telefono'], ['email', 'email'], ['licencia_clase', 'licencia_clase'], ['venc_licencia', 'venc_licencia'], ['sede', 'sede'], ['vehiculos', 'vehiculos_asignados'], ['incidentes_12m', 'incidentes_12m'], [(r) => r.activo ? 'Activo' : 'Inactivo', 'estado']]),
+  '/exportar/conductores.csv': (q) => toCSV(listarConductores(q), [['nombre', 'nombre'], ['rut', 'rut'], ['telefono', 'telefono'], ['email', 'email'], ['licencia_clase', 'licencia_clase'], ['venc_licencia', 'venc_licencia'], ['sede', 'sede'], ['vehiculos', 'vehiculos_asignados'], ['incidentes_12m', 'incidentes_12m'], [(r) => r.activo ? 'Activo' : 'Inactivo', 'estado']]),
   '/exportar/incidentes.csv': (q) => toCSV(listarIncidentes(q), [['fecha', 'fecha'], ['patente', 'patente'], ['conductor_nombre', 'conductor'], ['tipo', 'tipo'], ['descripcion', 'descripcion'], ['costo', 'costo'], ['estado', 'estado'], ['fecha_cierre', 'fecha_cierre'], ['dias', 'dias']]),
   '/exportar/plantilla.csv': () => toCSV([], COLS_VEH_CSV),
 };
 
 const pages = new Map([['/', '/portada.html'], ['/acceso', '/acceso.html'], ['/app', '/index.html']]);
-const publicAssets = new Set(['/tema.css', '/js/tema.js', '/portal.css', '/acceso.css', '/avisos.css', '/js/avisos.js', '/contrasena.css', '/js/contrasena.js', '/flota.jpg', '/js/publico.js', '/js/humano.js']);
+const publicAssets = new Set(['/tema.css', '/js/tema.js', '/portal.css', '/acceso.css', '/avisos.css', '/js/avisos.js', '/contrasena.css', '/js/contrasena.js', '/flota.jpg', '/flota.webp', '/favicon.svg', '/js/publico.js', '/js/humano.js']);
 const privateAssets = new Set(['/styles.css', '/charts.js', '/js/validacion.js',
   '/js/core.js', '/js/forms.js', '/js/views.js', '/js/main.js']);
 const challengeOrigin = 'https://challenges.cloudflare.com';
@@ -1140,7 +1235,43 @@ function headersFor(res, pathname) {
   ].join('; '));
 }
 
-const server = http.createServer({ maxHeaderSize: 8192 }, async (req, res) => {
+// Los archivos de public/ no cambian con el servidor en marcha: se leen y comprimen una vez.
+const archivos = new Map();
+function archivo(nombre) {
+  let a = archivos.get(nombre);
+  if (!a || !production) {
+    const datos = fs.readFileSync(path.join(PUBLIC_DIR, nombre));
+    const texto = /\.(html|css|js|svg)$/.test(nombre);
+    a = { datos, br: texto ? zlib.brotliCompressSync(datos) : null, gzip: texto ? zlib.gzipSync(datos) : null,
+      etag: '"' + crypto.createHash('sha256').update(datos).digest('base64url').slice(0, 22) + '"' };
+    archivos.set(nombre, a);
+  }
+  return a;
+}
+function enviarArchivo(req, res, nombre, status, cache) {
+  const a = archivo(nombre);
+  const headers = { 'Content-Type': MIME[path.extname(nombre)], 'Cache-Control': cache };
+  if (cache !== 'no-store') {
+    headers.ETag = a.etag;
+    if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, headers); return res.end(); }
+  }
+  let datos = a.datos;
+  if (a.br) {
+    headers.Vary = 'Accept-Encoding';
+    const acepta = String(req.headers['accept-encoding'] || '');
+    const tipo = /\bbr\b/.test(acepta) ? 'br' : /\bgzip\b/.test(acepta) ? 'gzip' : null;
+    if (tipo) { headers['Content-Encoding'] = tipo; datos = a[tipo]; }
+  }
+  headers['Content-Length'] = datos.length;
+  res.writeHead(status, headers);
+  res.end(req.method === 'HEAD' ? undefined : datos);
+}
+
+const server = http.createServer({ maxHeaderSize: 8192 }, (req, res) => {
+  const copia = demo.copiaDe(req);
+  return copia ? demo.contexto.run(copia, atender, req, res) : atender(req, res);
+});
+async function atender(req, res) {
   headersFor(res, '');
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -1159,6 +1290,7 @@ const server = http.createServer({ maxHeaderSize: 8192 }, async (req, res) => {
               eliminar: 'Solo un Administrador puede eliminar registros.', admin: 'Solo un Administrador puede gestionar usuarios y aprobar solicitudes.' }[perm];
             throw httpError(403, 'Su rol es ' + auth.ROLES[user.rol] + '. ' + (detalle || 'No tiene acceso a este recurso.'), 'SIN_PERMISO');
           }
+          if (method !== 'GET' && method !== 'DELETE' && demo.llena()) throw httpError(413, 'Su copia de la demostración llegó al límite de datos. Use «Reiniciar datos» para empezar de nuevo.', 'DEMO_SIN_ESPACIO');
           const out = await fn(req, m, q, user);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify(out));
@@ -1178,10 +1310,13 @@ const server = http.createServer({ maxHeaderSize: 8192 }, async (req, res) => {
 
     if (req.method !== 'GET' && req.method !== 'HEAD') throw httpError(405, 'Método no permitido');
     if (url.pathname === '/salud') {
+      // El portafolio despierta la app desde gervasio.sbs y lee el código de estado.
+      // Solo esta ruta, que no entrega datos, se puede leer desde otro origen. Va antes
+      // de consultar la base para que un error 500 también se pueda leer.
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       db.prepare('SELECT 1').get();
-      // El portafolio despierta la app con una petición desde gervasio.sbs:
-      // la ruta de salud (sin datos) se puede leer desde otro origen.
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(req.method === 'HEAD' ? undefined : '{"ok":true}');
     }
 
@@ -1192,23 +1327,35 @@ const server = http.createServer({ maxHeaderSize: 8192 }, async (req, res) => {
       return res.end();
     }
     if (!pages.has(url.pathname) && !privateAsset && !publicAssets.has(url.pathname)) throw httpError(404, 'Página o archivo no encontrado');
-    const file = path.join(PUBLIC_DIR, pages.get(url.pathname) || url.pathname);
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)],
-      'Cache-Control': publicAssets.has(url.pathname) ? 'public, max-age=300' : 'no-store' });
-    if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+    return enviarArchivo(req, res, pages.get(url.pathname) || url.pathname, 200,
+      !publicAssets.has(url.pathname) ? 'no-store' : /\.(jpg|webp|svg)$/.test(url.pathname) ? 'public, max-age=604800' : 'public, max-age=300');
   } catch (e) {
     if (res.headersSent) return res.destroy();
+    // La copia de la demo pudo cerrarse mientras la petición esperaba.
+    if (!e.status && demo.contexto.getStore()?.cerrada) e = httpError(401, 'Su sesión terminó. Inicie sesión nuevamente para continuar.', 'SESION_VENCIDA');
     const status = e.status || (e instanceof URIError ? 400 : 500);
     if (status === 500) console.error('Error de servidor:', e.code || e.name);
+    // Quien escribe mal una dirección ve una página, no un JSON.
+    if (status === 404 && req.method === 'GET' && !req.url.startsWith('/api/') && /text\/html/.test(req.headers.accept || '')) {
+      return enviarArchivo(req, res, '/404.html', 404, 'no-store');
+    }
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: status === 500 ? 'El portal no pudo completar la operación. Vuelva a intentarlo. Si el problema sigue, contacte a soporte.' : e.message, codigo: status === 500 ? undefined : e.codigo }));
   }
-});
+}
 
 server.requestTimeout = 30_000;
 server.headersTimeout = 15_000;
+// Con los 5 s por defecto, el proxy puede reutilizar una conexión justo cuando Node la cierra (ECONNRESET o 502).
+server.keepAliveTimeout = 65_000;
 server.maxHeadersCount = 60;
 server.maxRequestsPerSocket = 500;
 server.setTimeout(45_000, (socket) => socket.destroy());
 server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log('Control de Flota escucha en el puerto ' + PORT));
+
+// Azure y Docker avisan con SIGTERM: se terminan las peticiones en curso y se cierra la base.
+for (const senal of ['SIGTERM', 'SIGINT']) process.once(senal, () => {
+  server.close(() => { base.close(); process.exit(0); });
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 8000).unref();
+});

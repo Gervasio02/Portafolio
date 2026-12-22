@@ -8,8 +8,9 @@
     <a href="/Movimientos">Volver a movimientos</a>
 </div>
 <div class="rejilla-form">
-    <form method="post" class="tarjeta formulario" novalidate>
-        <p class="tenue">Compara lo que contaste con la cantidad disponible. Si sobran 3 unidades escribe 3. Si faltan 3, escribe −3.</p>
+    <form method="post" class="formulario" novalidate>
+        <input type="hidden" asp-for="OperacionId" />
+        <p class="tenue">Escribe cuántas unidades contaste. BodegaNet calcula cuántas sobran o faltan y deja el saldo en tu conteo.</p>
         <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
         <div class="campo">
             <label asp-for="Datos.ProductoId"></label>
@@ -23,17 +24,19 @@
         </div>
         <p id="disponibilidad" class="disponibilidad" role="status" aria-atomic="true"></p>
         <div class="campo">
-            <label asp-for="Datos.Cantidad"></label>
-            <input asp-for="Datos.Cantidad" type="number" step="1" inputmode="numeric" />
-            <span asp-validation-for="Datos.Cantidad" class="error"></span>
+            <label asp-for="Datos.Contado"></label>
+            <input asp-for="Datos.Contado" type="number" min="0" step="1" inputmode="numeric" />
+            <input asp-for="Datos.SaldoVisto" type="hidden" />
+            <span asp-validation-for="Datos.Contado" class="error"></span>
         </div>
+        <p id="diferencia" class="disponibilidad" role="status" aria-atomic="true"></p>
         <div class="campo">
             <label asp-for="Datos.Motivo"></label>
-            <input asp-for="Datos.Motivo" placeholder="Conteo cíclico de noviembre" />
+            <input asp-for="Datos.Motivo" placeholder="Cajas dañadas por humedad" maxlength="120" />
             <span asp-validation-for="Datos.Motivo" class="error"></span>
         </div>
         <div class="acciones">
-            <button type="submit" class="boton">Registrar ajuste</button>
+            <button type="submit" class="boton">Corregir conteo</button>
         </div>
     </form>
     <partial name="_Saldos" model="Model.Saldos" />

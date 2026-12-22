@@ -20,6 +20,8 @@ public abstract class BodegaDbContext(DbContextOptions options) : DbContext(opti
 
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
+    public DbSet<Actividad> Actividades => Set<Actividad>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Producto>(e =>
@@ -48,11 +50,22 @@ public abstract class BodegaDbContext(DbContextOptions options) : DbContext(opti
             e.Property(x => x.SaldoValor).HasPrecision(18, 4);
             e.HasIndex(x => new { x.ProductoId, x.BodegaId, x.Id });
             e.HasIndex(x => x.TransferenciaId);
+            e.HasIndex(x => x.Fecha);
+            // Una transferencia deja dos líneas con la misma operación, una por bodega.
+            e.HasIndex(x => new { x.OperacionId, x.BodegaId }).IsUnique();
             e.HasOne(x => x.Producto).WithMany().HasForeignKey(x => x.ProductoId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Bodega).WithMany().HasForeignKey(x => x.BodegaId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Usuario>(e => e.HasIndex(u => u.Correo).IsUnique());
+
+        modelBuilder.Entity<Actividad>(e =>
+        {
+            e.Property(x => x.Categoria).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.Fecha);
+            // El usuario puede quedar sin vínculo, pero la línea se conserva.
+            e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.SetNull);
+        });
     }
 }
 

@@ -1,35 +1,76 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
+
 model User {
-  id String @id @default(cuid())
-  name String @unique
+  id           String    @id @default(cuid())
+  name         String    @unique
   passwordHash String
-  createdAt DateTime @default(now())
-  sessions Session[]
-  games Game[]
+  /// "player" o "admin". La visita de demostración no existe en la base.
+  role         String    @default("player")
+  /// Nombre público que reemplaza a `name` cuando moderación lo oculta.
+  /// `name` se conserva para que la persona pueda seguir entrando.
+  alias        String?
+  /// Si tiene fecha, sus partidas no aparecen en el ranking ni puede sumar más.
+  blockedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  games        Game[]
 }
+
 model Session {
-  id String @id @default(cuid())
-  tokenHash String @unique
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
   expiresAt DateTime
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
+
 model Game {
-  id String @id @default(cuid())
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  mode String
-  score Int
-  seed BigInt
-  ticks Int
-  moves Json
-  createdAt DateTime @default(now())
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode         String
+  score        Int
+  seed         BigInt
+  ticks        Int
+  moves        Json
+  /// Versión de las reglas del motor con que se jugó (ver src/engine.ts).
+  rules        Int       @default(1)
+  /// Pase de un solo uso que entregó el servidor. Nulo en partidas antiguas.
+  ticketId     String?   @unique
+  /// Fecha (AAAA-MM-DD, hora de Chile) si fue una partida del desafío diario.
+  daily        String?
+  /// Señales automáticas que piden revisión.
+  flags        String[]  @default([])
+  reviewedAt   DateTime?
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime  @default(now())
+
   @@index([mode, score])
   @@index([userId, createdAt])
+  @@index([daily, score])
+}
+
+/// Bitácora de moderación. No tiene relaciones para sobrevivir al borrado de
+/// una cuenta.
+model ModerationLog {
+  id         String   @id @default(cuid())
+  actorName  String
+  action     String
+  targetType String
+  targetId   String
+  targetName String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

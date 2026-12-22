@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Package, ShoppingBag } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
-import { addToCart, type FormState } from "@/app/actions";
+import { addToCart } from "@/app/actions";
+import type { FormState } from "@/lib/form-state";
+import { money } from "@/lib/money";
 import {
   parseCart,
   readCartSnapshot,
@@ -11,32 +12,48 @@ import {
   type LocalItem,
 } from "@/lib/cart-storage";
 
+type Variant = {
+  id: string;
+  name: string;
+  priceAdjustment: number;
+  stock: number;
+};
+
 export function AddProduct({
   product,
   variants,
   isSignedIn,
 }: {
   product: Omit<LocalItem, "quantity">;
-  variants: {
-    id: string;
-    name: string;
-    priceAdjustment: number;
-    stock: number;
-  }[];
+  variants: Variant[];
   isSignedIn: boolean;
 }) {
-  const [quantity, setQuantity] = useState(1);
-  const [variantId, setVariantId] = useState(variants[0]?.id ?? "base");
-  const [liveStock, setLiveStock] = useState<number | undefined>();
-  const variant = variants.find((candidate) => candidate.id === variantId);
-  const stock = liveStock ?? variant?.stock ?? product.stock;
-  const selectedProduct = {
-    ...product,
-    variantId,
-    variantName: variant?.name,
-    price: product.price + (variant?.priceAdjustment ?? 0),
-    stock,
-  };
+  const options: Variant[] = [
+    ...(product.stock > 0 || !variants.length
+      ? [
+          {
+            id: "base",
+            name: "Estándar",
+            priceAdjustment: 0,
+            stock: product.stock,
+          },
+        ]
+      : []),
+    ...variants,
+  ];
+  const [quantity, setQuantity] = useState("1");
+  const [chosen, setChosen] = useState(
+    (options.find((option) => option.stock > 0) ?? options[0]).id,
+  );
+  const [live, setLive] = useState<Record<string, number>>({});
+  const [state, setState] = useState<FormState>({});
+  const [pending, start] = useTransition();
+  const option = options.find(({ id }) => id === chosen) ?? options[0];
+  const variantId = option.id;
+  const stock = live[variantId] ?? option.stock;
+  const price = product.price + option.priceAdjustment;
+  const available = Math.min(25, stock);
+
   useEffect(() => {
     const request = new AbortController();
     const refresh = async () => {
@@ -46,22 +63,11 @@ export function AddProduct({
           `/api/products/${product.productId}/availability?variant=${encodeURIComponent(variantId)}`,
           { signal: request.signal, cache: "no-store" },
         );
-        const result: unknown = await response.json();
-        if (
-          !response.ok ||
-          !result ||
-          typeof result !== "object" ||
-          !("stock" in result)
-        )
-          return;
-        if (
-          typeof result.stock === "number" &&
-          Number.isInteger(result.stock) &&
-          result.stock >= 0
-        )
-          setLiveStock(result.stock);
+        const result = (await response.json()) as { stock?: unknown };
+        if (response.ok && Number.isInteger(result.stock))
+          setLive((all) => ({ ...all, [variantId]: Number(result.stock) }));
       } catch {
-        // Keep the last known stock. The database checks every attempted purchase.
+        // Se mantiene el último stock conocido: la compra lo vuelve a comprobar.
       }
     };
     const interval = window.setInterval(refresh, 20_000);
@@ -72,123 +78,146 @@ export function AddProduct({
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [product.productId, variantId]);
-  const [state, setState] = useState<FormState>({});
-  const [pending, start] = useTransition();
-  const available = Math.min(25, stock);
+
+  function add() {
+    const units = Number(quantity);
+    if (!Number.isInteger(units) || units < 1 || units > 25) {
+      setState({ error: "Elige entre 1 y 25 unidades." });
+      return;
+    }
+    start(async () => {
+      if (isSignedIn) {
+        try {
+          setState(
+            await addToCart({
+              productId: product.productId,
+              variantId,
+              quantity: units,
+            }),
+          );
+        } catch {
+          setState({
+            error: "No hay conexión con la tienda. Revisa tu internet.",
+          });
+        }
+        return;
+      }
+      const local = parseCart(readCartSnapshot());
+      const same = (line: LocalItem) =>
+        line.productId === product.productId && line.variantId === variantId;
+      const previous = local.find(same)?.quantity ?? 0;
+      const total = previous + units;
+      if (total > available) {
+        setState({
+          error: previous
+            ? `Puedes llevar hasta ${available} y ya tienes ${previous} en tu carrito.`
+            : `Puedes llevar hasta ${available}.`,
+        });
+        return;
+      }
+      if (!previous && local.length >= 20) {
+        setState({
+          error: "Tu carrito puede tener hasta 20 productos distintos.",
+        });
+        return;
+      }
+      const saved = writeLocalCart([
+        ...local.filter((line) => !same(line)),
+        {
+          ...product,
+          variantId,
+          variantName: variantId === "base" ? undefined : option.name,
+          price,
+          stock,
+          quantity: total,
+        },
+      ]);
+      setState(
+        saved
+          ? { success: "Agregado al carrito." }
+          : {
+              error:
+                "Este navegador no permite guardar el carrito. Crea una cuenta para usarlo.",
+            },
+      );
+    });
+  }
+
   return (
-    <>
-      <p
-        className={stock ? "availability" : "availability out"}
-        aria-live="polite"
-      >
-        {stock ? <Check size={16} /> : <Package size={16} />}
-        {stock ? `${stock} en stock` : "Agotado"}
-      </p>
+    <div className="stack">
+      <p className="detail-price">{money(price)}</p>
       <form
-        className="add-form"
+        className="stack"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          start(async () => {
-            if (isSignedIn) {
-              setState(
-                await addToCart({
-                  productId: product.productId,
-                  variantId,
-                  quantity,
-                }),
-              );
-              return;
-            }
-            const local = parseCart(readCartSnapshot());
-            const previous = local.find(
-              (line) =>
-                line.productId === product.productId &&
-                line.variantId === variantId,
-            );
-            const total = (previous?.quantity ?? 0) + quantity;
-            if (total > available) {
-              setState({
-                error: "No hay unidades suficientes para esa cantidad.",
-              });
-              return;
-            }
-            if (!previous && local.length >= 20) {
-              setState({
-                error: "Tu carrito puede tener hasta 20 productos distintos.",
-              });
-              return;
-            }
-            const next = [
-              ...local.filter(
-                (line) =>
-                  line.productId !== product.productId ||
-                  line.variantId !== variantId,
-              ),
-              { ...selectedProduct, quantity: total },
-            ];
-            setState(
-              writeLocalCart(next)
-                ? { success: "Agregamos el producto a tu carrito." }
-                : { error: "El navegador no permite guardar el carrito." },
-            );
-          });
+          add();
         }}
       >
-        {variants.length > 0 && (
-          <label className="field">
-            <span>Variante</span>
-            <select
-              value={variantId}
-              onChange={(event) => {
-                setVariantId(event.target.value);
-                setLiveStock(undefined);
-                setQuantity(1);
-                setState({});
-              }}
-            >
-              {variants.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name} ·{" "}
-                  {new Intl.NumberFormat("es-CL", {
-                    style: "currency",
-                    currency: "CLP",
-                    maximumFractionDigits: 0,
-                  }).format(product.price + option.priceAdjustment)}
-                </option>
-              ))}
-            </select>
-          </label>
+        {options.length > 1 && (
+          <fieldset className="options">
+            <legend>Versión</legend>
+            {options.map((item) => (
+              <label key={item.id}>
+                <input
+                  type="radio"
+                  name="variant"
+                  value={item.id}
+                  checked={item.id === variantId}
+                  onChange={() => {
+                    setChosen(item.id);
+                    setQuantity("1");
+                    setState({});
+                  }}
+                />
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>
+                    {(live[item.id] ?? item.stock)
+                      ? money(product.price + item.priceAdjustment)
+                      : "Agotado"}
+                  </small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
         )}
-        <label className="field">
-          <span>Cantidad</span>
-          <input
-            type="number"
-            min="1"
-            max={available || 1}
-            value={quantity}
-            onChange={(event) => setQuantity(Number(event.target.value))}
-            disabled={!available}
-          />
-        </label>
-        <button
-          type="submit"
-          className="button dark"
-          disabled={pending || !available}
-        >
-          <ShoppingBag size={18} />{" "}
-          {pending ? "Agregando…" : "Agregar al carrito"}
-        </button>
+        <p className={stock ? "stock" : "stock out"} aria-live="polite">
+          {stock === 0
+            ? "Agotado"
+            : stock === 1
+              ? "Queda 1 unidad"
+              : stock <= 5
+                ? `Quedan ${stock} unidades`
+                : `${stock} unidades disponibles`}
+        </p>
+        <div className="buy">
+          <div className="field">
+            <label htmlFor="quantity">Cantidad</label>
+            <input
+              id="quantity"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={available || 1}
+              value={quantity}
+              onChange={(event) => setQuantity(event.target.value)}
+              disabled={!available}
+            />
+          </div>
+          <button className="button main" disabled={pending || !available}>
+            {pending ? "Agregando…" : "Agregar al carrito"}
+          </button>
+        </div>
       </form>
-      {state.error && (
-        <p role="alert" className="error-text">
-          {state.error}
-        </p>
-      )}
-      {state.success && (
-        <p role="status" className="success-text">
-          {state.success} <Link href="/carrito">Ver carrito</Link>
-        </p>
-      )}
-    </>
+      <div aria-live="polite">
+        {state.error && <p className="notice bad">{state.error}</p>}
+        {state.success && (
+          <p className="notice good">
+            {state.success} <Link href="/carrito">Ver carrito</Link>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

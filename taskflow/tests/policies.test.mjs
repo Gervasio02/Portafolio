@@ -12,7 +12,7 @@ function fixture({role='OWNER',count=1,limit=1,assignee=true}={}) {
   const tx={
     $queryRaw:async()=>[],
     membership:{findUnique:async({where})=>where.boardId_userId.userId===user?(role?{role}:null):(assignee?{role:'EDITOR'}:null)},
-    activity:{create:async({data})=>data,findMany:async()=>[]},
+    activity:{create:async({data})=>data,findMany:async()=>[],count:async()=>0},
     column:{findFirst:async()=>({id:column,wipLimit:limit}),update:async({data})=>data},
     card:{findFirst:async()=>({id:column}),count:async()=>count,aggregate:async()=>({_max:{position:0}}),create:async({data})=>{created=true;return {id: column,...data};}},
   };

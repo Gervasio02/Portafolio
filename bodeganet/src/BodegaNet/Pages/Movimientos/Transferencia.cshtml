@@ -8,7 +8,8 @@
     <a href="/Movimientos">Volver a movimientos</a>
 </div>
 <div class="rejilla-form">
-    <form method="post" class="tarjeta formulario" novalidate>
+    <form method="post" class="formulario" novalidate>
+        <input type="hidden" asp-for="OperacionId" />
         <p class="tenue">Indica de qué bodega salen las unidades y a qué bodega deben llegar.</p>
         <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
         <div class="campo">
@@ -40,7 +41,7 @@
             <span asp-validation-for="Datos.Referencia" class="error"></span>
         </div>
         <div class="acciones">
-            <button type="submit" class="boton">Transferir</button>
+            <button type="submit" class="boton">Mover productos</button>
         </div>
     </form>
     <partial name="_Saldos" model="Model.Saldos" />

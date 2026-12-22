@@ -1,37 +1,41 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Boxes,
-  ClipboardList,
-  LampDesk,
-  ShoppingBag,
-  Store,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
 import { loadCatalog } from "@/lib/catalog";
 import { categories, categoryNames } from "@/lib/validation";
-import { money } from "@/lib/commerce";
+import { offer } from "@/lib/commerce";
+import { money } from "@/lib/money";
+import { fallbackImage } from "@/lib/images";
+import { currentUser } from "@/lib/session";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-function catalogLink(
-  filters: {
-    q: string;
-    category?: string;
-    min?: number;
-    max?: number;
-    sort: string;
-  },
-  page: number,
-) {
+// Piezas sobre el tapete de la portada, en el orden de sus posiciones en CSS.
+const matSlugs = [
+  "teclado-forma",
+  "audifonos-modo",
+  "mouse-trazo",
+  "cuaderno-mapa",
+  "lampara-aura",
+];
+
+type Filters = {
+  q: string;
+  category?: string;
+  min?: number;
+  max?: number;
+  sort: string;
+};
+function catalogLink(filters: Filters, page = 1) {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries({ ...filters, page }))
-    if (value !== undefined && value !== "") params.set(key, String(value));
-  return `/?${params}#catalogo`;
+  if (filters.q) params.set("q", filters.q);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.min !== undefined) params.set("min", String(filters.min));
+  if (filters.max !== undefined) params.set("max", String(filters.max));
+  if (filters.sort !== "recent") params.set("sort", filters.sort);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return `/${query ? `?${query}` : ""}#catalogo`;
 }
 
 export default async function Home({
@@ -39,45 +43,58 @@ export default async function Home({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { products, filters, count, page, totalPages } = await loadCatalog(
-    await searchParams,
+  const [search, user] = await Promise.all([searchParams, currentUser()]);
+  const [{ products, filters, count, page, totalPages }, found] =
+    await Promise.all([
+      loadCatalog(search, user?.id ?? null),
+      db.product.findMany({
+        where: { slug: { in: matSlugs }, active: true, ownerId: null },
+        select: { slug: true, name: true, price: true, images: true },
+      }),
+    ]);
+  const onMat = matSlugs.flatMap((slug) =>
+    found.filter((product) => product.slug === slug),
   );
+  const hasPrice = filters.min !== undefined || filters.max !== undefined;
+  const filtered = !!filters.q || !!filters.category || hasPrice;
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span aria-hidden>●</span> Tienda de escritorio · Chile
+      <section className="mat" aria-labelledby="hero-title">
+        <div className="wrap">
+          <div className="mat-copy">
+            <h1 id="hero-title">Arma tu escritorio, pieza por pieza</h1>
+            <p>
+              Teclados, lámparas y accesorios de una tienda ficticia. Compra con
+              un pago simulado y sigue el pedido hasta la entrega.
             </p>
-            <h1>
-              Lo que necesitas
-              <br />
-              para tu escritorio.
-            </h1>
-            <p className="hero-sub">
-              Elige una lámpara, un teclado o un accesorio para tu espacio de
-              trabajo. Prueba la compra y sigue tu pedido sin cargos ni envíos
-              reales.
-            </p>
-            <div className="hero-actions">
-              <Link href="#catalogo" className="button lime">
-                Explorar catálogo <ArrowRight size={18} />
+            <div className="row">
+              <Link href="#catalogo" className="button tape">
+                Ver catálogo
               </Link>
-              <Link href="#como-funciona" className="demo-hero-link">
-                Cómo probar la tienda
+              <Link href="/panel-demo" className="button on-mat">
+                Probar el panel del dueño
               </Link>
             </div>
           </div>
-          <div className="hero-photo">
-            <Image
-              src="/products/workspace.jpg"
-              alt="Escritorio de madera con accesorios para trabajar"
-              fill
-              sizes="(min-width: 780px) 48vw, 100vw"
-              preload
-            />
-          </div>
+          <ul className="mat-items">
+            {onMat.map((product, index) => (
+              <li key={product.slug} className={`piece-${product.slug}`}>
+                <Link href={`/catalogo/${product.slug}`}>
+                  <Image
+                    src={product.images[0] ?? fallbackImage}
+                    alt=""
+                    fill
+                    preload={index < 2}
+                    sizes="(min-width: 900px) 24vw, 45vw"
+                  />
+                  <span className="tag">
+                    <span>{product.name}</span>
+                    <strong>{money(product.price)}</strong>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
       <section
@@ -85,215 +102,189 @@ export default async function Home({
         id="catalogo"
         aria-labelledby="catalog-title"
       >
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Colección Nova</p>
-            <h2 id="catalog-title">Catálogo</h2>
-          </div>
-          <span className="muted">
-            {count} {count === 1 ? "producto" : "productos"}
-          </span>
+        <div className="heading">
+          <h2 id="catalog-title">Catálogo</h2>
+          <p className="muted" role="status">
+            {count === 1 ? "1 producto" : `${count} productos`}
+            {filters.q && ` para «${filters.q}»`}
+          </p>
         </div>
-        <nav className="category-links" aria-label="Accesos por categoría">
+        <nav className="tabs" aria-label="Accesos por categoría">
           <Link
-            href={catalogLink({ ...filters, category: undefined }, 1)}
+            href={catalogLink({ ...filters, category: undefined })}
             aria-current={!filters.category ? "page" : undefined}
           >
-            Todas
+            Todo
           </Link>
           {categories.map((category) => (
             <Link
               key={category}
-              href={catalogLink({ ...filters, category }, 1)}
+              href={catalogLink({ ...filters, category })}
               aria-current={filters.category === category ? "page" : undefined}
             >
               {categoryNames[category]}
             </Link>
           ))}
         </nav>
-        <form className="filters" action="/#catalogo">
-          <label className="searchbox">
-            <Search size={18} aria-hidden />
+        {/* La clave obliga a repintar los campos cuando cambian los filtros. */}
+        <form
+          className="filters"
+          action="/#catalogo"
+          role="search"
+          key={catalogLink(filters)}
+        >
+          {filters.category && (
+            <input type="hidden" name="category" value={filters.category} />
+          )}
+          <div className="field grow">
+            <label htmlFor="q">Buscar productos</label>
             <input
+              id="q"
               name="q"
               type="search"
-              aria-label="Buscar productos"
-              placeholder="Buscar en el catálogo"
+              maxLength={100}
+              placeholder="Lámpara, teclado, cuaderno"
               defaultValue={filters.q}
             />
-          </label>
-          <label className="field">
-            <span>Categoría</span>
-            <select name="category" defaultValue={filters.category ?? ""}>
-              <option value="">Todas</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {categoryNames[category]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field price-filter">
-            <span>Desde</span>
-            <input
-              name="min"
-              type="number"
-              min="0"
-              placeholder="$0"
-              defaultValue={filters.min}
-            />
-          </label>
-          <label className="field price-filter">
-            <span>Hasta</span>
-            <input
-              name="max"
-              type="number"
-              min="0"
-              placeholder="Sin tope"
-              defaultValue={filters.max}
-            />
-          </label>
-          <label className="field">
-            <span>Orden</span>
-            <select name="sort" defaultValue={filters.sort}>
+          </div>
+          <div className="field">
+            <label htmlFor="sort">Orden</label>
+            <select id="sort" name="sort" defaultValue={filters.sort}>
               <option value="recent">Más recientes</option>
               <option value="price-asc">Menor precio</option>
               <option value="price-desc">Mayor precio</option>
               <option value="name">Nombre</option>
             </select>
-          </label>
-          <button className="button dark" type="submit">
-            <SlidersHorizontal size={17} aria-hidden /> Filtrar
-          </button>
+          </div>
+          <div className="field price">
+            <label htmlFor="min">Precio desde</label>
+            <input
+              id="min"
+              name="min"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="0"
+              defaultValue={filters.min}
+            />
+          </div>
+          <div className="field price">
+            <label htmlFor="max">Hasta</label>
+            <input
+              id="max"
+              name="max"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="Sin tope"
+              defaultValue={filters.max}
+            />
+          </div>
+          <button className="button">Filtrar</button>
+          {filtered && (
+            <Link href="/#catalogo" className="button quiet">
+              Quitar filtros
+            </Link>
+          )}
         </form>
         {products.length ? (
-          <div className="product-grid">
-            {products.map((product) => (
-              <article className="product" key={product.id}>
-                <Link
-                  href={`/catalogo/${product.slug}`}
-                  className="product-link"
-                >
-                  <div className="product-photo">
-                    <Image
-                      src={product.images[0] ?? "/products/workspace.jpg"}
-                      alt={product.name}
-                      fill
-                      sizes="(min-width: 1000px) 31vw, (min-width: 600px) 48vw, 100vw"
-                    />
-                  </div>
-                  <div className="product-copy">
-                    <div>
-                      <p className="product-category">
-                        {categoryNames[product.category]}
-                      </p>
-                      <h3>{product.name}</h3>
-                    </div>
-                    <ArrowUpRight
-                      className="product-arrow"
-                      size={22}
-                      aria-hidden
-                    />
-                  </div>
-                </Link>
-                <div className="product-meta">
-                  <strong>{money(product.price)}</strong>
-                  <span
-                    className={
-                      product.stock ? "availability" : "availability out"
-                    }
-                  >
-                    {product.stock ? "Disponible" : "Agotado"}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
+          <ul className="product-grid">
+            {products.map((product) => {
+              const { from, varies, stock } = offer(product);
+              return (
+                <li key={product.id}>
+                  <Link href={`/catalogo/${product.slug}`} className="product">
+                    <span className="product-photo">
+                      <Image
+                        src={product.images[0] ?? fallbackImage}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1000px) 31vw, 48vw"
+                      />
+                      {stock === 0 && <span className="flag">Agotado</span>}
+                      {product.ownerId && (
+                        <span className="flag own">Solo tú lo ves</span>
+                      )}
+                    </span>
+                    <h3>{product.name}</h3>
+                    <span className="product-price">
+                      {varies && <small>Desde </small>}
+                      {money(from)}
+                    </span>
+                    {stock > 0 && stock <= 5 && (
+                      <span className="product-note">
+                        {stock === 1
+                          ? "Queda 1 unidad"
+                          : `Quedan ${stock} unidades`}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className="empty">
-            <h3>No encontramos productos</h3>
-            <p>Prueba con otro nombre o ajusta el filtro de precio.</p>
-            <Link href="/#catalogo" className="button outline">
-              <X size={17} /> Limpiar filtros
+            <h3>Nada coincide con tu búsqueda</h3>
+            <p>
+              {hasPrice
+                ? "Amplía el rango de precio o busca otra palabra."
+                : "Prueba con una palabra más corta, por ejemplo «lámpara»."}
+            </p>
+            <Link href="/#catalogo" className="button">
+              Ver todo el catálogo
             </Link>
           </div>
         )}
         {totalPages > 1 && (
           <nav className="pagination" aria-label="Paginación del catálogo">
             {page > 1 && (
-              <Link href={catalogLink(filters, page - 1)}>Anterior</Link>
+              <Link className="button" href={catalogLink(filters, page - 1)}>
+                Anterior
+              </Link>
             )}
             <span>
               Página {page} de {totalPages}
             </span>
             {page < totalPages && (
-              <Link href={catalogLink(filters, page + 1)}>
-                Siguiente <ArrowRight size={16} />
+              <Link className="button" href={catalogLink(filters, page + 1)}>
+                Siguiente
               </Link>
             )}
           </nav>
         )}
       </section>
-      <section
-        className="guide"
-        id="como-funciona"
-        aria-labelledby="guide-title"
-      >
+      <section className="tour" aria-labelledby="tour-title">
         <div className="wrap">
-          <div className="section-heading">
+          <h2 id="tour-title">Pruébala desde los dos lados del mostrador</h2>
+          <div className="tour-grid">
             <div>
-              <p className="eyebrow">Guía de demostración</p>
-              <h2 id="guide-title">De la vitrina al despacho</h2>
+              <h3>Como cliente</h3>
+              <ol>
+                <li>Agrega algo al carrito, sin crear cuenta todavía.</li>
+                <li>
+                  Regístrate con datos inventados y guarda una dirección de
+                  prueba.
+                </li>
+                <li>Elige si el pago simulado se aprueba o se rechaza.</li>
+                <li>Sigue el pedido, cancélalo o pide una devolución.</li>
+              </ol>
+              <Link href="#catalogo" className="button">
+                Elegir un producto
+              </Link>
             </div>
-          </div>
-          <div className="guide-grid">
-            <article>
-              <LampDesk aria-hidden />
-              <h3>Elige un producto</h3>
-              <p>
-                Busca una lámpara, revisa sus fotos y comprueba cuántas unidades
-                quedan.
-              </p>
-              <Link href="#catalogo" className="text-link">
-                Ir al catálogo <ArrowRight size={16} />
+            <div>
+              <h3>Como dueño de la tienda</h3>
+              <ol>
+                <li>Abre el panel con un clic, sin registrarte.</li>
+                <li>Despacha tu pedido de práctica y mira cómo avanza.</li>
+                <li>Crea un producto: solo tú lo verás en la tienda.</li>
+                <li>Revisa ventas, stock bajo y clientes de ejemplo.</li>
+              </ol>
+              <Link href="/panel-demo" className="button">
+                Conocer el panel
               </Link>
-            </article>
-            <article>
-              <ShoppingBag aria-hidden />
-              <h3>Simula una compra</h3>
-              <p>
-                El carrito guarda tu selección. Crea una cuenta con datos
-                ficticios, agrega una dirección de prueba y elige si apruebas o
-                rechazas el pago.
-              </p>
-              <Link href="/carrito" className="text-link">
-                Abrir mi carrito <ArrowRight size={16} />
-              </Link>
-            </article>
-            <article>
-              <ClipboardList aria-hidden />
-              <h3>Sigue tu pedido</h3>
-              <p>
-                El pedido aprobado descuenta el stock y queda en tu historial.
-                Allí podrás ver cuándo el administrador lo marca como enviado o
-                entregado.
-              </p>
-              <Link href="/cuenta" className="text-link">
-                Ver mis pedidos <ArrowRight size={16} />
-              </Link>
-            </article>
-            <article>
-              <Store aria-hidden />
-              <h3>Gestiona la tienda</h3>
-              <p>
-                Desde una cuenta administradora puedes ajustar inventario y
-                actualizar entregas. El cliente seguirá viendo su pedido, aunque
-                archives el producto.
-              </p>
-              <Link href="/admin" className="text-link">
-                Acceso de administración <Boxes size={16} />
-              </Link>
-            </article>
+            </div>
           </div>
         </div>
       </section>

@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using BodegaNet.Api;
+using BodegaNet.Ayudas;
 using BodegaNet.Datos;
 using BodegaNet.Dominio;
+using BodegaNet.Servicios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BodegaNet.Pages.Productos;
 
 [Authorize(Policy = Politicas.Administrar)]
-public sealed class EditarModel(BodegaDbContext db) : PageModel
+public sealed class EditarModel(BodegaDbContext db, ServicioCatalogo catalogo) : PageModel
 {
     [BindProperty]
     public DatosProducto Datos { get; set; } = new();
@@ -64,38 +66,22 @@ public sealed class EditarModel(BodegaDbContext db) : PageModel
             return Page();
         }
 
-        var sku = ValidacionProducto.NormalizarSku(Datos.Sku);
-        if (await db.Productos.AnyAsync(p => p.Sku == sku && p.Id != id, ct))
+        try
         {
-            ModelState.AddModelError("Datos.Sku", $"Ya existe un producto con SKU {sku}.");
+            var producto = await catalogo.GuardarProductoAsync(
+                id, new(Datos.Sku, Datos.Nombre, Datos.Unidad, Datos.StockMinimo ?? 0, id is null || Datos.Activo), ct);
+            TempData["Aviso"] = id is null ? $"Creaste {producto.Sku}. Ya puedes recibir unidades." : $"Guardaste los cambios de {producto.Sku}.";
+        }
+        catch (NoEncontradoException)
+        {
+            return NotFound();
+        }
+        catch (ReglaInventarioException ex)
+        {
+            ModelState.AgregarRegla(ex);
             return Page();
         }
 
-        Producto producto;
-        if (id is null)
-        {
-            producto = new Producto { Sku = sku, Nombre = "", Unidad = "" };
-            db.Productos.Add(producto);
-        }
-        else
-        {
-            var existente = await db.Productos.SingleOrDefaultAsync(p => p.Id == id, ct);
-            if (existente is null)
-            {
-                return NotFound();
-            }
-
-            producto = existente;
-        }
-
-        producto.Sku = sku;
-        producto.Nombre = Datos.Nombre!.Trim();
-        producto.Unidad = Datos.Unidad!.Trim();
-        producto.StockMinimo = Datos.StockMinimo ?? 0;
-        producto.Activo = id is null || Datos.Activo;
-        await db.SaveChangesAsync(ct);
-
-        TempData["Aviso"] = id is null ? $"Producto {sku} creado." : $"Producto {sku} actualizado.";
         return RedirectToPage("/Productos/Index");
     }
 

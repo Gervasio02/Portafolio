@@ -1,0 +1,19 @@
+@page "{id:int}"
+@model BodegaNet.Pages.Bodegas.EditarModel
+@{
+    ViewData["Title"] = "Editar bodega";
+}
+<div class="titulo-pagina">
+    <h1>Editar bodega</h1>
+    <a href="/Bodegas">Volver a bodegas</a>
+</div>
+<form method="post" class="formulario estrecha" novalidate>
+    <partial name="_Campos" model="Model" />
+    <div class="campo-check">
+        <input asp-for="Datos.Activa" />
+        <label asp-for="Datos.Activa"></label>
+        <span asp-validation-for="Datos.Activa" class="error"></span>
+    </div>
+    <p class="ayuda">Para cerrarla no debe quedar stock. Su historial se conserva y puedes volver a abrirla.</p>
+    <div class="acciones"><button type="submit" class="boton">Guardar cambios</button></div>
+</form>

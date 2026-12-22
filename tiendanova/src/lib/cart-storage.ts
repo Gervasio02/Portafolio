@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maxUnitPrice } from "./validation";
 
 const item = z.object({
   productId: z.string().min(1).max(40),
@@ -7,7 +8,7 @@ const item = z.object({
   slug: z.string().max(80),
   name: z.string().max(80),
   image: z.string().regex(/^\/products\/[\w.-]+\.(?:png|jpe?g|webp)$/i),
-  price: z.number().int().min(1).max(1_000_000),
+  price: z.number().int().min(1).max(maxUnitPrice),
   stock: z.number().int().min(0),
   quantity: z.number().int().min(1).max(25),
 });

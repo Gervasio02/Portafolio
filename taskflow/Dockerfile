@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma
 RUN npm ci --no-audit --no-fund && npm run db:generate
+# La siembra reutiliza las plantillas y validaciones del servidor.
+COPY server ./server
 USER node
 CMD ["npm", "run", "db:migrate"]
 
