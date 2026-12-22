@@ -1,0 +1,46 @@
+﻿CAJA
+
+Funciona en Windows 10 u 11 de 64 bits, sin instalar nada más y sin internet.
+
+Para abrirla
+1. Haz clic derecho en el archivo .zip y elige «Extraer todo».
+   No la abras desde dentro del .zip.
+2. Entra a la carpeta «Caja» y haz doble clic en Caja.exe.
+
+Si Windows muestra «Windows protegió su PC»
+Aparece porque el programa todavía no tiene firma digital. No significa que
+Windows haya encontrado un virus, pero tampoco sabe quién lo hizo. Sigue solo si
+lo bajaste del portafolio de Gervasio Torres (https://gervasio.sbs) o te lo
+entregó quien te instala la app. En ese caso toca «Más información» y luego
+«Ejecutar de todas formas». No apagues el antivirus.
+Junto a la descarga hay un código SHA-256 para comprobar que el .zip es el mismo.
+
+Para probarla
+1. En la primera pantalla elige uno de los cinco negocios de prueba.
+2. En la entrada verás a las personas con su PIN: elige una y escríbelo.
+   Marta es la dueña y puede hacer todo. Benjamín es cajero.
+Los negocios, las personas y las ventas son inventados. Sus datos quedan aparte,
+en la carpeta Caja-demo de tu usuario. Para cambiar de negocio, toca «Probar otro
+negocio» en la entrada. Para partir de cero, cierra la app y borra esa carpeta.
+
+Para usarla en tu negocio
+1. Deja la carpeta «Caja» en un lugar fijo, por ejemplo C:\Caja, no en un pendrive.
+2. En la primera pantalla toca «Usarla en mi negocio». Ahí creas tu propio PIN,
+   que no se muestra en ninguna parte.
+3. Para tenerla a mano: clic derecho en Caja.exe, «Enviar a»,
+   «Escritorio (crear acceso directo)».
+
+Tus datos
+No están en esta carpeta. Quedan en tu usuario de Windows:
+%LOCALAPPDATA%\Caja
+Si usabas la app con su nombre anterior, Caja de Barrio, sigue leyendo los datos
+de esa carpeta. Puedes borrar o cambiar la carpeta del programa y no se pierden.
+Elige una segunda carpeta de respaldo (pendrive o nube) en Ajustes, Respaldos.
+
+Para actualizar
+Cierra la app, cambia la carpeta del programa por la nueva y ábrela.
+Antes de adaptar los datos, la app hace un respaldo sola.
+
+Importante
+La boleta de esta app es una simulación, sin validez tributaria.
+No incluye internet, cobro con tarjeta ni envío al SII.

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Caja.Dominio/Caja.Dominio.csproj" />
+    <Project Path="src/Caja.Datos/Caja.Datos.csproj" />
+    <Project Path="src/Caja.Escritorio/Caja.Escritorio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Caja.Corte/Caja.Corte.csproj" />
+    <Project Path="tests/Caja.Pruebas/Caja.Pruebas.csproj" />
+    <Project Path="tests/Caja.PruebasEscritorio/Caja.PruebasEscritorio.csproj" />
+  </Folder>
+</Solution>

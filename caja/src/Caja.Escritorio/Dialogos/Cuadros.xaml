@@ -1,0 +1,463 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:Caja.Escritorio.Controles" xmlns:d="clr-namespace:Caja.Escritorio.Dialogos">
+
+  <DataTemplate x:Key="MarcoCuadro">
+    <Border Background="{StaticResource Superficie}" CornerRadius="8" Width="{Binding Ancho}">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="22,14,12,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource BotonIcono}" Command="{Binding CancelarCommand}" VerticalAlignment="Top" AutomationProperties.Name="Volver (Escape)"><c:Icono Datos="{StaticResource IcoCerrar}"/></Button>
+          <TextBlock Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="25" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Aviso}" Margin="22,8,22,0" Visibility="{Binding Error, Converter={StaticResource Visible}}"><TextBlock Text="{Binding Error}" FontWeight="SemiBold" Foreground="{StaticResource AmbarTexto}" AutomationProperties.LiveSetting="Assertive"/></Border>
+        <ContentPresenter Content="{Binding}" Margin="22,10,22,20"/>
+      </DockPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Sugerencias que se tocan para no escribir. -->
+  <DataTemplate x:Key="Sugerencia"><Button Content="{Binding}" MinHeight="44" Padding="12,4" FontSize="15" Margin="0,6,6,0" Command="{Binding DataContext.UsarMotivoCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></DataTemplate>
+  <ItemsPanelTemplate x:Key="EnFila"><WrapPanel/></ItemsPanelTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroMensaje}">
+    <StackPanel>
+      <TextBlock Text="{Binding Texto}" FontSize="18"/>
+      <DockPanel Margin="0,20,0,0" LastChildFill="False">
+        <Button DockPanel.Dock="Right" MinWidth="150" MinHeight="54" Content="{Binding Si}" Command="{Binding AceptarCommand}" c:Ayudas.FocoAlAbrir="{Binding FocoEnSi, Mode=OneTime}" c:Ayudas.Guia="aceptar">
+          <Button.Style><Style TargetType="Button" BasedOn="{StaticResource BotonPrincipal}"><Style.Triggers><DataTrigger Binding="{Binding Peligro}" Value="True"><Setter Property="Background" Value="{StaticResource Rojo}"/><Setter Property="BorderBrush" Value="{StaticResource Rojo}"/></DataTrigger></Style.Triggers></Style></Button.Style>
+        </Button>
+        <Button MinWidth="130" MinHeight="54" Content="{Binding No}" Command="{Binding CancelarCommand}" c:Ayudas.FocoAlAbrir="{Binding FocoEnNo, Mode=OneTime}" Visibility="{Binding No, Converter={StaticResource Visible}}"/>
+      </DockPanel>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroTexto}">
+    <StackPanel>
+      <TextBlock Text="{Binding Explicacion}" FontSize="17" Visibility="{Binding Explicacion, Converter={StaticResource Visible}}"/>
+      <TextBlock Text="{Binding Etiqueta}" Style="{StaticResource Etiqueta}"/>
+      <TextBox Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="{Binding Etiqueta}"/>
+      <ItemsControl ItemsSource="{Binding Sugerencias}" ItemsPanel="{StaticResource EnFila}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" MinHeight="44" Padding="12,4" FontSize="15" Margin="0,6,6,0" Command="{Binding DataContext.UsarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="54" Margin="0,18,0,0" Content="{Binding TextoAceptar}" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar"/>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate x:Key="PideMotivo">
+    <StackPanel>
+      <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Motivo</TextBlock>
+      <TextBox Text="{Binding Motivo, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Motivo"/>
+      <ItemsControl ItemsSource="{Binding Motivos}" ItemsPanel="{StaticResource EnFila}" ItemTemplate="{StaticResource Sugerencia}" Focusable="False"/>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroMonto}">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="{Binding Explicacion}" FontSize="17" Margin="0,0,0,8" Visibility="{Binding Explicacion, Converter={StaticResource Visible}}"/>
+        <TextBlock Text="{Binding Etiqueta}" Style="{StaticResource Etiqueta}" Margin="0,0,0,5"/>
+        <TextBox Style="{StaticResource CampoMonto}" Text="{Binding Monto, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="{Binding Etiqueta}"/>
+        <c:TecladoNumeros Texto="{Binding Monto}" Margin="-3,8,-3,0"/>
+        <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,10,0,0" Content="{Binding TextoAceptar}" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Width="330" Margin="24,0,0,0" Visibility="{Binding AlLado, Converter={StaticResource Visible}}">
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PideMotivo}" Focusable="False" Visibility="{Binding PideMotivo, Converter={StaticResource Visible}}"/>
+        <StackPanel Visibility="{Binding PideMedio, Converter={StaticResource Visible}}">
+          <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">¿Cómo paga?</TextBlock>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="MedioMonto" MinHeight="54" Margin="0,0,0,8" IsChecked="{Binding Medio, Converter={StaticResource Igual}, ConverterParameter=Efectivo}">Efectivo</RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="MedioMonto" MinHeight="54" Margin="0,0,0,8" IsChecked="{Binding Medio, Converter={StaticResource Igual}, ConverterParameter=Tarjeta}">Tarjeta</RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="MedioMonto" MinHeight="54" IsChecked="{Binding Medio, Converter={StaticResource Igual}, ConverterParameter=Transferencia}">Transferencia</RadioButton>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroPin}">
+    <StackPanel>
+      <TextBlock Text="{Binding Explicacion}" FontSize="17" Margin="0,0,0,10"/>
+      <ComboBox ItemsSource="{Binding Duenos}" SelectedItem="{Binding Dueno}" DisplayMemberPath="Nombre" Margin="0,0,0,10" Visibility="{Binding VariosDuenos, Converter={StaticResource Visible}}" AutomationProperties.Name="Dueño"/>
+      <c:TecladoPin Pin="{Binding Pin, Mode=TwoWay}" c:Ayudas.FocoAlAbrir="True"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="56" Margin="0,10,0,0" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar">Autorizar</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroCantidad}">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="{Binding Explicacion}" FontSize="17" Margin="0,0,0,8" Visibility="{Binding Explicacion, Converter={StaticResource Visible}}"/>
+        <TextBlock Text="{Binding PrecioTexto}" Style="{StaticResource Suave}" Margin="0,0,0,8" Visibility="{Binding MuestraTotal, Converter={StaticResource Visible}}"/>
+        <UniformGrid Rows="1" Margin="0,0,0,8" Visibility="{Binding PuedePorDinero, Converter={StaticResource Visible}}">
+          <RadioButton Style="{StaticResource Opcion}" GroupName="PorDinero" Margin="0,0,4,0" IsChecked="{Binding PorDinero, Converter={StaticResource Igual}, ConverterParameter=False}" Content="{Binding TextoPorCantidad}"/>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="PorDinero" Margin="4,0,0,0" IsChecked="{Binding PorDinero, Converter={StaticResource Igual}, ConverterParameter=True}">Por plata</RadioButton>
+        </UniformGrid>
+        <TextBlock Text="{Binding Etiqueta}" Style="{StaticResource Etiqueta}" Margin="0,0,0,5"/>
+        <TextBox Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Rotulo}" FontSize="34" MinHeight="66" TextAlignment="Right" c:Ayudas.Pista="{Binding Ejemplo}" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="{Binding Etiqueta}"/>
+        <TextBlock Text="{Binding Resultado}" FontSize="19" FontWeight="SemiBold" MinHeight="27" Margin="0,6,0,0" TextAlignment="Right" Visibility="{Binding MuestraTotal, Converter={StaticResource Visible}}" AutomationProperties.LiveSetting="Polite"/>
+        <c:TecladoNumeros Texto="{Binding Texto}" ConComa="True" Alto="48" Margin="-3,6,-3,0"/>
+        <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,10,0,0" Content="{Binding TextoAceptar}" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar"/>
+      </StackPanel>
+      <ContentControl Grid.Column="1" Width="280" Margin="24,0,0,0" Content="{Binding}" ContentTemplate="{StaticResource PideMotivo}" Focusable="False" Visibility="{Binding PideMotivo, Converter={StaticResource Visible}}"/>
+    </Grid>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroLinea}">
+    <StackPanel>
+      <StackPanel Visibility="{Binding Agregados.Count, Converter={StaticResource Visible}}" Margin="0,0,0,6">
+        <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,6">Agregados</TextBlock>
+        <ItemsControl ItemsSource="{Binding Agregados}" ItemsPanel="{StaticResource EnFila}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+          <CheckBox IsChecked="{Binding Elegido}" Content="{Binding Texto}" Margin="0,0,20,4" MinWidth="172"/>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock Text="{Binding EtiquetaCantidad}" Style="{StaticResource Etiqueta}" Margin="0,0,0,5"/>
+          <DockPanel>
+            <Button DockPanel.Dock="Left" MinWidth="54" Padding="0" Command="{Binding SumarCommand}" CommandParameter="-1" AutomationProperties.Name="Uno menos"><c:Icono Datos="{StaticResource IcoMenos}"/></Button>
+            <Button DockPanel.Dock="Right" MinWidth="54" Padding="0" Command="{Binding SumarCommand}" CommandParameter="1" AutomationProperties.Name="Uno más"><c:Icono Datos="{StaticResource IcoMas}"/></Button>
+            <TextBox Text="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Center" FontFamily="{StaticResource Rotulo}" FontSize="22" Margin="6,0" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="{Binding EtiquetaCantidad}"/>
+          </DockPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Descuento</TextBlock>
+          <DockPanel>
+            <RadioButton DockPanel.Dock="Right" Style="{StaticResource Opcion}" GroupName="DescuentoLinea" MinWidth="50" Padding="0" Margin="4,0,0,0" IsChecked="{Binding EnPesos, Converter={StaticResource Igual}, ConverterParameter=True}" AutomationProperties.Name="En pesos">$</RadioButton>
+            <RadioButton DockPanel.Dock="Right" Style="{StaticResource Opcion}" GroupName="DescuentoLinea" MinWidth="50" Padding="0" Margin="6,0,0,0" IsChecked="{Binding EnPesos, Converter={StaticResource Igual}, ConverterParameter=False}" AutomationProperties.Name="En porcentaje">%</RadioButton>
+            <TextBox Text="{Binding Descuento, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="Sin descuento" AutomationProperties.Name="Descuento"/>
+          </DockPanel>
+        </StackPanel>
+      </Grid>
+      <TextBlock Style="{StaticResource Etiqueta}">Nota</TextBlock>
+      <TextBox Text="{Binding Nota, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" c:Ayudas.Pista="Por ejemplo: sin cebolla" AutomationProperties.Name="Nota"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,16,0,0" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar">
+        <AutomationProperties.Name><MultiBinding StringFormat="{}{0} {1}"><Binding Path="TextoAceptar"/><Binding Path="Total"/></MultiBinding></AutomationProperties.Name>
+        <TextBlock><Run Text="{Binding TextoAceptar, Mode=OneWay}"/> <Run Text="{Binding Total, Mode=OneWay}"/></TextBlock>
+      </Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroDescuento}">
+    <StackPanel>
+      <UniformGrid Rows="1" Margin="0,0,0,10">
+        <RadioButton Style="{StaticResource Opcion}" GroupName="DescuentoVenta" Margin="0,0,4,0" IsChecked="{Binding EnPesos, Converter={StaticResource Igual}, ConverterParameter=False}">Porcentaje</RadioButton>
+        <RadioButton Style="{StaticResource Opcion}" GroupName="DescuentoVenta" Margin="4,0,0,0" IsChecked="{Binding EnPesos, Converter={StaticResource Igual}, ConverterParameter=True}">Pesos</RadioButton>
+      </UniformGrid>
+      <TextBox Style="{StaticResource CampoMonto}" Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Descuento"/>
+      <TextBlock Text="{Binding Resultado}" FontSize="17" MinHeight="26" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+      <c:TecladoNumeros Texto="{Binding Valor}" Alto="48" Margin="-3,6,-3,0"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,10,0,0" Command="{Binding AceptarCommand}">Hacer descuento</Button>
+      <Button Style="{StaticResource BotonSimple}" Margin="0,4,0,0" Command="{Binding QuitarCommand}" Visibility="{Binding HabiaDescuento, Converter={StaticResource Visible}}">Quitar el descuento</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroLibre}">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel Margin="0,0,24,0">
+        <TextBlock FontSize="17">Para cobrar algo que no está en la lista. No descuenta stock.</TextBlock>
+        <TextBlock Style="{StaticResource Etiqueta}">Qué es (opcional)</TextBlock>
+        <TextBox Text="{Binding Descripcion, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" c:Ayudas.Pista="Varios" AutomationProperties.Name="Descripción"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1">
+        <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Precio</TextBlock>
+        <TextBox Style="{StaticResource CampoMonto}" Text="{Binding Monto, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Precio"/>
+        <c:TecladoNumeros Texto="{Binding Monto}" Margin="-3,8,-3,0"/>
+        <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,10,0,0" Command="{Binding AceptarCommand}">Agregar</Button>
+      </StackPanel>
+    </Grid>
+  </DataTemplate>
+
+  <!-- Cobro: arriba el total, a la izquierda cómo paga, a la derecha con cuánto. -->
+  <DataTemplate x:Key="ElegirCliente">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top">
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding ClienteNuevoCommand}">Nuevo</Button>
+        <TextBox Text="{Binding TextoCliente, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="¿A quién se le fía?" AutomationProperties.Name="Buscar cliente"/>
+      </DockPanel>
+      <Border BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="6" Margin="0,8,0,0"><ListBox c:Ayudas.Guia="listaClientes" ItemsSource="{Binding Clientes}" SelectedItem="{Binding Cliente}" AutomationProperties.Name="Clientes">
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Nombre}"/></Style></ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate><DataTemplate><DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Suave}"><Run Text="Debe "/><Run Text="{Binding Saldo, Mode=OneWay, Converter={StaticResource Pesos}}"/></TextBlock><TextBlock Text="{Binding Nombre}" FontSize="17" FontWeight="SemiBold"/></DockPanel></DataTemplate></ListBox.ItemTemplate>
+      </ListBox></Border>
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroCobro}">
+    <StackPanel>
+      <Border Style="{StaticResource Visor}" Padding="20,8">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right"><TextBlock Text="{Binding Total, Converter={StaticResource Pesos}}" FontFamily="{StaticResource Rotulo}" FontSize="44" FontWeight="Bold" Foreground="White"/></StackPanel>
+          <StackPanel VerticalAlignment="Center"><TextBlock Foreground="White" FontSize="19" FontWeight="SemiBold">Total a pagar</TextBlock>
+            <TextBlock Foreground="{StaticResource AzulClaro}" Visibility="{Binding HayRedondeo, Converter={StaticResource Visible}}"><Run Text="En efectivo, redondeado a "/><Run Text="{Binding EfectivoTotal, Mode=OneWay, Converter={StaticResource Pesos}}"/></TextBlock></StackPanel>
+        </DockPanel>
+      </Border>
+      <Grid Margin="0,12,0,0" Height="292">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <UniformGrid Columns="1" Margin="0,0,20,0">
+          <RadioButton Style="{StaticResource Opcion}" GroupName="Forma" HorizontalContentAlignment="Left" Margin="0,0,0,6" ToolTip="Alt + 1" IsChecked="{Binding Forma, Converter={StaticResource Igual}, ConverterParameter=Efectivo}" AutomationProperties.Name="Efectivo"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoEfectivo}" Margin="0,0,12,0"/><TextBlock VerticalAlignment="Center">Efectivo</TextBlock></StackPanel></RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="Forma" HorizontalContentAlignment="Left" Margin="0,0,0,6" ToolTip="Alt + 2" IsChecked="{Binding Forma, Converter={StaticResource Igual}, ConverterParameter=Tarjeta}" AutomationProperties.Name="Tarjeta"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoTarjeta}" Margin="0,0,12,0"/><TextBlock VerticalAlignment="Center">Tarjeta</TextBlock></StackPanel></RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="Forma" HorizontalContentAlignment="Left" Margin="0,0,0,6" ToolTip="Alt + 3" IsChecked="{Binding Forma, Converter={StaticResource Igual}, ConverterParameter=Transferencia}" AutomationProperties.Name="Transferencia"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoTransferencia}" Margin="0,0,12,0"/><TextBlock VerticalAlignment="Center">Transferencia</TextBlock></StackPanel></RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="Forma" HorizontalContentAlignment="Left" Margin="0,0,0,6" ToolTip="Alt + 4" c:Ayudas.Guia="formaFiado" IsChecked="{Binding Forma, Converter={StaticResource Igual}, ConverterParameter=Fiado}" AutomationProperties.Name="Fiado"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoFiado}" Margin="0,0,12,0"/><TextBlock VerticalAlignment="Center">Fiado</TextBlock></StackPanel></RadioButton>
+          <RadioButton Style="{StaticResource Opcion}" GroupName="Forma" HorizontalContentAlignment="Left" ToolTip="Alt + 5" IsChecked="{Binding Forma, Converter={StaticResource Igual}, ConverterParameter=Mixto}" AutomationProperties.Name="Varias formas"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoMixto}" Margin="0,0,12,0"/><TextBlock VerticalAlignment="Center">Varias formas</TextBlock></StackPanel></RadioButton>
+        </UniformGrid>
+        <Grid Grid.Column="1">
+          <!-- Efectivo -->
+          <Grid Visibility="{Binding Forma, Converter={StaticResource VisibleSi}, ConverterParameter=Efectivo}">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">¿Con cuánto paga?</TextBlock>
+              <TextBox Style="{StaticResource CampoMonto}" Text="{Binding Recibido, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.FocoAlAbrir="True" c:Ayudas.Pista="Justo" AutomationProperties.Name="Con cuánto paga"/>
+              <ItemsControl ItemsSource="{Binding Billetes}" Margin="0,8,-6,0" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate><Button Margin="0,0,6,6" MinHeight="54" FontFamily="{StaticResource Rotulo}" FontSize="21" Content="{Binding Converter={StaticResource Pesos}}" Command="{Binding DataContext.BilleteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Converter={StaticResource Pesos}, StringFormat=Paga con {0}}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              <Button Command="{Binding JustoCommand}">Paga justo</Button>
+            </StackPanel>
+            <c:TecladoNumeros Grid.Column="1" Texto="{Binding Recibido}" Alto="66"/>
+          </Grid>
+          <!-- Tarjeta y transferencia -->
+          <StackPanel VerticalAlignment="Center" Visibility="{Binding Forma, Converter={StaticResource VisibleSi}, ConverterParameter=Tarjeta}">
+            <TextBlock FontSize="22" FontWeight="SemiBold">Cobra primero en tu máquina de tarjetas.</TextBlock>
+            <TextBlock FontSize="18" Margin="0,8,0,0">Cuando la máquina diga que se aprobó, toca «Cobrar». Esta app solo lo anota: no cobra tarjetas.</TextBlock>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center" Visibility="{Binding Forma, Converter={StaticResource VisibleSi}, ConverterParameter=Transferencia}">
+            <TextBlock FontSize="22" FontWeight="SemiBold">Revisa que la transferencia haya llegado.</TextBlock>
+            <TextBlock FontSize="18" Margin="0,8,0,0">Mírala en tu banco, no en el teléfono del cliente. Después toca «Cobrar».</TextBlock>
+          </StackPanel>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ElegirCliente}" Focusable="False" Visibility="{Binding Forma, Converter={StaticResource VisibleSi}, ConverterParameter=Fiado}"/>
+          <Grid Visibility="{Binding Forma, Converter={StaticResource VisibleSi}, ConverterParameter=Mixto}">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid Margin="0,0,16,0" VerticalAlignment="Top"><Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold">Efectivo</TextBlock><TextBox Grid.Column="1" Style="{StaticResource CampoPesos}" Text="{Binding MixtoEfectivo, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Parte en efectivo"/>
+              <TextBlock Grid.Row="1" VerticalAlignment="Center" FontWeight="SemiBold">Tarjeta</TextBlock><TextBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource CampoPesos}" Text="{Binding MixtoTarjeta, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Parte con tarjeta"/>
+              <TextBlock Grid.Row="2" VerticalAlignment="Center" FontWeight="SemiBold">Transferencia</TextBlock><TextBox Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource CampoPesos}" Text="{Binding MixtoTransferencia, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Parte por transferencia"/>
+              <TextBlock Grid.Row="3" VerticalAlignment="Center" FontWeight="SemiBold">Fiado</TextBlock><TextBox Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" Style="{StaticResource CampoPesos}" Text="{Binding MixtoFiado, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Parte fiada"/>
+            </Grid>
+            <Grid Grid.Column="1">
+              <c:TecladoNumeros AlCampo="True" Alto="66" Visibility="{Binding PideCliente, Converter={StaticResource Visible}, ConverterParameter=no}"/>
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ElegirCliente}" Focusable="False" Visibility="{Binding PideCliente, Converter={StaticResource Visible}}"/>
+            </Grid>
+          </Grid>
+        </Grid>
+      </Grid>
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+        <TextBox Width="190" Margin="0,0,16,0" Text="{Binding NombrePedido, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.Pista="Nombre del pedido" Visibility="{Binding PideNombre, Converter={StaticResource Visible}}" AutomationProperties.Name="Nombre del pedido, opcional"/>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontFamily="{StaticResource Rotulo}" FontSize="22" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"><Run Text="{Binding Estado, Mode=OneWay}"/> <Run Text="{Binding EstadoMonto, Mode=OneWay}" FontSize="32" FontWeight="Bold"/></TextBlock>
+        <Button Grid.Column="2" Style="{StaticResource BotonCobrar}" Command="{Binding AceptarCommand}" Content="{Binding TextoBoton}" IsEnabled="{Binding Listo}" c:Ayudas.Guia="aceptar"/>
+      </Grid>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroPapel}">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <DockPanel Margin="0,0,24,0" MinHeight="380">
+        <StackPanel DockPanel.Dock="Top">
+          <Border Style="{StaticResource Visor}" Padding="20,14" Visibility="{Binding Destacado, Converter={StaticResource Visible}}">
+            <StackPanel><TextBlock Text="{Binding Destacado}" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Text="{Binding DestacadoMonto}" FontFamily="{StaticResource Rotulo}" FontSize="58" FontWeight="Bold" Foreground="White" TextWrapping="NoWrap"/></Viewbox>
+              <TextBlock Text="{Binding Pedido}" FontFamily="{StaticResource Rotulo}" Foreground="{StaticResource Ambar}" FontSize="30" FontWeight="Bold" Visibility="{Binding Pedido, Converter={StaticResource Visible}}"/></StackPanel>
+          </Border>
+          <TextBlock Text="{Binding Nota}" Style="{StaticResource Suave}" Margin="0,12,0,0" Visibility="{Binding Nota, Converter={StaticResource Visible}}"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Bottom" DockPanel.Dock="Bottom">
+          <UniformGrid Rows="1" Margin="0,12,0,0">
+            <Button MinHeight="56" Margin="0,0,5,0" Command="{Binding ImprimirCommand}"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoImprimir}" Margin="0,0,10,0"/><TextBlock VerticalAlignment="Center">Imprimir</TextBlock></StackPanel></Button>
+            <Button MinHeight="56" Margin="5,0,0,0" Command="{Binding GuardarPdfCommand}"><StackPanel Orientation="Horizontal"><c:Icono Datos="{StaticResource IcoGuardar}" Margin="0,0,10,0"/><TextBlock VerticalAlignment="Center">Guardar PDF</TextBlock></StackPanel></Button>
+          </UniformGrid>
+          <Button Style="{StaticResource BotonPrincipal}" MinHeight="66" FontSize="22" Margin="0,10,0,0" Content="{Binding TextoCerrar}" Command="{Binding AceptarCommand}" c:Ayudas.FocoAlAbrir="True" c:Ayudas.Guia="aceptar"/>
+        </StackPanel>
+      </DockPanel>
+      <Border Grid.Column="1" Background="{StaticResource Fondo}" CornerRadius="6" Padding="14,14,6,14">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><c:HojaPapel Documento="{Binding Documento}" Margin="0,0,8,0"/></ScrollViewer>
+      </Border>
+    </Grid>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroEspera}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="380"><StackPanel>
+      <TextBlock Style="{StaticResource Suave}" FontSize="17" Visibility="{Binding Ventas.Count, Converter={StaticResource Visible}, ConverterParameter=no}">No hay ventas en espera.</TextBlock>
+      <ItemsControl ItemsSource="{Binding Ventas}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+        <Border BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="0,10"><DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource BotonIcono}" Foreground="{StaticResource Rojo}" Command="{Binding DataContext.BorrarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Nombre, StringFormat=Borrar {0}}"><c:Icono Datos="{StaticResource IcoBorrar}" Tamano="20"/></Button>
+          <Button DockPanel.Dock="Right" Style="{StaticResource BotonPrincipal}" Margin="16,0,6,0" Command="{Binding DataContext.RetomarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Nombre, StringFormat=Retomar {0}}">Retomar</Button>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Carrito.Total, Converter={StaticResource Pesos}}" Style="{StaticResource Cifra}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <StackPanel><TextBlock Text="{Binding Nombre}" FontSize="18" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Suave}" Text="{Binding Fecha, StringFormat=Desde las {0:HH:mm}}"/></StackPanel>
+        </DockPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+    </StackPanel></ScrollViewer>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroDevolucion}">
+    <StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="190"><ItemsControl ItemsSource="{Binding Lineas}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+        <Border BorderBrush="{StaticResource Borde}" BorderThickness="0,0,0,1" Padding="0,6,8,6"><DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+              <DataTrigger Binding="{Binding Puede}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+              <DataTrigger Binding="{Binding DataContext.Completa, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+            <TextBox Width="100" TextAlignment="Center" Text="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Linea.Descripcion, StringFormat=Cuánto devuelve de {0}}"/>
+            <TextBlock Text="{Binding Abreviatura}" VerticalAlignment="Center" Margin="8,0,8,0" MinWidth="24"/>
+            <Button Command="{Binding TodoCommand}" AutomationProperties.Name="{Binding Linea.Descripcion, StringFormat=Devolver todo {0}}">Todo</Button>
+          </StackPanel>
+          <StackPanel><TextBlock Text="{Binding Linea.Descripcion}" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="{Binding Vendido}" Style="{StaticResource Suave}"/></StackPanel>
+        </DockPanel></Border>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PideMotivo}" Focusable="False" Margin="0,12,0,0"/>
+      <CheckBox IsChecked="{Binding VuelveAlStock}" Margin="0,8,0,0">El producto está bueno y vuelve al stock</CheckBox>
+      <Border Background="{StaticResource AzulSuave}" CornerRadius="6" Padding="14,10" Margin="0,6,0,0"><TextBlock Text="{Binding Resumen}" FontSize="17" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/></Border>
+      <Button Style="{StaticResource BotonPeligroLleno}" MinHeight="58" FontSize="20" Margin="0,12,0,0" Command="{Binding AceptarCommand}" Content="{Binding TextoAceptar}" c:Ayudas.Guia="aceptar"/>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroCliente}">
+    <StackPanel>
+      <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Nombre</TextBlock><TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Nombre"/>
+      <TextBlock Style="{StaticResource Etiqueta}">Teléfono o correo (opcional)</TextBlock><TextBox Text="{Binding Contacto, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="Teléfono o correo, opcional"/>
+      <TextBlock Style="{StaticResource Etiqueta}">Hasta cuánto se le fía (opcional)</TextBlock><TextBox Style="{StaticResource CampoPesos}" Text="{Binding Limite, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="{Binding PistaLimite}" AutomationProperties.Name="Límite, opcional"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,18,0,0" Command="{Binding AceptarCommand}">Guardar</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroElegirProducto}">
+    <StackPanel>
+      <TextBox Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="Nombre o código" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Buscar producto"/>
+      <Border BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="6" Margin="0,10,0,0" Height="290"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding Productos}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+        <Button Style="{StaticResource BotonSimple}" HorizontalContentAlignment="Stretch" Foreground="{StaticResource Texto}" Command="{Binding DataContext.TomarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Nombre}">
+          <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Precio, Converter={StaticResource Pesos}}" Style="{StaticResource Cifra}" FontSize="17"/><TextBlock><Run Text="{Binding Nombre, Mode=OneWay}"/> <Run Text="{Binding Medida, Mode=OneWay}" FontWeight="Normal"/></TextBlock></DockPanel></Button>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Border>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroProducto}">
+    <DockPanel>
+      <Button DockPanel.Dock="Bottom" Style="{StaticResource BotonPrincipal}" MinHeight="58" FontSize="20" Margin="0,14,0,0" Command="{Binding AceptarCommand}">Guardar producto</Button>
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><Grid Margin="0,0,10,0">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,22,0">
+          <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Nombre</TextBlock><TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Nombre"/>
+          <StackPanel Visibility="{Binding VeUnidad, Converter={StaticResource Visible}}"><TextBlock Style="{StaticResource Etiqueta}">Se vende por</TextBlock><UniformGrid Rows="1">
+            <RadioButton Style="{StaticResource Opcion}" GroupName="UnidadProducto" Padding="4" Margin="0,0,4,0" IsChecked="{Binding Unidad, Converter={StaticResource Igual}, ConverterParameter=Unidad}">Unidad</RadioButton>
+            <RadioButton Style="{StaticResource Opcion}" GroupName="UnidadProducto" Padding="4" Margin="0,0,4,0" IsChecked="{Binding Unidad, Converter={StaticResource Igual}, ConverterParameter=Kilo}">Kilo</RadioButton>
+            <RadioButton Style="{StaticResource Opcion}" GroupName="UnidadProducto" Padding="4" Margin="0,0,4,0" IsChecked="{Binding Unidad, Converter={StaticResource Igual}, ConverterParameter=Metro}">Metro</RadioButton>
+            <RadioButton Style="{StaticResource Opcion}" GroupName="UnidadProducto" Padding="4" IsChecked="{Binding Unidad, Converter={StaticResource Igual}, ConverterParameter=Litro}">Litro</RadioButton>
+          </UniformGrid></StackPanel>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,8,0"><TextBlock Text="{Binding EtiquetaPrecio}" Style="{StaticResource Etiqueta}"/><TextBox Style="{StaticResource CampoPesos}" Text="{Binding Precio, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding EtiquetaPrecio}"/></StackPanel>
+            <StackPanel Grid.Column="1" Margin="8,0,0,0" Visibility="{Binding VeCosto, Converter={StaticResource Visible}}"><TextBlock Style="{StaticResource Etiqueta}">Lo que te cuesta</TextBlock><TextBox Style="{StaticResource CampoPesos}" Text="{Binding Costo, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="Opcional" AutomationProperties.Name="Costo, opcional"/></StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding Margen}" Style="{StaticResource Suave}" Margin="0,6,0,0" Visibility="{Binding Margen, Converter={StaticResource Visible}}"/>
+          <StackPanel Visibility="{Binding VeCodigo, Converter={StaticResource Visible}}"><TextBlock Style="{StaticResource Etiqueta}">Código de barras</TextBlock><TextBox Text="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.Pista="Pasa el lector aquí" AutomationProperties.Name="Código de barras"/></StackPanel>
+          <StackPanel Visibility="{Binding VeMedida, Converter={StaticResource Visible}}"><TextBlock Style="{StaticResource Etiqueta}">Medida</TextBlock><TextBox Text="{Binding Medida, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.Pista="Por ejemplo 1/2 pulgada" AutomationProperties.Name="Medida"/></StackPanel>
+          <StackPanel Visibility="{Binding VeAgregados, Converter={StaticResource Visible}}">
+            <TextBlock Style="{StaticResource Etiqueta}">Agregados que ofrece</TextBlock>
+            <ItemsControl ItemsSource="{Binding Agregados}" ItemsPanel="{StaticResource EnFila}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding Elegido}" Content="{Binding Agregado.Nombre}" MinWidth="164" Margin="0,0,8,0"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Categoría</TextBlock><TextBox Text="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.Pista="Elige una o escribe otra" AutomationProperties.Name="Categoría"/>
+          <ItemsControl ItemsSource="{Binding Categorias}" ItemsPanel="{StaticResource EnFila}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" MinHeight="44" Padding="10,2" FontSize="15" Margin="0,6,6,0" Command="{Binding DataContext.UsarCategoriaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <CheckBox IsChecked="{Binding Favorito}" Margin="0,10,0,0">Favorito: aparece primero al vender</CheckBox>
+          <CheckBox IsChecked="{Binding ControlaStock}">Llevar la cuenta del stock</CheckBox>
+          <UniformGrid Rows="1" HorizontalAlignment="Left" Visibility="{Binding ControlaStock, Converter={StaticResource Visible}}">
+            <StackPanel Margin="0,0,16,0" Width="136" Visibility="{Binding EsNuevo, Converter={StaticResource Visible}}"><TextBlock Style="{StaticResource Etiqueta}" Margin="0,4,0,5">Cuánto hay hoy</TextBlock><TextBox Text="{Binding Stock, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="0" AutomationProperties.Name="Stock de hoy"/></StackPanel>
+            <StackPanel Width="136"><TextBlock Style="{StaticResource Etiqueta}" Margin="0,4,0,5">Avisar si queda</TextBlock><TextBox Text="{Binding Minimo, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="0" AutomationProperties.Name="Avisar cuando quede"/></StackPanel>
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Etiqueta}">Foto</TextBlock>
+          <StackPanel Orientation="Horizontal">
+            <Border Width="72" Height="72" CornerRadius="6" Margin="0,0,10,0" BorderBrush="{StaticResource Borde}" BorderThickness="1" Visibility="{Binding Foto, Converter={StaticResource Visible}}"><Border.Background><ImageBrush ImageSource="{Binding Foto}" Stretch="UniformToFill"/></Border.Background></Border>
+            <Button VerticalAlignment="Center" Command="{Binding ElegirFotoCommand}">Elegir foto</Button>
+            <Button VerticalAlignment="Center" Style="{StaticResource BotonSimple}" Command="{Binding QuitarFotoCommand}" Visibility="{Binding Foto, Converter={StaticResource Visible}}">Quitar</Button>
+          </StackPanel>
+          <StackPanel Visibility="{Binding VeAgregados, Converter={StaticResource Visible}}">
+            <TextBlock Style="{StaticResource Etiqueta}">Combo: qué trae</TextBlock>
+            <ItemsControl ItemsSource="{Binding Partes}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Style="{StaticResource BotonIcono}" Foreground="{StaticResource Rojo}" Command="{Binding DataContext.QuitarParteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Nombre, StringFormat=Quitar {0}}"><c:Icono Datos="{StaticResource IcoBorrar}" Tamano="20"/></Button>
+              <TextBox DockPanel.Dock="Right" Width="74" TextAlignment="Center" Text="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Nombre, StringFormat=Cantidad de {0}}"/><TextBlock Text="{Binding Nombre}" VerticalAlignment="Center"/>
+            </DockPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <Button HorizontalAlignment="Left" Command="{Binding AgregarParteCommand}">Agregar al combo</Button>
+          </StackPanel>
+        </StackPanel>
+      </Grid></ScrollViewer>
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroPersona}">
+    <StackPanel>
+      <StackPanel Visibility="{Binding EsNueva, Converter={StaticResource Visible}}">
+        <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Nombre</TextBlock><TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Nombre"/>
+        <CheckBox IsChecked="{Binding EsDueno}" Margin="0,8,0,0">También es dueño: puede anular, cambiar precios y ver ganancias</CheckBox>
+      </StackPanel>
+      <TextBlock Style="{StaticResource Etiqueta}">PIN, de 4 a 8 números</TextBlock><c:CampoPin c:Ayudas.FocoAlAbrir="{Binding CambiaPin, Mode=OneTime}" Pin="{Binding Pin, Mode=TwoWay}" Nombre="PIN"/>
+      <TextBlock Style="{StaticResource Etiqueta}">Escríbelo otra vez</TextBlock><c:CampoPin Pin="{Binding Repetido, Mode=TwoWay}" Nombre="PIN otra vez"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,18,0,0" Command="{Binding AceptarCommand}">Guardar</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroCodigo}">
+    <StackPanel>
+      <TextBlock FontSize="17">Si se olvida el PIN del dueño, este código es la única forma de cambiarlo. Se muestra una sola vez. Guárdalo fuera del local.</TextBlock>
+      <Border Style="{StaticResource Visor}" Padding="16" Margin="0,14,0,0"><TextBox Style="{StaticResource SoloLectura}" Text="{Binding Codigo, Mode=OneWay}" AutomationProperties.Name="Código de recuperación"/></Border>
+      <Button HorizontalAlignment="Left" Margin="0,12,0,0" Command="{Binding ImprimirCommand}">Imprimir el código</Button>
+      <CheckBox IsChecked="{Binding Guardado}" Margin="0,8,0,0">Ya lo anoté o lo imprimí</CheckBox>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,12,0,0" Command="{Binding AceptarCommand}">Listo</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroRecuperarPin}">
+    <StackPanel>
+      <TextBlock FontSize="17">Escribe el código que te dio la app cuando la configuraste. Los guiones dan lo mismo.</TextBlock>
+      <ComboBox ItemsSource="{Binding Duenos}" SelectedItem="{Binding Dueno}" DisplayMemberPath="Nombre" Margin="0,10,0,0" Visibility="{Binding VariosDuenos, Converter={StaticResource Visible}}" AutomationProperties.Name="Dueño"/>
+      <TextBlock Style="{StaticResource Etiqueta}">Código de recuperación</TextBlock><TextBox Text="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Papel}" CharacterCasing="Upper" MaxLength="40" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Código de recuperación"/>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource Etiqueta}">PIN nuevo</TextBlock><c:CampoPin Pin="{Binding Pin, Mode=TwoWay}" Nombre="PIN nuevo"/></StackPanel>
+        <StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Style="{StaticResource Etiqueta}">Escríbelo otra vez</TextBlock><c:CampoPin Pin="{Binding Repetido, Mode=TwoWay}" Nombre="PIN nuevo otra vez"/></StackPanel></Grid>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,18,0,0" Command="{Binding AceptarCommand}">Cambiar el PIN</Button>
+      <TextBlock Style="{StaticResource Suave}" Margin="0,12,0,0">¿Tampoco tienes el código? Si hay otro dueño registrado, puede cambiarlo desde Ajustes. Si no, habla con quien te instaló la app.</TextBlock>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroImportacion}">
+    <StackPanel>
+      <TextBlock Text="{Binding Resumen}" FontSize="18" FontWeight="SemiBold"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="130" Margin="0,10,0,0" Visibility="{Binding Errores.Count, Converter={StaticResource Visible}}"><ItemsControl ItemsSource="{Binding Errores}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,2" Foreground="{StaticResource Rojo}"><Run Text="Fila"/> <Run Text="{Binding Numero, Mode=OneWay}"/><Run Text=": "/><Run Text="{Binding Mensaje, Mode=OneWay}"/></TextBlock></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+      <Border BorderBrush="{StaticResource Borde}" BorderThickness="1" CornerRadius="6" Margin="0,10,0,0" Visibility="{Binding HayFilas, Converter={StaticResource Visible}}"><ListBox ItemsSource="{Binding Muestra}" MaxHeight="220" AutomationProperties.Name="Productos del archivo"><ListBox.ItemTemplate><DataTemplate><DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Datos.Precio, Converter={StaticResource Pesos}}" Style="{StaticResource Cifra}" FontSize="17"/><TextBlock Text="{Binding Datos.Nombre}" FontWeight="SemiBold"/></DockPanel></DataTemplate></ListBox.ItemTemplate></ListBox></Border>
+      <TextBlock Style="{StaticResource Suave}" Margin="0,10,0,0">Antes de importar se hace un respaldo.</TextBlock>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,10,0,0" Command="{Binding AceptarCommand}" IsEnabled="{Binding HayFilas}">Importar</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroAgregado}">
+    <StackPanel>
+      <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Nombre</TextBlock><TextBox Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" c:Ayudas.Pista="Palta" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Nombre"/>
+      <TextBlock Style="{StaticResource Etiqueta}">Cuánto suma al precio</TextBlock><TextBox Style="{StaticResource CampoPesos}" Text="{Binding Precio, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.Pista="0" AutomationProperties.Name="Precio"/>
+      <Button Style="{StaticResource BotonPrincipal}" MinHeight="58" Margin="0,18,0,0" Command="{Binding AceptarCommand}">Guardar</Button>
+    </StackPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroCierre}">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel Margin="0,0,24,0">
+        <TextBlock FontSize="17" Margin="0,0,0,8">Cuenta lo que hay en el cajón y escribe cuántos hay de cada uno.</TextBlock>
+        <ItemsControl ItemsSource="{Binding Conteos}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+          <DockPanel Margin="0,0,14,8"><TextBox DockPanel.Dock="Right" Width="76" TextAlignment="Center" Text="{Binding Cuantos, UpdateSourceTrigger=PropertyChanged}" MaxLength="5" AutomationProperties.Name="{Binding Nombre}"/><TextBlock Text="{Binding Nombre}" FontSize="15" VerticalAlignment="Center"/></DockPanel>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel>
+      <StackPanel Grid.Column="1">
+        <TextBlock Style="{StaticResource Etiqueta}" Margin="0,0,0,5">Total contado</TextBlock>
+        <TextBox Style="{StaticResource CampoMonto}" Text="{Binding Total, UpdateSourceTrigger=PropertyChanged}" c:Ayudas.FocoAlAbrir="True" AutomationProperties.Name="Total contado"/>
+        <TextBlock Style="{StaticResource Suave}" Margin="0,4,0,0">Si ya lo contaste, escribe solo el total.</TextBlock>
+        <TextBlock Style="{StaticResource Etiqueta}">Nota (opcional)</TextBlock><TextBox Text="{Binding Nota, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Nota, opcional"/>
+        <Button Style="{StaticResource BotonPrincipal}" MinHeight="62" FontSize="20" Margin="0,18,0,0" Command="{Binding AceptarCommand}" c:Ayudas.Guia="aceptar">Terminar el conteo</Button>
+      </StackPanel>
+    </Grid>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type d:CuadroAyuda}">
+    <StackPanel>
+      <ItemsControl ItemsSource="{Binding Pasos}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+        <DockPanel Margin="0,0,0,12"><Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource Azul}" Margin="0,9,14,0" VerticalAlignment="Top"/><TextBlock Text="{Binding}" FontSize="18"/></DockPanel>
+      </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <WrapPanel Margin="0,6,0,0">
+        <Button Style="{StaticResource BotonPrincipal}" MinHeight="54" Margin="0,0,10,0" Command="{Binding AceptarCommand}" c:Ayudas.FocoAlAbrir="True">Entendido</Button>
+        <Button MinHeight="54" Margin="0,0,10,0" Command="{Binding Practicar}" Visibility="{Binding PuedePracticar, Converter={StaticResource Visible}}">Practicar con la guía</Button>
+        <Button MinHeight="54" Command="{Binding Guia}">Imprimir la guía</Button>
+      </WrapPanel>
+    </StackPanel>
+  </DataTemplate>
+</ResourceDictionary>

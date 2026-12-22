@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <!-- Única fuente de la versión: se ve en Ajustes, en el nombre del zip y en el registro. -->
+    <Version>1.1.0</Version>
+    <Product>Caja</Product>
+    <Authors>Gervasio Torres</Authors>
+    <Company>Gervasio Torres</Company>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <NeutralLanguage>es-CL</NeutralLanguage>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+  </PropertyGroup>
+</Project>

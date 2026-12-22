@@ -1,0 +1,11 @@
+﻿Caja usa estos componentes. Todas sus licencias permiten uso comercial.
+
+.NET 10 (runtime y Windows Presentation Foundation)  Licencia MIT, Microsoft y colaboradores de .NET Foundation
+Microsoft.Data.Sqlite.Core 10.0.15                   Licencia MIT, Microsoft
+SQLitePCLRaw 2.1.13                                  Licencia Apache 2.0, SourceGear
+SQLite                                               Dominio público
+CommunityToolkit.Mvvm 8.4.2                          Licencia MIT, .NET Foundation
+
+Letras: Segoe UI, Bahnschrift y Consolas vienen con Windows y no se distribuyen aquí.
+Los íconos, la paleta y el resto del diseño son propios.
+Textos completos de .NET: dotnet-LICENSE.txt y dotnet-ThirdPartyNotices.txt.

@@ -1,0 +1,84 @@
+name: Caja
+
+# Prueba Caja (programa de escritorio para Windows) en cada cambio.
+# Al subir una etiqueta «caja-v<versión>» compila el .zip portable en un
+# equipo limpio de GitHub y lo publica en Releases, desde donde lo descarga
+# el portafolio. La etiqueta tiene que calzar con la versión del programa.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    tags: ["caja-v*"]
+    paths: ["caja/**", ".github/workflows/caja.yml"]
+  pull_request:
+    paths: ["caja/**", ".github/workflows/caja.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    name: Probar y empaquetar
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: caja
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Probar, compilar y armar el .zip
+        run: ./scripts/publicar.ps1
+      - name: Preparar el archivo para descargar
+        run: |
+          $zip = @(Get-ChildItem publicado -Filter 'Caja-*-win-x64.zip')
+          if ($zip.Count -ne 1) { throw "Se esperaba un solo .zip y hay $($zip.Count)." }
+          $version = ([xml](Get-Content Directory.Build.props -Encoding utf8)).Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "caja-v$version") {
+            throw "La etiqueta $env:GITHUB_REF_NAME no calza con la versión $version."
+          }
+          New-Item -ItemType Directory entrega | Out-Null
+          Copy-Item $zip[0].FullName entrega/Caja-win-x64.zip
+          $sha = (Get-FileHash entrega/Caja-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+          "$sha  Caja-win-x64.zip" | Set-Content entrega/Caja-win-x64.zip.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caja-win-x64
+          path: caja/entrega/
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar:
+    name: Publicar la descarga
+    needs: probar
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: caja-win-x64
+          path: entrega
+      - name: Crear la versión en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd entrega && sha256sum --check Caja-win-x64.zip.sha256)
+          cat > notas.md <<'FIN'
+          Demostración de **Caja**, un punto de venta para negocios chicos. Funciona en Windows 10 u 11 de 64 bits, sin instalar nada y sin internet.
+
+          1. Descomprime `Caja-win-x64.zip` en una carpeta.
+          2. Abre el programa y elige un negocio de prueba.
+
+          La boleta es una simulación, sin validez tributaria. El programa no está firmado, así que Windows mostrará una advertencia al abrirlo por primera vez. Puedes comprobar el archivo con el SHA-256 adjunto.
+          FIN
+          gh release create "$GITHUB_REF_NAME" entrega/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Caja ${GITHUB_REF_NAME#caja-v}" --notes-file notas.md

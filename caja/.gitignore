@@ -1,0 +1,12 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+.vs/
+*.user
+
+# Datos de prueba y publicación local: nunca se suben.
+/datos-prueba/
+/publicado/
