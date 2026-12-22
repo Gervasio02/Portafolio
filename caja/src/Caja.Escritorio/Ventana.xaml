@@ -1,0 +1,82 @@
+<Window x:Class="Caja.Escritorio.Ventana" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Caja.Escritorio.Controles"
+        Title="{Binding TituloVentana}" Icon="Recursos/caja.ico" Width="1280" Height="740" MinWidth="800" MinHeight="460" WindowState="Maximized"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Fondo}" Foreground="{StaticResource Texto}"
+        FontFamily="{StaticResource Lectura}" FontSize="16" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Grid x:Name="Raiz">
+    <Grid.LayoutTransform><ScaleTransform x:Name="Escala"/></Grid.LayoutTransform>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+
+    <!-- Franja de práctica: imposible confundirla con el negocio real. -->
+    <Border Background="{StaticResource Ambar}" Padding="16,5" Visibility="{Binding Ctx.EsPractica, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Command="{Binding SalirPracticaCommand}" MinHeight="38" Padding="14,4" Foreground="{StaticResource AzulHondo}" BorderBrush="{StaticResource AzulHondo}">Volver a mi negocio</Button>
+        <c:Icono Datos="{StaticResource IcoPractica}" Tamano="26" Color="{StaticResource AzulHondo}" Margin="0,0,12,0"/>
+        <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource Rotulo}" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource AzulHondo}">Estás practicando. Nada de esto queda en tu negocio.</TextBlock>
+      </DockPanel>
+    </Border>
+
+    <ContentControl Grid.Row="1" x:Name="Contenido" Content="{Binding Vista}" Focusable="False"/>
+
+    <!-- Cuadros: tapan la pantalla de trabajo hasta que se responden. -->
+    <Grid Grid.RowSpan="2" x:Name="CapaCuadros" Visibility="{Binding HayCuadro, Converter={StaticResource Visible}}"
+          KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" FocusManager.IsFocusScope="True">
+      <Rectangle Fill="{StaticResource Velo}"/>
+      <ContentControl x:Name="MarcoCuadros" Content="{Binding Cuadro}" ContentTemplate="{StaticResource MarcoCuadro}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12" Focusable="False"/>
+    </Grid>
+
+    <Border Grid.RowSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="110,0,16,18" MaxWidth="720" Padding="18,10,8,10" CornerRadius="6"
+            Visibility="{Binding Aviso, Converter={StaticResource Visible}}">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="{StaticResource AzulHondo}"/>
+          <Setter Property="TextElement.Foreground" Value="White"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding AvisoTipo}" Value="Atencion">
+              <Setter Property="Background" Value="{StaticResource Ambar}"/>
+              <Setter Property="TextElement.Foreground" Value="{StaticResource AzulHondo}"/>
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource BotonIcono}" MinWidth="36" MinHeight="36" Margin="10,0,0,0" Command="{Binding CerrarAvisoCommand}" AutomationProperties.Name="Cerrar aviso"
+                Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"><c:Icono Datos="{StaticResource IcoCerrar}" Tamano="18"/></Button>
+        <TextBlock Text="{Binding Aviso}" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Border>
+
+    <!-- Tutorial: marco alrededor del control que toca y tarjeta con la instrucción. -->
+    <Canvas Grid.RowSpan="2" IsHitTestVisible="False" x:Name="CapaGuia">
+      <Border x:Name="MarcoGuia" BorderBrush="{StaticResource Ambar}" BorderThickness="5" CornerRadius="9" Visibility="Collapsed"/>
+    </Canvas>
+    <Border Grid.RowSpan="2" x:Name="TarjetaGuia" Width="380" Background="{StaticResource AmbarSuave}" BorderBrush="{StaticResource Ambar}" BorderThickness="3" CornerRadius="8" Padding="16,12"
+            VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="108,0,0,16" Visibility="Collapsed">
+      <StackPanel DataContext="{Binding Guia}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Avance}" Foreground="{StaticResource AmbarTexto}" FontSize="15" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding Tarea}" Style="{StaticResource Subtitulo}"/>
+        </DockPanel>
+        <TextBlock Text="{Binding Texto}" Margin="0,4,0,10" FontSize="17" AutomationProperties.LiveSetting="Polite"/>
+        <WrapPanel>
+          <Button Command="{Binding SeguirCommand}" Style="{StaticResource BotonPrincipal}" Margin="0,0,8,0" Visibility="{Binding PideSeguir, Converter={StaticResource Visible}}">Empezar</Button>
+          <Button Command="{Binding RepetirCommand}" Margin="0,0,8,0" Visibility="{Binding Terminada, Converter={StaticResource Visible}}">Repetir</Button>
+          <Button Command="{Binding SaltarCommand}" Margin="0,0,8,0" Visibility="{Binding PuedeSaltar, Converter={StaticResource Visible}}">Saltar paso</Button>
+          <Button Command="{Binding DetenerCommand}">Cerrar la guía</Button>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Con un cuadro abierto la tarjeta se vuelve una franja arriba, para no taparlo. -->
+    <Border Grid.RowSpan="2" x:Name="FranjaGuia" VerticalAlignment="Top" Background="{StaticResource AmbarSuave}" BorderBrush="{StaticResource Ambar}" BorderThickness="0,0,0,3" Height="62" Padding="18,4,10,4" Visibility="Collapsed">
+      <DockPanel DataContext="{Binding Guia}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+          <Button Command="{Binding SaltarCommand}" MinHeight="44" Margin="0,0,8,0">Saltar paso</Button>
+          <Button Command="{Binding DetenerCommand}" MinHeight="44">Cerrar la guía</Button>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Tarea}" Style="{StaticResource Subtitulo}" VerticalAlignment="Center" Margin="0,0,18,0"/>
+        <TextBlock Text="{Binding Texto}" FontSize="16" LineHeight="20" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

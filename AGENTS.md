@@ -22,10 +22,20 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 | `labs/`           | FastAPI, Python, SQLite (modo invitado)      | Azure Container Apps              |
 | `bodeganet/`      | .NET 10, ASP.NET Core Razor Pages, EF Core, PostgreSQL/SQLite | Azure Container Apps |
 | `flota/`         | Node.js 24, node:sqlite, Docker (demo con flota ficticia) | Azure Container Apps |
+| `caja/`           | C#, .NET 10, WPF, SQLite (escritorio para Windows) | `.zip` portable en GitHub Releases; no va a Azure |
 | `asistente/`      | Red neuronal en Python/NumPy (chat del portal) | Se entrena en CI y se publica con `portal/` |
 | `tests/interrogatorio/` | Playwright para todo `portal/`         | CI                                |
 
-URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICACION.md`.
+URLs públicas: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICACION.md`. Recuperación ante pérdida de archivos o cuentas: `RECUPERACION.md`.
+
+## Dónde se trabaja
+
+Todo el trabajo del portafolio y de sus proyectos se coordina desde una sola
+copia: `C:\Users\gerva\Developer\Personal\Portafolio` (chat **💻 Portafolio**
+en Claude Code). Si otro chat, sesión o herramienta (Codex, ChatGPT, otro chat
+de Claude) cambia algo del portafolio, lo entrega como rama o PR en
+`Gervasio02/Portafolio`, y esa copia lo revisa antes de fusionarlo. Las copias de
+`Documents\ChatGPT\Portafolio\` son respaldos antiguos: no se editan.
 
 ## Trabajo entre dos IAs (evitar conflictos)
 
@@ -80,9 +90,10 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
   escenas en `ia.js` (`vistas` y `titulos`). La escena «Reparto» de Voraces
   vive en `rutas.js`: vecino más cercano, 2-opt y reubicación, comparado con
   el óptimo exacto hasta 8 paradas.
-- Portada, de arriba abajo: proyectos (las 7 apps y, aparte, «Herramientas
+- Portada, de arriba abajo: «¿Qué necesitas resolver?» (lleva a la app que
+  corresponde a cada necesidad), proyectos (las 7 apps y, aparte, «Herramientas
   más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
-  «Módulos destacados» (automatización de facturas y Taller 3D, con captura),
+  «Módulos destacados» (automatización de facturas, Taller 3D y Caja, con captura),
   «Cómo trabajo» (las seis etapas de App a pedido), trayectoria y contacto.
   Gervasio ya se presenta como desarrollador full stack: no escribas que
   busca su primer puesto.
@@ -158,6 +169,60 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 - Al cambiar una app, actualiza su `README.md` (ejecución, puertos,
   migraciones, credenciales de demo).
 
+## Caja: perfiles y claves de demostración
+
+`caja/` es una app de escritorio: no tiene URL ni ruta de salud, así que no va en
+`portal/apps.js`. `caja.yml` la prueba en Windows en cada cambio y, al subir la etiqueta
+`caja-v<versión>`, publica en Releases el .zip que descarga el portal.
+
+Los cinco negocios de demostración son ficticios y comparten las mismas claves:
+
+| Perfil  | Persona  | PIN    | Qué puede hacer                                        |
+| ------- | -------- | ------ | ------------------------------------------------------ |
+| Dueño   | Marta    | `2580` | Todo                                                   |
+| Cajero  | Benjamín | `1470` | Vender, cobrar, fiar dentro del límite, recibir abonos y manejar la caja |
+
+El cajero necesita el PIN del dueño para anular o devolver, cambiar precios, pasar el
+tope de descuento, fiar sobre el límite, corregir stock, editar productos, ver
+ganancias, cambiar ajustes, recuperar respaldos y borrar los datos de un cliente.
+
+| Rubro         | `--demo`       | Negocio ficticio         | Carpeta de datos (`%USERPROFILE%`) |
+| ------------- | -------------- | ------------------------ | ---------------------------- |
+| Almacén       | `Almacen`      | Almacén Don Lucho        | `Caja-demo\almacen`      |
+| Ferretería    | `Ferreteria`   | Ferretería La Tuerca     | `Caja-demo\ferreteria`   |
+| Pescadería    | `Pescaderia`   | Pescadería Caleta Sur    | `Caja-demo\pescaderia`   |
+| Comida rápida | `ComidaRapida` | El Carrito de la Esquina | `Caja-demo\comidarapida` |
+| Otro          | `Otro`         | Bazar Todo Junto         | `Caja-demo\otro`         |
+
+Al abrir `Caja.exe` a secas y sin datos, la pantalla inicial ofrece estos cinco negocios y,
+aparte, «Usarla en mi negocio». Para ir directo a uno, desde `caja/` y después de publicar:
+`.\publicado\Caja\Caja.exe --demo Almacen`. Todas las copias del programa comparten esa
+carpeta. Para partir de cero, cierra la app y borra la carpeta del rubro. Para pruebas
+que no deban tocarla, agrega `--datos .\datos-prueba\<nombre>`.
+
+- La entrada muestra rol y PIN solo en los negocios de demostración. En un negocio real no
+  deben aparecer nunca: hay pruebas de eso y no se quitan.
+- No uses teclas F para nada nuevo: en muchos notebooks apagan el wifi o el brillo. Cobrar
+  es Ctrl + Enter.
+- La app se llama **Caja**. Si existe `%LOCALAPPDATA%\Caja de Barrio`, sigue leyendo esos
+  datos: no quites esa compatibilidad.
+- Estos PIN son solo para la demostración. En un negocio real, el primer uso pide
+  crear los propios: nunca los reutilices ni escribas aquí claves o códigos de
+  recuperación de un cliente.
+- La boleta dice siempre «Simulación · sin validez tributaria». No quites ese texto.
+
+## Todo en local
+
+`node scripts/local/levantar.mjs --fondo` levanta las ocho apps sin Docker (puertos
+4101 a 4108, con PostgreSQL embebido) y `node scripts/local/servir-portal.mjs`, el
+portal en `http://localhost:8080` con sus botones apuntando a ellas. `estado` y
+`detener` son los otros dos comandos. Las claves locales se crean solas en `.local/`,
+que git ignora. Usa `localhost`, no `127.0.0.1`: las sesiones dependen de esa dirección.
+
+Las demos son privadas por visitante: ninguna prueba ni cambio debe volver a una cuenta
+compartida. La administración real de Interrogatorio, Snake y Laboratorios (`/admin`)
+solo existe si se definen sus claves en el servidor.
+
 ## Comandos de verificación
 
 | Qué                  | Comando (desde la carpeta indicada)                                   |
@@ -173,6 +238,8 @@ URLs públicas y recuperación: `GESTION_PORTAFOLIO.md`. Publicación: `PUBLICAC
 | Labs                 | `labs`: `python -m pytest -q`                                         |
 | BodegaNet            | `bodeganet`: `dotnet test BodegaNet.sln && dotnet format BodegaNet.sln --verify-no-changes` (con `BODEGANET_PRUEBAS_POSTGRES` prueba también en PostgreSQL) |
 | Control de Flota     | `flota`: `npm ci && npm test`                                         |
+| Caja                 | `caja` (solo Windows, SDK de .NET 10): `dotnet test tests/Caja.Pruebas` y `dotnet test tests/Caja.PruebasEscritorio` |
+| Publicar Caja        | `caja`: `.\scripts\publicar.ps1` (con `-Dotnet <ruta>` si el SDK no está en el PATH) |
 | Asistente            | raíz: `pip install -r asistente/requirements.txt && python -m pytest -q asistente/tests` |
 
 Si no puedes ejecutar algo (por ejemplo, falta PostgreSQL), dilo en el PR con
@@ -190,6 +257,15 @@ Antes de dar por terminado un cambio en `portal/`, revísalo en 1440, 390 y
 - Push a `main` con cambios en `portal/` → pruebas Playwright → GitHub Pages
   (https://gervasio.sbs, DNS en Hostinger). Azure Static Web Apps no está
   disponible en las regiones que permite la suscripción Azure for Students.
+- Los secretos de una app llegan a `scripts/azure-desplegar-app.sh` en `SECRETOS`
+  (`nombre:VARIABLE`) y quedan como secretos de la Container App. Nunca como
+  `VAR=valor`, que se ve en Azure.
+- Publica primero las apps y después `portal/`, en PR distintos: el portal espera
+  las rutas de salud nuevas.
+- `caja/` no va a Azure. Para publicar una versión: sube el número en
+  `caja/Directory.Build.props`, fusiona, crea la etiqueta `caja-v<versión>` y, cuando
+  exista la descarga, cambia el enlace en `portal/casos/caja/index.html`. `caja/publicado/` y
+  `caja/datos-prueba/` están fuera de git.
 - Nunca escribas tokens, secretos ni cadenas de conexión: los configura
   Gervasio en GitHub (Settings → Secrets and variables) o en Azure.
 

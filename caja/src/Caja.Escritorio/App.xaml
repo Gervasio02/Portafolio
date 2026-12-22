@@ -1,0 +1,15 @@
+<Application x:Class="Caja.Escritorio.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Recursos/Tema.xaml"/>
+        <ResourceDictionary Source="Pantallas/Entrada.xaml"/>
+        <ResourceDictionary Source="Pantallas/Vender.xaml"/>
+        <ResourceDictionary Source="Pantallas/Gestion.xaml"/>
+        <ResourceDictionary Source="Pantallas/Ajustes.xaml"/>
+        <ResourceDictionary Source="Dialogos/Cuadros.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>
