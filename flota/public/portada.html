@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Portal de gestión de vehículos, mantenciones, vencimientos y costos de flota.">
   <title>Control de Flota | Gestión de vehículos</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script src="/js/tema.js"></script>
-  <link rel="stylesheet" href="/tema.css?v=1.0.7">
-  <link rel="stylesheet" href="/portal.css?v=1.0.7">
-  <script src="/js/publico.js?v=1.0.7" defer></script>
+  <link rel="stylesheet" href="/tema.css?v=1.1.0">
+  <link rel="stylesheet" href="/portal.css?v=1.1.0">
+  <link rel="stylesheet" href="/avisos.css?v=1.1.0">
+  <script src="/js/publico.js?v=1.1.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -21,7 +23,7 @@
       <div class="header-controls">
         <label class="theme-picker"><span>Tema</span><select name="tema" aria-label="Tema" data-theme-control><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
         <a class="support-link" href="https://gervasio.sbs/casos/flota/">← Portafolio</a>
-        <a class="button outline" href="/acceso">Iniciar sesión</a>
+        <a class="button outline" href="/acceso" data-sin-demo>Iniciar sesión</a><a class="button outline" href="/acceso" data-solo-demo hidden>Probar la demo</a>
       </div>
     </div>
   </header>
@@ -33,12 +35,25 @@
           <p class="eyebrow">Gestión de vehículos</p>
           <h1>Su flota, al día.</h1>
           <p class="intro">Un registro común para vehículos, conductores y costos. Revise qué vence pronto y qué requiere atención antes de que salga el próximo vehículo.</p>
-          <a class="button primary" href="/acceso">Ingresar al portal</a>
+          <a class="button primary" href="/acceso" data-sin-demo>Ingresar al portal</a>
+          <a class="button primary" href="#probar" data-solo-demo hidden>Elegir un perfil y entrar</a>
+          <p class="nota-demo" data-solo-demo hidden>Demostración con una flota ficticia. No pide cuenta ni correo.</p>
         </div>
         <figure class="fleet-photo">
-          <img src="/flota.jpg" alt="Vehículos de servicio estacionados en un patio logístico" width="1360" height="907" fetchpriority="high">
+          <picture><source srcset="/flota.webp" type="image/webp"><img src="/flota.jpg" alt="Vehículos de servicio estacionados en un patio logístico" width="1360" height="907" fetchpriority="high"></picture>
         </figure>
       </div>
+    </section>
+
+    <section class="wrap probar" id="probar" data-solo-demo hidden aria-labelledby="probarTitulo">
+      <h2 id="probarTitulo">¿Con qué perfil quiere entrar?</h2>
+      <div class="perfiles">
+          <button type="button" class="perfil" data-entrar="admin"><strong>Administrador</strong><span>Registra, elimina, administra usuarios y ve quién hizo qué.</span></button>
+          <button type="button" class="perfil" data-entrar="editor"><strong>Operador</strong><span>Carga gastos, kilometraje, incidentes y fechas de documentos. No elimina.</span></button>
+          <button type="button" class="perfil" data-entrar="lector"><strong>Consulta</strong><span>Mira indicadores y descarga reportes, sin cambiar datos.</span></button>
+      </div>
+      <p>Cada visitante trabaja sobre su propia copia de los datos. Puede registrar, borrar y equivocarse: nadie más lo verá.</p>
+      <div id="demoAviso" class="aviso" role="alert" hidden><strong data-aviso-titulo></strong><p data-aviso-detalle></p></div>
     </section>
 
     <section class="wrap section-grid" id="funciones">
@@ -63,7 +78,7 @@
       </div>
     </section>
 
-    <section class="wrap section-grid" aria-labelledby="roles">
+    <section class="wrap section-grid" aria-labelledby="roles" data-sin-demo>
       <div class="section-heading"><p class="eyebrow">Permisos</p><h2 id="roles">Acceso según función.</h2></div>
       <dl class="role-list">
         <div><dt>Administración</dt><dd>Gestiona la flota, asigna roles y revisa la actividad.</dd></div>
@@ -74,12 +89,14 @@
 
     <section class="contact-band" id="contacto">
       <div class="wrap section-grid">
-        <div class="section-heading"><p class="eyebrow">Contacto</p><h2>Soporte y acceso.</h2></div>
+        <div class="section-heading"><p class="eyebrow">Contacto</p><h2 data-sin-demo>Soporte y acceso.</h2><h2 data-solo-demo hidden>Detrás del proyecto.</h2></div>
         <div>
-          <p>Si necesita ayuda con el portal, contacte al responsable de su flota.</p>
+          <p data-sin-demo>Si necesita ayuda con el portal, contacte al responsable de su flota.</p>
+          <p data-solo-demo hidden>Esta es una demostración del portafolio de Gervasio Torres. Puede leer cómo se construyó o escribirle desde su portada.</p>
+          <a class="button outline" href="https://gervasio.sbs/casos/flota/" data-solo-demo hidden>Leer el caso de estudio</a>
           <a class="button outline" data-contact hidden></a>
-          <a class="text-link" href="/acceso#registrar">Crear una cuenta</a>
-          <a class="text-link" href="/acceso#recuperar">Recuperar mi contraseña</a>
+          <a class="text-link" href="/acceso#registrar" data-sin-demo>Crear una cuenta</a>
+          <a class="text-link" href="/acceso#recuperar" data-sin-demo>Recuperar mi contraseña</a>
         </div>
       </div>
     </section>

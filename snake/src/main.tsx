@@ -1,520 +1,324 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  createGame,
-  tick,
-  interval,
-  opposite,
-  SIZE,
-  type Direction,
-  type Game,
-  type Mode,
-} from "./engine";
+import "@fontsource-variable/asap/wght.css";
+import "@fontsource/sansita/latin-800.css";
 import "./style.css";
 import { Account } from "./Account";
+import {
+  api,
+  ApiError,
+  messageOf,
+  useSession,
+  type Board,
+  type ReplayData,
+} from "./api";
+import type { Direction } from "./engine";
+import { Moderation } from "./Moderation";
+import { Play } from "./Play";
 import { dailyChallenge } from "./progress";
+import { Ranking } from "./Ranking";
+import { read, readBest, write, writeBest } from "./storage";
+import { useGame } from "./useGame";
 
-const labels: Record<Mode, string> = {
-  classic: "Clásico",
-  wrap: "Sin paredes",
-  timed: "Contrarreloj",
+export type SaveState =
+  | { kind: "none" | "guest" | "local" | "saving" | "saved" }
+  | { kind: "error"; message: string; retry: boolean };
+
+type View = "jugar" | "ranking" | "cuenta" | "moderacion";
+const VIEWS: View[] = ["jugar", "ranking", "cuenta", "moderacion"];
+const viewFromHash = (): View =>
+  VIEWS.find((view) => location.hash === `#${view}`) ?? "jugar";
+
+const KEYS: Record<string, Direction> = {
+  arrowup: "up",
+  w: "up",
+  arrowdown: "down",
+  s: "down",
+  arrowleft: "left",
+  a: "left",
+  arrowright: "right",
+  d: "right",
 };
-const colors: Record<Game["food"]["kind"], string> = {
-  normal: "#ff6b6b",
-  gold: "#ffd36b",
-  slow: "#74c8ff",
-  shield: "#c49bff",
-};
+/** Evita que la última tecla de la partida empiece otra sin querer. */
+const RESTART_DELAY = 700;
+
 function App() {
-  const [challenge] = useState(() => dailyChallenge());
-  const [mode, setMode] = useState<Mode>("classic");
-  const [game, setGame] = useState<Game>(() =>
-    createGame("classic", Date.now()),
-  );
-  const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">(
-    "ready",
-  );
-  const [seconds, setSeconds] = useState(60);
-  const [muted, setMuted] = useState(false);
+  const [view, setView] = useState<View>(viewFromHash);
+  const [muted, setMuted] = useState(() => read("snake-muted") === "1");
+  const [board, setBoard] = useState<Board>("classic");
+  const [save, setSave] = useState<SaveState>({ kind: "none" });
+  const [savedCount, setSavedCount] = useState(0);
+  const [alert, setAlert] = useState("");
+  const [challenge, setChallenge] = useState(() => dailyChallenge());
   const [challengeDone, setChallengeDone] = useState(
-    () => localStorage.getItem("snake-daily-complete") === challenge.date,
+    () => read("snake-daily-complete") === dailyChallenge().date,
   );
-  const [best, setBest] = useState(() =>
-    Number(localStorage.getItem("snake-best") || 0),
-  );
-  const [replay, setReplay] = useState<{
-    id: number;
-    mode: Mode;
-    seed: number;
-    ticks: number;
-    score: number;
-    moves: { tick: number; direction: Direction }[];
-  } | null>(null);
-  const seedRef = useRef(1);
-  const movesRef = useRef<{ tick: number; direction: Direction }[]>([]);
-  const runId = useRef(0);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef(game);
-  const direction = useRef<Direction>("right");
-  const queued = useRef(false);
-  const statusRef = useRef(status);
-  const remaining = useRef(60000);
-  const sound = useRef<AudioContext | null>(null);
-  gameRef.current = game;
-  statusRef.current = status;
-  const beep = useCallback(() => {
-    if (muted) return;
-    try {
-      const ctx = sound.current ?? new AudioContext();
-      sound.current = ctx;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = 520;
-      g.gain.setValueAtTime(0.04, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start();
-      o.stop(ctx.currentTime + 0.1);
-    } catch {
-      /* Audio is optional. */
-    }
-  }, [muted]);
-  const start = useCallback(
-    (selected = mode) => {
-      const seed = Date.now() >>> 0 || 1;
-      const next = createGame(selected, seed);
-      seedRef.current = seed;
-      movesRef.current = [];
-      runId.current++;
-      setReplay(null);
-      gameRef.current = next;
-      direction.current = "right";
-      queued.current = false;
-      remaining.current = 60000;
-      setSeconds(60);
-      setGame(next);
-      setMode(selected);
-      setStatus("playing");
-    },
-    [mode],
-  );
-  const steer = useCallback((d: Direction) => {
-    if (
-      statusRef.current !== "playing" ||
-      queued.current ||
-      opposite(gameRef.current.direction, d)
-    )
-      return;
-    direction.current = d;
-    queued.current = true;
+  const session = useSession();
+  const game = useGame(muted);
+  const { status, finished, mode } = game;
+  const [best, setBest] = useState(() => readBest("classic"));
+  const [record, setRecord] = useState(false);
+
+  const go = useCallback((next: View) => {
+    location.hash = next;
   }, []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onHash = () => {
+      setView(viewFromHash());
+      setAlert("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (view !== "jugar") game.pause();
+  }, [view, game.pause]);
+  useEffect(() => {
+    document.body.classList.toggle(
+      "is-playing",
+      view === "jugar" && (status === "playing" || status === "resuming"),
+    );
+  }, [view, status]);
+
+  useEffect(() => {
+    setBest(readBest(mode));
+  }, [mode]);
+  // El desafío cambia a medianoche aunque la página siga abierta.
+  useEffect(() => {
+    if (status !== "ready") return;
+    const today = dailyChallenge();
+    setChallenge((old) => (old.date === today.date ? old : today));
+    setChallengeDone(read("snake-daily-complete") === today.date);
+  }, [status]);
+
+  useEffect(() => {
+    if (!finished) return;
+    const { score, mode: played } = finished.replay;
+    const isRecord = score > readBest(played);
+    setRecord(isRecord);
+    if (isRecord) {
+      writeBest(played, score);
+      setBest(score);
+    }
+    const today = dailyChallenge();
+    if (finished.daily === today.date && score >= today.target) {
+      write("snake-daily-complete", today.date);
+      setChallengeDone(true);
+    }
+  }, [finished]);
+
+  // Guardado: una vez por partida, o al iniciar sesión si quedó esperando.
+  const submitted = useRef("");
+  const submit = useCallback(async () => {
+    if (!finished?.ticket) return;
+    const { ticks, score, moves } = finished.replay;
+    submitted.current = finished.ticket;
+    setSave({ kind: "saving" });
+    try {
+      await api("/games", "POST", {
+        ticket: finished.ticket,
+        ticks,
+        score,
+        moves,
+      });
+      setSave({ kind: "saved" });
+      setSavedCount((count) => count + 1);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.status : 0;
+      setSave({
+        kind: "error",
+        message: messageOf(error),
+        retry: code === 0 || code === 429 || code >= 500,
+      });
+    }
+  }, [finished]);
+  const userId = session.user?.role === "demo" ? null : session.user?.id;
+  useEffect(() => {
+    if (!finished || finished.replay.score === 0) setSave({ kind: "none" });
+    else if (!finished.ticket) setSave({ kind: "local" });
+    else if (submitted.current === finished.ticket) return;
+    else if (!userId) setSave({ kind: "guest" });
+    else void submit();
+  }, [finished, userId, submit]);
+
+  const watch = useCallback(
+    async (id: string) => {
+      setAlert("");
+      try {
+        const replay = await api<ReplayData>(`/games/${id}/replay`);
+        go("jugar");
+        game.watch(replay);
+      } catch (error) {
+        setAlert(messageOf(error));
+      }
+    },
+    [game.watch, go],
+  );
+  const openDemo = async () => {
+    try {
+      if (session.user?.role !== "demo") {
+        if (session.user) await session.close();
+        await session.open("demo");
+      }
+      go("moderacion");
+    } catch (error) {
+      setAlert(messageOf(error));
+    }
+  };
+
+  const overAt = useRef(0);
+  useEffect(() => {
+    if (status === "over") overAt.current = performance.now();
+  }, [status]);
+  useEffect(() => {
+    if (view !== "jugar") return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
       if (
-        e.target instanceof HTMLElement &&
-        (e.target.isContentEditable ||
-          e.target.closest(
-            "input, textarea, select, button, [contenteditable]",
-          ))
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        target.closest?.("dialog, textarea, select, input:not([type=radio])")
       )
         return;
-      const map: Record<string, Direction> = {
-        ArrowUp: "up",
-        w: "up",
-        ArrowDown: "down",
-        s: "down",
-        ArrowLeft: "left",
-        a: "left",
-        ArrowRight: "right",
-        d: "right",
-      };
-      const d = map[e.key] || map[e.key.toLowerCase()];
-      if (d && statusRef.current === "playing") {
-        e.preventDefault();
-        steer(d);
-      } else if (
-        e.code === "Space" &&
-        (statusRef.current === "playing" || statusRef.current === "paused")
-      ) {
-        e.preventDefault();
-        setStatus((s) =>
-          s === "playing" ? "paused" : s === "paused" ? "playing" : s,
-        );
+      const key = event.key.toLowerCase();
+      const direction = KEYS[key];
+      if (direction && status === "playing") {
+        event.preventDefault();
+        game.steer(direction);
+        return;
+      }
+      if (event.repeat) return;
+      // Espacio y Enter sobre un botón o enlace conservan su función normal.
+      const onControl = target.closest?.(
+        "button, a, input:not([type=radio])",
+      );
+      const space = event.code === "Space" && !onControl;
+      if (space || key === "p" || key === "escape") {
+        if (status === "playing" || status === "resuming") {
+          event.preventDefault();
+          game.pause();
+        } else if (status === "paused") {
+          event.preventDefault();
+          game.resume();
+        } else if (
+          space &&
+          (status === "ready" ||
+            (status === "over" &&
+              performance.now() - overAt.current > RESTART_DELAY))
+        ) {
+          event.preventDefault();
+          void game.start(status === "over" && finished?.daily != null);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [steer]);
-  useEffect(() => {
-    if (status !== "playing") return;
-    let frame = 0,
-      last = 0,
-      acc = 0;
-    const loop = (now: number) => {
-      if (!last) last = now;
-      const delta = Math.min(now - last, 100);
-      last = now;
-      acc += delta;
-      if (mode === "timed") {
-        remaining.current = Math.max(0, remaining.current - delta);
-        setSeconds(Math.ceil(remaining.current / 1000));
-        if (remaining.current <= 0) {
-          setStatus("over");
-          return;
-        }
-      }
-      while (acc >= interval(gameRef.current)) {
-        acc -= interval(gameRef.current);
-        const previous = gameRef.current;
-        if (direction.current !== previous.direction)
-          movesRef.current.push({
-            tick: previous.tick,
-            direction: direction.current,
-          });
-        const next = tick(previous, direction.current);
-        queued.current = false;
-        direction.current = next.direction;
-        gameRef.current = next;
-        setGame(next);
-        if (next.score > previous.score) beep();
-        if (next.over) {
-          setStatus("over");
-          return;
-        }
-      }
-      frame = requestAnimationFrame(loop);
-    };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [status, mode, beep]);
-  useEffect(() => {
-    if (status === "over" && game.tick > 0)
-      setReplay({
-        id: runId.current,
-        mode: game.mode,
-        seed: seedRef.current,
-        ticks: game.tick,
-        score: game.score,
-        moves: [...movesRef.current],
-      });
-  }, [status, game]);
-  useEffect(() => {
-    if (status === "over" && game.score > best) {
-      setBest(game.score);
-      localStorage.setItem("snake-best", String(game.score));
-    }
-  }, [status, game.score, best]);
-  useEffect(() => {
-    if (
-      status === "over" &&
-      game.mode === challenge.mode &&
-      game.score >= challenge.target
-    ) {
-      localStorage.setItem("snake-daily-complete", challenge.date);
-      setChallengeDone(true);
-    }
-  }, [status, game.mode, game.score, challenge]);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    const cell = 24;
-    ctx.clearRect(0, 0, 480, 480);
-    ctx.fillStyle = "#101c29";
-    ctx.fillRect(0, 0, 480, 480);
-    ctx.strokeStyle = "#1b2b39";
-    ctx.lineWidth = 1;
-    for (let n = 0; n <= SIZE; n++) {
-      ctx.beginPath();
-      ctx.moveTo(n * cell, 0);
-      ctx.lineTo(n * cell, 480);
-      ctx.moveTo(0, n * cell);
-      ctx.lineTo(480, n * cell);
-      ctx.stroke();
-    }
-    ctx.fillStyle = colors[game.food.kind];
-    ctx.beginPath();
-    ctx.arc(
-      game.food.x * cell + 12,
-      game.food.y * cell + 12,
-      8,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-    game.snake.forEach((p, i) => {
-      ctx.fillStyle = i === 0 ? "#b4f9a1" : "#66dca1";
-      ctx.beginPath();
-      ctx.roundRect(p.x * cell + 2, p.y * cell + 2, 20, 20, 6);
-      ctx.fill();
-    });
-  }, [game]);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  }, [view, status, finished, game]);
+
+  const { user } = session;
+  const canModerate = user?.role === "admin" || user?.role === "demo";
+  const links: [View, string][] = [
+    ["jugar", "Jugar"],
+    ["ranking", "Ranking"],
+    ["cuenta", user && user.role !== "demo" ? "Mi cuenta" : "Entrar"],
+    ...(canModerate ? ([["moderacion", "Moderar"]] as [View, string][]) : []),
+  ];
   return (
-    <div className="app">
+    <>
       <header>
-        <a className="brand" href="#inicio">
-          <span className="brand-icon">S</span>
-          <span>
-            SNAKE<span className="brand-dot">.</span>
-            <small> UN PROYECTO DE GERVASIO TORRES</small>
-          </span>
+        <a className="brand" href="#jugar" aria-label="Snake, ir al juego">
+          Snake
         </a>
-        <span className="header-note">
-          JUEGA Y SUPERA TU RÉCORD <span>↗</span>
-        </span>
-      </header>
-      <main id="inicio">
-        <div className="intro">
-          <div>
-            <p className="eyebrow">
-              <span /> ARCADE CLÁSICO · HECHO PARA JUGAR
-            </p>
-            <h1>
-              Un clásico.
-              <br />
-              <em>Una partida más.</em>
-            </h1>
-            <p className="lead">
-              La nostalgia de siempre, con nuevos desafíos. Elige tu modo, toma
-              el control y llega tan lejos como puedas.
-            </p>
-          </div>
-          <div className="intro-number">
-            01 <span>/ PROYECTO</span>
-          </div>
-        </div>
-        <div className="layout">
-          <section className="game-card" aria-label="Juego Snake">
-            <div className="card-top">
-              <div>
-                <span className="live-dot" />{" "}
-                {status === "playing"
-                  ? "EN JUEGO"
-                  : status === "paused"
-                    ? "EN PAUSA"
-                    : status === "over"
-                      ? "PARTIDA TERMINADA"
-                      : "LISTO PARA JUGAR"}
-              </div>
-              <button
-                className="sound"
-                onClick={() => setMuted(!muted)}
-                aria-label={muted ? "Activar sonido" : "Silenciar sonido"}
-              >
-                {muted ? "🔇" : "♪"}{" "}
-                <span>{muted ? "SONIDO OFF" : "SONIDO ON"}</span>
-              </button>
-            </div>
-            <div
-              className="board"
-              onTouchStart={(e) => {
-                const t = e.touches[0];
-                touch.current = { x: t.clientX, y: t.clientY };
-              }}
-              onTouchEnd={(e) => {
-                if (!touch.current) return;
-                const t = e.changedTouches[0],
-                  dx = t.clientX - touch.current.x,
-                  dy = t.clientY - touch.current.y;
-                if (Math.max(Math.abs(dx), Math.abs(dy)) > 20)
-                  steer(
-                    Math.abs(dx) > Math.abs(dy)
-                      ? dx > 0
-                        ? "right"
-                        : "left"
-                      : dy > 0
-                        ? "down"
-                        : "up",
-                  );
-                touch.current = null;
-              }}
+        <nav aria-label="Secciones">
+          {links.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={view === id ? "page" : undefined}
             >
-              <canvas
-                ref={canvas}
-                width="480"
-                height="480"
-                aria-label="Tablero de juego"
-              />
-              {status !== "playing" && (
-                <div className="overlay">
-                  <div className="overlay-icon">✳</div>
-                  <h2>
-                    {status === "ready"
-                      ? "¿Listo para jugar?"
-                      : status === "paused"
-                        ? "Juego en pausa"
-                        : game.won
-                          ? "¡Tablero completado!"
-                          : "Fin de la partida"}
-                  </h2>
-                  <p>
-                    {status === "over"
-                      ? `Conseguiste ${game.score} puntos.`
-                      : status === "paused"
-                        ? "Tómate un respiro."
-                        : "Elige un modo y comienza tu partida."}
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      status === "paused" ? setStatus("playing") : start()
-                    }
-                  >
-                    {status === "paused" ? "Continuar" : "Jugar ahora"}{" "}
-                    <span>↗</span>
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="card-bottom">
-              <span>USA LAS FLECHAS O WASD PARA MOVERTE</span>
-              <span>ESPACIO PARA PAUSAR</span>
-            </div>
-            <div className="mobile-controls" aria-label="Controles táctiles">
-              <button onClick={() => steer("up")} aria-label="Arriba">
-                ↑
-              </button>
-              <div>
-                <button onClick={() => steer("left")} aria-label="Izquierda">
-                  ←
-                </button>
-                <button onClick={() => steer("down")} aria-label="Abajo">
-                  ↓
-                </button>
-                <button onClick={() => steer("right")} aria-label="Derecha">
-                  →
-                </button>
-              </div>
-            </div>
-          </section>
-          <aside>
-            <div className="panel score-panel">
-              <div className="panel-heading">
-                TU PARTIDA <span>✳</span>
-              </div>
-              <div className="scores">
-                <div>
-                  <small>PUNTUACIÓN</small>
-                  <strong>{String(game.score).padStart(3, "0")}</strong>
-                </div>
-                <div>
-                  <small>MEJOR MARCA</small>
-                  <strong>{String(best).padStart(3, "0")}</strong>
-                </div>
-              </div>
-              {mode === "timed" && (
-                <div className="timer">
-                  TIEMPO RESTANTE <b>{seconds}s</b>
-                </div>
-              )}
-              <div className="actions">
-                <button
-                  onClick={() =>
-                    setStatus((s) =>
-                      s === "playing"
-                        ? "paused"
-                        : s === "paused"
-                          ? "playing"
-                          : s,
-                    )
-                  }
-                  disabled={status !== "playing" && status !== "paused"}
-                >
-                  {status === "paused" ? "▶ Continuar" : "Ⅱ Pausar"}
-                </button>
-                <button onClick={() => start()}>↻ Reiniciar</button>
-              </div>
-            </div>
-            <div className="panel daily-challenge">
-              <div className="panel-heading">
-                DESAFÍO DIARIO{" "}
-                <span>{challengeDone ? "COMPLETADO" : challenge.date}</span>
-              </div>
-              <p>{challenge.label}</p>
-              <progress
-                max={challenge.target}
-                value={
-                  game.mode === challenge.mode
-                    ? Math.min(game.score, challenge.target)
-                    : 0
-                }
-              />
-              <button
-                className="account-button"
-                onClick={() => start(challenge.mode)}
-              >
-                {challengeDone ? "Repetir desafío" : "Jugar desafío"}
-              </button>
-            </div>
-            <div className="panel">
-              <div className="panel-heading">
-                ELIGE TU MODO <span>01 — 03</span>
-              </div>
-              <div className="modes">
-                {(["classic", "wrap", "timed"] as Mode[]).map((m, i) => (
-                  <button
-                    key={m}
-                    className={mode === m ? "selected" : ""}
-                    onClick={() => {
-                      setMode(m);
-                      const next = createGame(m, Date.now() >>> 0);
-                      setGame(next);
-                      gameRef.current = next;
-                      setStatus("ready");
-                      setSeconds(60);
-                    }}
-                  >
-                    <span className="mode-num">0{i + 1}</span>
-                    <span>
-                      <b>{labels[m]}</b>
-                      <small>
-                        {m === "classic"
-                          ? "Cuidado con las paredes"
-                          : m === "wrap"
-                            ? "Sin límites, sigue avanzando"
-                            : "60 segundos para darlo todo"}
-                      </small>
-                    </span>
-                    <span className="radio">{mode === m ? "●" : "○"}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="panel legend">
-              <div className="panel-heading">
-                ENCUENTRA EN EL CAMINO <span>✳</span>
-              </div>
-              <div>
-                <span style={{ background: colors.normal }} /> Comida <b>+10</b>
-              </div>
-              <div>
-                <span style={{ background: colors.gold }} /> Dorada <b>+30</b>
-              </div>
-              <div>
-                <span style={{ background: colors.slow }} /> Ralentiza <b>◷</b>
-              </div>
-              <div>
-                <span style={{ background: colors.shield }} /> Escudo <b>◇</b>
-              </div>
-            </div>
-            <Account mode={mode} replay={replay} />
-          </aside>
-        </div>
-      </main>
+              {label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      {alert && (
+        <p className="toast" role="alert">
+          {alert}{" "}
+          <button className="link" onClick={() => setAlert("")}>
+            Cerrar
+          </button>
+        </p>
+      )}
+      <Play
+        game={game}
+        hidden={view !== "jugar"}
+        best={best}
+        record={record}
+        save={save}
+        onRetrySave={() => void submit()}
+        challenge={challenge}
+        challengeDone={challengeDone}
+        muted={muted}
+        onMute={() => {
+          write("snake-muted", muted ? "0" : "1");
+          setMuted(!muted);
+        }}
+        onAccount={() => go("cuenta")}
+      />
+      {view === "ranking" && (
+        <Ranking
+          board={board}
+          onBoard={setBoard}
+          user={user}
+          onWatch={watch}
+          onPlay={(selected) => {
+            go("jugar");
+            if (selected === "daily") void game.start(true);
+            else game.choose(selected);
+          }}
+          onDemo={() => void openDemo()}
+        />
+      )}
+      {view === "cuenta" && (
+        <Account
+          session={session}
+          pendingScore={
+            save.kind === "guest" ? (finished?.replay.score ?? null) : null
+          }
+          savedCount={savedCount}
+          onWatch={watch}
+        />
+      )}
+      {view === "moderacion" &&
+        (canModerate ? (
+          <Moderation user={user} onWatch={watch} />
+        ) : (
+          <main className="page">
+            <h1>Moderación</h1>
+            <p className="lead">
+              Este panel es para administración. También puedes recorrerlo en
+              modo de solo lectura.
+            </p>
+            <button className="button" onClick={() => void openDemo()}>
+              Mirar el panel
+            </button>
+          </main>
+        ))}
       <footer>
-        <span>© {new Date().getFullYear()} GERVASIO TORRES</span>
-        <span>
-          DISEÑADO PARA DISFRUTAR <b>✳</b>
-        </span>
+        <p>
+          Hecho por Gervasio Torres. La serpiente es un guiño a la culebra de
+          cola larga, que vive en el matorral chileno.
+        </p>
       </footer>
-    </div>
+    </>
   );
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if ("serviceWorker" in navigator && import.meta.env.PROD)
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("./sw.js");
+    // Sin service worker el juego funciona igual, solo que no sin conexión.
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
-}

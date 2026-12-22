@@ -30,9 +30,9 @@ public sealed class SalidaModel(BodegaDbContext db, ServicioInventario inventari
 
         var productoId = Datos.ProductoId!.Value;
         var bodegaId = Datos.BodegaId!.Value;
-        return await RegistrarAsync(productoId, bodegaId, "Salida registrada. Puedes ver las unidades restantes en el historial.", () =>
+        return await RegistrarAsync(productoId, bodegaId, $"Entregaste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya se descontaron del saldo.", () =>
             inventario.RegistrarSalidaAsync(
-                new SolicitudSalida(productoId, bodegaId, Datos.Cantidad!.Value, Datos.Referencia),
+                new SolicitudSalida(productoId, bodegaId, Datos.Cantidad!.Value, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);
     }
 
@@ -50,7 +50,7 @@ public sealed class SalidaModel(BodegaDbContext db, ServicioInventario inventari
         [Range(1, ServicioInventario.CantidadMaxima, ErrorMessage = "La cantidad debe estar entre 1 y 1.000.000.")]
         public int? Cantidad { get; set; }
 
-        [Display(Name = "Documento o referencia")]
+        [Display(Name = "Documento o referencia (opcional)")]
         [StringLength(120, ErrorMessage = "La referencia admite hasta 120 caracteres.")]
         public string? Referencia { get; set; }
     }

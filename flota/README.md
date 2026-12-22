@@ -1,20 +1,46 @@
 # Control de Flota
 
 > En el portafolio: https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io
-> (modo demostración, botón «Entrar como invitado»). Caso de estudio en
-> https://gervasio.sbs/casos/flota/.
+> (modo demostración: se elige un perfil y se entra sin cuenta). Caso de estudio
+> en https://gervasio.sbs/casos/flota/.
 
 ## Modo demostración (portafolio)
 
-Con `FLOTA_DEMO=1` el portal siembra una flota ficticia (patentes `DEMO01` a
-`DEMO10`, conductores, gastos, kilometraje e incidentes inventados) si la base
-está vacía, crea la cuenta `invitado` con rol Operador y muestra **Entrar como
-invitado** en `/acceso`. En este modo no se exigen claves de Turnstile. Sin
-`FLOTA_DEMO` la app funciona como siempre. El flujo `.github/workflows/flota.yml`
-la publica en Azure Container Apps con SQLite dentro del contenedor: la demo
-vuelve a su estado inicial cuando la app se apaga por inactividad.
+Con `FLOTA_DEMO=1`, `/` y `/acceso` ofrecen tres perfiles y no piden cuenta ni
+Turnstile:
 
-Pruebas: `npm ci && npm test` (seguridad y modo demostración).
+| Perfil | Qué puede hacer |
+| --- | --- |
+| Administrador | Todo: registra, elimina, administra usuarios y ve la actividad |
+| Operador | Registra y corrige el trabajo diario; no elimina ni ve usuarios |
+| Consulta | Mira y descarga reportes; no cambia nada |
+
+Cada visitante recibe **su propia copia** de una flota ficticia (patentes
+`DEMO01` a `DEMO10` y doce meses de historia), guardada en memoria. Nadie más ve
+lo que hace y puede cambiar de perfil sin perderlo. La copia se borra al salir,
+con **Reiniciar datos**, tras 45 minutos sin uso o al reiniciar el servidor. La
+base del archivo no se usa ni se muestra. Hay topes de copias, de copias por
+conexión y de tamaño; en este modo nunca se envían correos. Como las copias viven
+en el proceso, la demo debe correr en **una sola réplica**. Sin `FLOTA_DEMO` la
+app funciona como siempre. La publica `.github/workflows/flota.yml` en Azure
+Container Apps.
+
+Para verla en local, en PowerShell y desde `flota/`:
+
+```powershell
+npm ci
+$env:FLOTA_DEMO='1'; $env:EMAIL_ENABLED='0'; $env:PORT='4107'; node server.js
+```
+
+Queda en http://localhost:4107.
+
+## Pruebas
+
+`npm ci && npm test`. `tests/demo.test.js` cubre perfiles, permisos y aislamiento
+entre visitantes; `tests/reglas.test.js`, kilometraje, mantenciones, vencimientos
+y exportaciones; `tests/unidad.test.js`, dirección del visitante, cálculo de claves
+y copias inactivas; `tests/seguridad.test.js`, acceso, Turnstile simulado, cuentas y
+respaldos cifrados.
 
 Portal en español para administrar vehículos, conductores, odómetros, gastos, mantenciones, vencimientos e incidentes. El primer inicio crea el esquema SQLite vacío.
 
@@ -56,8 +82,15 @@ El portal usa por defecto la preferencia del sistema. El selector de tema permit
 
 Ajuste la paleta compartida en `public/tema.css`. La portada y los elementos públicos comunes usan `public/portal.css`. El acceso, el registro y la recuperación se adaptan al ancho y alto disponibles mediante `public/acceso.css`. El panel conserva sus estilos de navegación, formularios y tablas en `public/styles.css`. Las alertas y los gráficos usan colores semánticos de la misma paleta.
 
+## Reglas de la flota
+
+- El odómetro no baja. Un salto de más de 3.000 km por día desde la lectura anterior pide confirmación, y el kilometraje de un gasto debe calzar con las lecturas de su fecha.
+- Registrar una mantención preventiva reinicia el contador. Si se elimina, vuelve la mantención anterior.
+- El gasto del mes se compara con los mismos días del mes anterior. El promedio mensual se cuenta desde el primer mes con gastos.
+- El panel muestra los vencimientos y mantenciones de los próximos 60 días.
+
 Las fechas se muestran en español y se intercambian internamente con formato AAAA-MM-DD. El selector nativo sigue el idioma del navegador y del sistema operativo, por lo que conviene usar Español (Chile). Los importes se expresan en pesos chilenos enteros y los odómetros en kilómetros enteros. El RUT de conductor, cuando se registra, se verifica y se formatea.
 
-La plantilla de importación CSV contiene solamente encabezados. Use CSV UTF-8. Una patente existente actualiza sus datos y las celdas vacías se omiten. Las filas rechazadas no se guardan. Archive un vehículo cambiándolo a **Inactivo** para conservar su historial.
+La plantilla de importación CSV contiene solamente encabezados. Acepta CSV en UTF-8 o tal como lo guarda Excel en Windows. Las exportaciones usan punto y coma y coma decimal, y respetan los filtros de la pantalla. Una patente existente actualiza sus datos y las celdas vacías se omiten. Las filas rechazadas no se guardan. Archive un vehículo cambiándolo a **Inactivo** para conservar su historial.
 
 No copie los datos o credenciales del antiguo entorno de prueba al publicar. Si existiesen registros reales en un archivo anterior, haga una copia, verifique qué datos se migrarán y actívelos con correos individuales antes de ponerlos en servicio.

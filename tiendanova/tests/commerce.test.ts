@@ -5,11 +5,11 @@ import {
   calculateTotal,
   CommerceError,
   isPrismaError,
-  money,
   nextStatus,
   placeOrder,
   variantPrice,
 } from "../src/lib/commerce";
+import { money } from "../src/lib/money";
 import {
   addressSchema,
   checkoutSchema,

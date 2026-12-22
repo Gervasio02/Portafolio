@@ -1,10 +1,12 @@
-# Laboratorios locales
+# Laboratorios
 
-DataLab conserva archivos tabulares normalizados en SQLite, con perfil de columnas, duplicados, tratamiento opcional de incompletos, distribuciones y exportación CSV protegida contra fórmulas. Admite CSV UTF-8 y XLSX sin fórmulas, hasta 5 MB, 10.000 filas y 64 columnas. La API conserva tanto origen como resultado y política aplicada. No ejecuta SQL ni fórmulas enviados por usuarios.
+Tres herramientas pequeñas con datos ficticios, más los servicios que usa la portada (contacto, mediciones, visitas y panel).
 
-DocFlow extrae etiquetas de facturas ficticias desde texto UTF-8, PDF con texto o imágenes PNG/JPG mediante Tesseract local. Valida RUT, fecha e importes CLP y requiere revisión humana antes de aprobar. Conserva la fuente, el método de extracción y la auditoría de decisiones; no inventa campos ni usa modelos externos. Limita cada archivo a 5 MB, los PDF a 20 páginas y las imágenes a 16 megapíxeles.
+**DataLab: ordenar una planilla.** Sirve cuando las ventas o el inventario llegan en planillas distintas, con filas repetidas y celdas vacías. Recibe CSV (UTF-8 o Windows-1252; separado por coma, punto y coma, tabulador o barra) y XLSX sin fórmulas, hasta 5 MB, 10.000 filas y 64 columnas. Quita repetidas, reconoce montos chilenos (`1.500` son mil quinientos), explica qué encontró y agrupa por cantidad, suma, promedio, mediana, mínimo o máximo. Exporta CSV estándar o para Excel (`?excel=true`), protegido contra fórmulas. No ejecuta SQL ni fórmulas de los usuarios.
 
-CloudOps registra comprobaciones manuales de la portada y las cinco aplicaciones publicadas con latencia y HTTP reales. Limita su frecuencia a una por minuto, usa una lista de destinos de servidor y nunca acepta URLs del visitante. Conserva hasta 5.000 muestras; no bloquea SQLite mientras consulta la red. Permite registrar y resolver incidentes y configurar alertas locales por entre 1 y 10 fallos consecutivos. Las alertas se evalúan al solicitar comprobaciones y abren un incidente sin duplicarlo mientras siga abierto. No envía correos, no tiene supervisión en segundo plano ni integración con Azure Monitor. No calcula uptime continuo ni inventa despliegues o versiones.
+**DocFlow: revisar una factura.** Sirve para no copiar datos a mano ni pagar un IVA mal calculado o la misma factura dos veces. Lee texto, PDF con texto (hasta 20 páginas) o imágenes PNG/JPG (hasta 16 megapíxeles, con Tesseract local). Comprueba RUT, fecha, IVA y total, y avisa si el folio se repite. Una persona aprueba o rechaza, y cada decisión queda registrada. No inventa campos ni usa modelos externos.
+
+**CloudOps: saber si los servicios responden.** Comprueba la portada y las siete apps publicadas, con su tiempo de respuesta real, y distingue una app caída de una que venía despertando (espera hasta 25 segundos). Se puede comprobar una vez por minuto entre todos los visitantes y nunca acepta direcciones del visitante. Registra incidentes y permite alertas tras 1 a 10 fallos seguidos. No es un monitoreo continuo ni envía correos.
 
 ## Inicio
 
@@ -13,25 +15,63 @@ Desde `labs`, con Python 3.12:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
+$env:LABS_GUEST_MODE = "on"
+$env:PANEL_CLAVE = "clave-local-de-prueba"
 .\.venv\Scripts\python -m uvicorn app.main:create_app --factory --port 8001
 ```
 
-Abrir `http://localhost:8001/datalab`, `/docflow` o `/cloudops`. API en `/docs`. Usar el servidor estático del portal en 8080 para el enlace de regreso. Los datos quedan en `labs/data/labs.db` y no se versionan. Las pruebas usan una base temporal: `python -m pytest -q` desde esta carpeta.
+Abrir `http://localhost:8001/` (portada), `/datalab`, `/docflow`, `/cloudops`, `/admin` (con `PANEL_CLAVE`) o `/docs` (API). `web/ejemplos/` trae una planilla y una factura ficticias. Sin Tesseract instalado, DocFlow explica que no puede leer imágenes y lo demás funciona igual. Los datos quedan en `labs/data/labs.db`, que no se versiona.
 
-Es una demostración con datos ficticios. El comando escucha solo en la interfaz local. Para varios usuarios configura `LABS_USER_TOKENS` como un objeto JSON `usuario:token`, con claves opacas de al menos 32 caracteres. Cada dataset, documento, incidente y regla de alerta queda aislado por esa identidad. La interfaz conserva el token solo durante la sesión de la pestaña y nunca lo añade a URLs. `LABS_ACCESS_TOKEN` se mantiene únicamente para compatibilidad local compartida; `APP_ENV=production` exige identidades separadas. `PORTAL_URL` cambia la dirección de la portada que vigila CloudOps (por defecto, https://gervasio.sbs). La publicación también requiere HTTPS y una política de retención. No debe procesar documentos reales sin una evaluación adicional.
+La interfaz está en `web/`, sin framework ni compilación: `labs.js` elige la página y cada laboratorio tiene su módulo (`datalab.js`, `docflow.js`, `cloudops.js`, `admin.js`). `web/fuentes/` y `web/marca/` son copias de `portal/`: si cambian allá, se copian acá.
+
+Sin `LABS_GUEST_MODE`, para varios usuarios fijos se usa `LABS_USER_TOKENS`, un objeto JSON `usuario:token` con claves de al menos 32 caracteres. `LABS_ACCESS_TOKEN` queda solo para compatibilidad local; `APP_ENV=production` exige identidades separadas. `PORTAL_URL` cambia la portada que vigila CloudOps.
+
+## Pruebas
+
+```powershell
+python -m pytest -q
+```
+
+El recorrido en navegador usa el Playwright de `tests/interrogatorio` (`npm ci` allí primero). Con el servidor arriba y `RATE_LIMIT=off`, desde la raíz:
+
+```powershell
+node labs/tests/navegador/recorrido.js http://127.0.0.1:8001 clave-local-de-prueba
+```
 
 ## Publicación (modo invitado)
 
-La versión pública corre en Azure Container Apps (`labs-gervasio-std`) con
-`LABS_GUEST_MODE=on`: cada visitante recibe automáticamente una identidad
-aislada y temporal (sin registro). Sus datos se eliminan pasadas
-`GUEST_TTL_HOURS` horas (24 por defecto). Límites: 10 sesiones nuevas por hora
-y 60 escrituras por minuto por IP (`RATE_LIMIT=off` los desactiva en pruebas).
-La base SQLite vive en `LABS_DB` (por defecto `/data/labs.db` en el contenedor)
-y se reinicia cuando el contenedor se recicla: es una demo, no un archivo.
+La versión pública corre en Azure Container Apps (`labs-gervasio-std`) con `LABS_GUEST_MODE=on`: cada visitante recibe un espacio propio y temporal, sin registro. Nadie ve lo de otro, puede borrarlo cuando quiera y se borra solo a las `GUEST_TTL_HOURS` horas (24 por defecto). La base SQLite vive en `LABS_DB` (`/data/labs.db`) y se reinicia con el contenedor: es una demo, no un archivo. No debe recibir documentos reales.
 
-`Dockerfile` incluye Tesseract en español para el OCR de DocFlow. El flujo
-`.github/workflows/labs.yml` prueba y, en `main`, publica y verifica `/health`.
+| Límite | Valor |
+| --- | --- |
+| Sesiones nuevas por IP | 10 por hora |
+| Escrituras por IP | 60 por minuto |
+| Por visitante | 20 planillas, 50 facturas, 50 incidentes y 40 MB |
+| En total | 400 MB y 2.000 sesiones |
+| Lecturas de planillas y facturas por IP | 120 por minuto |
+| Lectura de un PDF | 15 segundos y 1 MB de contenido descomprimido, en un proceso aparte |
+| Lectura de un Excel | 60 segundos, en un proceso aparte |
+| Texto de una planilla | 5 millones de caracteres (4.000 por celda) |
+| Trabajo pesado | Un PDF o imagen, una planilla y una consulta a la vez; si no hay turno, 503 con `Retry-After` |
+| Tamaño de cada envío | 5 MB archivos, 256 KB JSON, 8 KB servicios de la portada |
+
+`RATE_LIMIT=off` desactiva los límites por tiempo en pruebas, nunca las cuotas ni los turnos.
+
+`app/aparte.py` lee PDF y Excel en un proceso que se puede matar, sin acceso a las claves y, en Linux, con 256 MB de memoria adicional como máximo. `app/turnos.py` reparte los turnos sin ocupar hilos, para que `/health` siga respondiendo.
+
+`Dockerfile` incluye Tesseract en español. El flujo `.github/workflows/labs.yml` prueba y, en `main`, publica y verifica `/health`. Las claves (`PANEL_CLAVE`, `ANALITICA_DB_URL`, `ASISTENTE_IA_CLAVE` y `CONTACTO_WEBHOOK`) se guardan como secretos de la Container App y llegan por referencia (`SECRETOS` en `scripts/azure-desplegar-app.sh`).
+
+## Administración
+
+Un visitante no necesita un perfil de administrador: solo existe lo suyo. Gervasio tiene `/admin`, con la misma `PANEL_CLAVE` del panel, que el servidor comprueba en cada petición:
+
+| Ruta | Para qué |
+| --- | --- |
+| `GET /api/panel/laboratorios` | Sesiones abiertas, espacio usado y estado de la configuración. Muestra tamaños, nunca el contenido de un visitante. |
+| `POST /api/panel/laboratorios/purgar` | Borra las sesiones vencidas. |
+| `DELETE /api/panel/laboratorios/sesiones/{visitante}` | Cierra una sesión y borra sus datos. |
+| `POST /api/panel/mensajes/{id}/leido?leido=true` | Marca un mensaje de contacto. |
+| `DELETE /api/panel/mensajes/{id}` | Borra un mensaje de contacto. |
 
 ## Contador de visitas del portafolio
 
@@ -49,8 +89,8 @@ clave en la cabecera `Authorization: Bearer <clave>`.
 | `ANALITICA_GEO`    | `off` desactiva la ubicación aproximada. Por defecto, en cada sesión nueva se consulta ip-api.com (uso no comercial) y se guardan país, región, ciudad y red u organización; la IP nunca se guarda. |
 | `PANEL_ORIGENES`   | Orígenes que pueden enviar visitas y abrir el panel (por defecto `https://gervasio.sbs,https://www.gervasio.sbs`). |
 
-En producción las dos primeras salen de los secretos de GitHub con el mismo
-nombre (ver `PUBLICACION.md`). Cinco claves erradas bloquean esa IP 15 minutos.
+En producción las claves salen de los secretos de GitHub con el mismo nombre
+(ver `PUBLICACION.md`). Cinco claves erradas bloquean esa IP 15 minutos.
 Los eventos se borran solos a los 180 días.
 
 ### Propuestas para el agente

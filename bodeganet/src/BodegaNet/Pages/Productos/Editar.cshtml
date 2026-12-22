@@ -1,13 +1,13 @@
 @page "{id:int?}"
 @model EditarModel
 @{
-    ViewData["Title"] = Model.Id is null ? "Nuevo producto" : "Editar producto";
+    ViewData["Title"] = Model.Id is null ? "Crear un producto" : "Editar producto";
 }
 <div class="titulo-pagina">
     <h1>@ViewData["Title"]</h1>
     <a href="/Productos">Volver a productos</a>
 </div>
-<form method="post" class="tarjeta formulario estrecha" novalidate>
+<form method="post" class="formulario estrecha" novalidate>
     <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
     <div class="campos-2">
         <div class="campo">
@@ -29,16 +29,18 @@
     <div class="campo">
         <label asp-for="Datos.StockMinimo"></label>
         <input asp-for="Datos.StockMinimo" type="number" min="0" step="1" inputmode="numeric" />
+        <span class="ayuda">Si la suma de todas las bodegas baja de aquí, aparece en «Por reponer».</span>
         <span asp-validation-for="Datos.StockMinimo" class="error"></span>
     </div>
     @if (Model.Id is not null)
     {
-        <div class="campo campo-check">
+        <div class="campo-check">
             <input asp-for="Datos.Activo" />
-            <label asp-for="Datos.Activo">Activo (los inactivos no aceptan movimientos)</label>
+            <label asp-for="Datos.Activo">Activo: aparece en los formularios y acepta movimientos</label>
+            <span asp-validation-for="Datos.Activo" class="error"></span>
         </div>
     }
     <div class="acciones">
-        <button type="submit" class="boton">Guardar</button>
+        <button type="submit" class="boton">@(Model.Id is null ? "Crear producto" : "Guardar cambios")</button>
     </div>
 </form>

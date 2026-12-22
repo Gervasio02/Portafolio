@@ -1,28 +1,30 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Account } from "./api";
+import { signedIn } from "./session";
+import { ErrorNote, formData } from "./ui";
 
-export function AuthForm({ done }: { done: () => void }) {
+export function AuthForm({ done }: { done: (account: Account) => void }) {
   const [signUp, setSignUp] = useState(false);
+  const [visible, setVisible] = useState(false);
   const cache = useQueryClient();
   const session = useMutation({
     mutationFn: (fields: object) =>
       api<Account>(signUp ? "/auth/register" : "/auth/login", "POST", fields),
-    onSuccess: (user) => {
-      cache.setQueryData(["account"], user);
-      done();
+    onSuccess: (account) => {
+      signedIn(cache, account);
+      done(account);
     },
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    session.mutate(Object.fromEntries(new FormData(event.currentTarget)));
-  }
-
   return (
-    <form className="form-stack" onSubmit={submit}>
-      <h2>{signUp ? "Crea tu cuenta" : "Inicia sesión"}</h2>
+    <form
+      className="stack"
+      onSubmit={(event) =>
+        session.mutate(Object.fromEntries(formData(event).entries()))
+      }
+    >
+      <h2>{signUp ? "Crea tu cuenta" : "Ingresa a tu cuenta"}</h2>
       {signUp && (
         <label>
           Nombre
@@ -37,36 +39,56 @@ export function AuthForm({ done }: { done: () => void }) {
       )}
       <label>
         Correo electrónico
-        <input name="email" type="email" autoComplete="email" required />
+        <input
+          name="email"
+          type="email"
+          maxLength={254}
+          autoComplete="email"
+          required
+        />
       </label>
       <label>
         Contraseña
         <input
           name="password"
-          type="password"
+          type={visible ? "text" : "password"}
           minLength={signUp ? 10 : 1}
           maxLength={128}
           autoComplete={signUp ? "new-password" : "current-password"}
+          aria-describedby={signUp ? "password-help" : undefined}
           required
         />
       </label>
-      {session.error && (
-        <p className="error" role="alert">
-          {session.error.message}
+      {signUp && (
+        <p id="password-help" className="hint">
+          Mínimo 10 caracteres.
         </p>
       )}
-      <button className="btn-primary" disabled={session.isPending}>
-        {session.isPending ? "Un momento…" : signUp ? "Crear cuenta" : "Entrar"}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={visible}
+          onChange={(event) => setVisible(event.target.checked)}
+        />
+        Mostrar contraseña
+      </label>
+      <ErrorNote error={session.error} />
+      <button className="button" disabled={session.isPending}>
+        {session.isPending
+          ? "Un momento…"
+          : signUp
+            ? "Crear cuenta"
+            : "Ingresar"}
       </button>
       <button
         type="button"
-        className="btn-text"
+        className="link"
         onClick={() => {
           setSignUp(!signUp);
           session.reset();
         }}
       >
-        {signUp ? "Ya tengo una cuenta" : "Crear una cuenta"}
+        {signUp ? "Ya tengo cuenta" : "Crear una cuenta"}
       </button>
     </form>
   );

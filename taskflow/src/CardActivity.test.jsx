@@ -6,16 +6,14 @@ import { BoardActivity, CardActivity } from "./App.jsx";
 afterEach(cleanup);
 test("a reader sees escaped comments without an editor form", async () => {
   const client = {
-    request: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          id: "1",
-          actor: { name: "Ana" },
-          createdAt: "2026-11-23T12:00:00Z",
-          body: "<script>unsafe</script>",
-        },
-      ]),
+    request: vi.fn().mockResolvedValue([
+      {
+        id: "1",
+        actor: { name: "Ana" },
+        createdAt: "2026-11-23T12:00:00Z",
+        body: "<script>unsafe</script>",
+      },
+    ]),
   };
   render(
     <CardActivity boardId="b" cardId="c" editable={false} client={client} />,
@@ -41,17 +39,15 @@ test("an editor posts a comment and refreshes activity", async () => {
 });
 test("the board history identifies cards and actors", async () => {
   const client = {
-    request: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          id: "1",
-          cardTitle: "Preparar entrega",
-          actor: { name: "Ana" },
-          createdAt: "2026-11-23T12:00:00Z",
-          body: "Se movió la tarjeta.",
-        },
-      ]),
+    request: vi.fn().mockResolvedValue([
+      {
+        id: "1",
+        cardTitle: "Preparar entrega",
+        actor: { name: "Ana" },
+        createdAt: "2026-11-23T12:00:00Z",
+        body: "Se movió la tarjeta.",
+      },
+    ]),
   };
   render(<BoardActivity boardId="b" close={vi.fn()} client={client} />);
   expect(await screen.findByText("Preparar entrega")).toBeVisible();

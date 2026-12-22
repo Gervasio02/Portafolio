@@ -1,59 +1,13 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from threading import Barrier
-from urllib.parse import urlsplit
 
-import pytest
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
 
-from alembic import command
-from app.main import create_app
-from app.seed import seed
-from app.settings import Settings, normalise_database_url
-from app.time_slots import CHILE, db_utc, slot_time
-
-PASSWORD = "Demo-reserva-2026"
-ADMIN_EMAIL = "admin@reservaya.test"
-SECRET = "local-tests-only-do-not-use-in-production"
-DAY = (datetime.now(CHILE).date() + timedelta(days=2)).isoformat()
-
-
-@pytest.fixture(scope="session")
-def settings():
-    url = os.getenv("RESERVAYA_TEST_DATABASE_URL")
-    if not url:
-        pytest.fail("Configura RESERVAYA_TEST_DATABASE_URL con una base PostgreSQL de pruebas.")
-    assert urlsplit(url).path.endswith("_test"), "Usa una base aislada cuyo nombre termine en _test."
-    return Settings(normalise_database_url(url), SECRET, False)
-
-
-@pytest.fixture()
-def app(settings, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", settings.database_url)
-    cfg = Config("alembic.ini")
-    command.downgrade(cfg, "base")
-    command.upgrade(cfg, "head")
-    engine = create_engine(settings.database_url)
-    with Session(engine) as session:
-        seed(session, PASSWORD, ADMIN_EMAIL, PASSWORD)
-    engine.dispose()
-    return create_app(settings)
-
-
-def login(client, email="cliente@reservaya.test", password=PASSWORD):
-    return client.post("/api/auth/login", json={"email": email, "password": password})
-
-
-def signup(client, email="nuevo@example.com"):
-    return client.post("/api/auth/register", json={"email": email, "name": "Camila", "password": PASSWORD})
-
-
-def reserve(client, service_id=1, hour=9):
-    return client.post("/api/bookings", json={"service_id": service_id, "day": DAY, "hour": hour})
+from app.settings import normalise_database_url
+from app.time_slots import db_utc, slot_time
+from tests.conftest import ADMIN_EMAIL, DAY
+from tests.helpers import login, reserve, signup
 
 
 def test_health_openapi_and_public_list(app):

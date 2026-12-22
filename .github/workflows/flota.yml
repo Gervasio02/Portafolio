@@ -2,7 +2,7 @@ name: Control de Flota
 
 # Prueba la app (Node.js 24, SQLite integrado) y, al llegar a main, la publica
 # en Azure Container Apps como flota-gervasio-std en modo demostración: flota
-# ficticia, entrada como invitado y datos que vuelven a sembrarse al reiniciar.
+# ficticia, tres perfiles sin cuenta y una copia privada en memoria por visitante.
 # La primera vez el script crea la Container App copiando el entorno de Snake.
 
 on:

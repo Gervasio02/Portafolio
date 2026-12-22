@@ -1,34 +1,28 @@
 # Estado de Interrogatorio
 
-La experiencia de portafolio está completa para ejecución y demostración local.
-No se presenta como un servicio de IA ni como una aplicación lista para Internet.
+Juego de deducción publicado como demo del portafolio. Las respuestas siguen
+reglas deterministas: no hay modelos de lenguaje ni costos por uso.
 
-## Alcance implementado
+## Alcance
 
-- Tres familias narrativas reproducibles por semilla, con tres dificultades,
-  sospechosos, coartadas, culpable, cronología y evidencias conectadas.
-- Preguntas con o sin presentación de prueba, límite de 25 turnos, notas,
-  acusación, puntuación, historial y ranking.
-- Registro, inicio de sesión y modo invitado; cada partida pertenece a su
-  identidad y se persiste mediante SQLAlchemy.
-- API FastAPI, interfaz React adaptable, PostgreSQL por Compose y SQLite para
-  desarrollo directo.
-- 111 pruebas del motor y API, lint Python, compilación frontend y CI.
-- Flujo verificado en navegador a 390 px: sesión invitada, expediente,
-  cronología, contradicciones, pregunta y respuesta.
+- Cuatro expedientes base, tres dificultades y ocho personajes. Cada caso tiene
+  una única solución y se puede resolver con lo que muestra la pantalla.
+- Preguntas por tema o escritas, cotejo de pruebas, confrontación de coartadas,
+  notas y descartes guardados, resolución que se puede volver a abrir.
+- Invitados (30 días), cuentas que heredan los casos de invitado y ranking.
+- Panel de administración con dos roles: administrador y observador.
 
-## Decisiones explícitas
+## Decisiones
 
-Las respuestas se generan mediante reglas deterministas. No hay Anthropic,
-Ollama ni otro proveedor externo, por lo que no se atribuyen capacidades de un
-LLM ni se incurre en costes de tokens. Las pistas ausentes no se inventan y la
-solución puede reconstruirse desde el código; esta es una demo de lógica, no un
-sistema antifraude.
+- **El expediente completo se guarda en la partida** (`case_data`). Cambiar el
+  motor o editar textos nunca altera una partida abierta.
+- **`engine_v1.py` se conserva** para terminar o consultar las partidas de la
+  primera versión. No entran al ranking: ese motor nombraba a quien lo hizo.
+- **La solución no sale del servidor** mientras el caso está abierto, ni
+  siquiera en el panel de observador. El número que genera el caso tampoco.
 
-## Condiciones antes de publicar
+## Condición conocida
 
-La publicación pública requeriría rate limiting, bloqueo de intentos de acceso,
-revocación y rotación de sesiones, registro estructurado, supervisión, respaldo,
-PostgreSQL dedicado, secretos y orígenes seguros, además de pruebas E2E
-automatizadas contra la URL resultante. La ausencia de estos controles no afecta
-la certificación local, pero impide declarar el prototipo apto para producción.
+Con el SQLite por defecto dentro del contenedor, los datos se pierden cuando
+Azure recrea la réplica. Para que «retomar otro día» se cumpla siempre hace
+falta un `DATABASE_URL` externo o un volumen en `/data`.

@@ -22,15 +22,19 @@ import time
 from collections import Counter, defaultdict, deque
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Path, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from . import geo
 from .aportes import validar_aporte
+from .red import leer_json, podar, vigentes
 
+Ident = Annotated[int, Path(ge=1, le=2**53)]
 ZONA = ZoneInfo("America/Santiago")
 RETENCION_DIAS = 180
 TIPOS = {"vista", "clic", "salida"}
@@ -51,7 +55,7 @@ def _origenes() -> set[str]:
 def _entero(valor, minimo: int, maximo: int) -> int | None:
     try:
         return max(minimo, min(maximo, int(valor)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -59,6 +63,13 @@ def _texto(valor, limite: int) -> str:
     if not isinstance(valor, str):
         return ""
     return "".join(c for c in valor.strip() if c.isprintable())[:limite]
+
+
+def _dominio(url: str) -> str:
+    try:
+        return urlsplit(url).netloc
+    except ValueError:  # por ejemplo «http://[mal»
+        return ""
 
 
 registro = logging.getLogger("labs.analitica")
@@ -219,6 +230,11 @@ class Almacen:
             nombres = [d[0] for d in cursor.description]
             return [dict(zip(nombres, fila)) for fila in cursor.fetchall()]
 
+    def cambiar(self, consulta: str, parametros: tuple = ()) -> int:
+        """Ejecuta un UPDATE o DELETE fijo y devuelve cuántas filas tocó."""
+        with self._conexion() as c:
+            return c.execute(self._sql(consulta), parametros).rowcount
+
     def purgar(self):
         limite = (datetime.now(timezone.utc) - timedelta(days=RETENCION_DIAS)).isoformat()
         with self._conexion() as c:
@@ -269,7 +285,7 @@ def _categoria(destino: str) -> str:
         return "correo"
     if destino.endswith(".pdf"):
         return "cv"
-    host = urlsplit(destino).netloc
+    host = _dominio(destino)
     if "github.com" in host:
         return "codigo"
     if "azurecontainerapps.io" in host:
@@ -463,7 +479,7 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             respuesta.headers["Access-Control-Allow-Origin"] = origen
             respuesta.headers["Vary"] = "Origin"
             respuesta.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
-            respuesta.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            respuesta.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
             respuesta.headers["Access-Control-Max-Age"] = "600"
         return respuesta
 
@@ -471,8 +487,8 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
 
     @app.options("/api/visitas", include_in_schema=False)
     @app.options("/api/asistente/preguntas", include_in_schema=False)
-    @app.options("/api/panel/resumen", include_in_schema=False)
-    def preflight(request: Request):
+    @app.options("/api/panel/{ruta:path}", include_in_schema=False)
+    def preflight(request: Request, ruta: str = ""):
         return cors(request, Response(status_code=204))
 
     @app.post("/api/visitas", status_code=204, tags=["analítica"])
@@ -482,20 +498,14 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             raise HTTPException(403, "Origen no permitido")
         if not permitido(visitas_ip, ip_cliente(request), 120, 60):
             return cors(request, Response(status_code=429))
-        crudo = await request.body()
-        if len(crudo) > 2048:
-            raise HTTPException(413, "Evento demasiado grande")
-        try:
-            datos = json.loads(crudo or b"{}")
-        except json.JSONDecodeError:
-            raise HTTPException(400, "JSON inválido")
+        datos = await leer_json(request, 2048, "Evento demasiado grande")
         tipo = _texto(datos.get("tipo"), 10)
         ruta = _texto(datos.get("ruta"), LIMITES["ruta"])
         sesion = _texto(datos.get("sesion"), LIMITES["sesion"])
         if tipo not in TIPOS or not ruta.startswith("/") or len(sesion) < 8:
             raise HTTPException(422, "Evento inválido")
         dispositivo = _texto(datos.get("dispositivo"), 12)
-        referente = urlsplit(_texto(datos.get("referente"), LIMITES["referente"])).netloc
+        referente = _dominio(_texto(datos.get("referente"), LIMITES["referente"]))
         evento = {
             "creado": datetime.now(timezone.utc).isoformat(),
             "sesion": sesion,
@@ -516,7 +526,7 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             ip = ip_cliente(request)
             tareas.add_task(guardar_con_ubicacion, evento, ip)
         else:
-            almacen.guardar(evento)
+            await run_in_threadpool(almacen.guardar, evento)
         return cors(request, Response(status_code=204))
 
     def guardar_con_ubicacion(evento: dict, ip: str):
@@ -544,7 +554,7 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             raise HTTPException(413, "Pregunta demasiado grande")
         try:
             datos = json.loads(crudo or b"{}")
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             raise HTTPException(400, "JSON inválido")
         if not isinstance(datos, dict):
             raise HTTPException(422, "Datos inválidos")
@@ -552,7 +562,7 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             aporte = validar_aporte(datos.get("pregunta"), datos.get("respuesta"))
             if not aporte:
                 return cors(request, Response(status_code=422))
-            almacen.guardar_pregunta({
+            await run_in_threadpool(almacen.guardar_pregunta, {
                 "creado": datetime.now(timezone.utc).isoformat(),
                 "pregunta": aporte[0],
                 "propuesta": aporte[1],
@@ -570,7 +580,8 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
             raise HTTPException(422, "Pregunta inválida")
         if confianza is not None and not 0 <= confianza <= 1:
             confianza = None
-        almacen.guardar_pregunta(
+        await run_in_threadpool(
+            almacen.guardar_pregunta,
             {
                 "creado": datetime.now(timezone.utc).isoformat(),
                 "pregunta": pregunta,
@@ -583,22 +594,29 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
         )
         return cors(request, Response(status_code=204))
 
-    @app.get("/api/panel/resumen", tags=["analítica"])
-    def resumen(request: Request, dias: int = 30):
+    def rechazo_panel(request: Request) -> Response | None:
+        """Comprueba la clave del panel; devuelve la respuesta de error o ``None``."""
         clave = os.getenv("PANEL_CLAVE", "")
         if not clave:
             return cors(request, JSONResponse({"detail": "El panel no está configurado"}, status_code=503))
-        ip = ip_cliente(request)
-        cola = intentos[ip]
-        ahora = time.monotonic()
-        while cola and ahora - cola[0] > 900:
-            cola.popleft()
-        if len(cola) >= 5:
+        podar(intentos, 900)
+        cola = intentos[ip_cliente(request)]
+        if vigentes(cola, 900) >= 5:
             return cors(request, JSONResponse({"detail": "Demasiados intentos. Espera 15 minutos."}, status_code=429))
         enviado = request.headers.get("authorization", "")
         if not secrets.compare_digest(enviado.encode(), f"Bearer {clave}".encode()):
-            cola.append(ahora)
+            cola.append(time.monotonic())
             return cors(request, JSONResponse({"detail": "Clave incorrecta"}, status_code=401))
+        return None
+
+    # Lo usan también las rutas de administración de los laboratorios.
+    app.state.rechazo_panel = rechazo_panel
+    app.state.cors_panel = cors
+
+    @app.get("/api/panel/resumen", tags=["panel privado"])
+    def resumen(request: Request, dias: int = 30):
+        if rechazo := rechazo_panel(request):
+            return rechazo
         dias = max(1, min(dias, 90))
         almacen.purgar()
         inicio = datetime.now(timezone.utc) - timedelta(days=dias + 1)
@@ -608,10 +626,26 @@ def registrar(app: FastAPI, sqlite_path: str, ip_cliente, permitido) -> "Almacen
         datos["asistente"] = resumir_preguntas(preguntas)
         datos.update(resumir_detalle(eventos, preguntas, dias))
         datos["mensajes"] = almacen.leer(
-            "SELECT creado,nombre,correo,tipo,mensaje FROM contacto_mensajes ORDER BY creado DESC LIMIT 50"
+            "SELECT id,creado,nombre,correo,tipo,mensaje,leido FROM contacto_mensajes ORDER BY creado DESC LIMIT 50"
         )
         respuesta = JSONResponse(datos)
         respuesta.headers["Cache-Control"] = "no-store"
         return cors(request, respuesta)
+
+    @app.post("/api/panel/mensajes/{ident}/leido", tags=["panel privado"])
+    def marcar_leido(ident: Ident, request: Request, leido: bool = True):
+        if rechazo := rechazo_panel(request):
+            return rechazo
+        if not almacen.cambiar("UPDATE contacto_mensajes SET leido=? WHERE id=?", (int(leido), ident)):
+            return cors(request, JSONResponse({"detail": "Ese mensaje ya no existe"}, status_code=404))
+        return cors(request, JSONResponse({"id": ident, "leido": leido}))
+
+    @app.delete("/api/panel/mensajes/{ident}", tags=["panel privado"])
+    def borrar_mensaje(ident: Ident, request: Request):
+        if rechazo := rechazo_panel(request):
+            return rechazo
+        if not almacen.cambiar("DELETE FROM contacto_mensajes WHERE id=?", (ident,)):
+            return cors(request, JSONResponse({"detail": "Ese mensaje ya no existe"}, status_code=404))
+        return cors(request, JSONResponse({"id": ident, "borrado": True}))
 
     return almacen

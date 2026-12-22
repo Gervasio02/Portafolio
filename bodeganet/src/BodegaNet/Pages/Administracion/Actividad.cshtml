@@ -1,0 +1,36 @@
+@page
+@model ActividadModel
+@{
+    ViewData["Title"] = "Registro de actividad";
+}
+<div class="titulo-pagina">
+    <h1>Registro de actividad</h1>
+    <a asp-page="/Administracion/Index">Volver a administración</a>
+</div>
+<form method="get" class="filtros">
+    <div class="campo">
+        <label asp-for="UsuarioId">Usuario</label>
+        <select asp-for="UsuarioId" asp-items="Model.OpcionesUsuarios"><option value="">Todos</option></select>
+    </div>
+    <div class="campo">
+        <label asp-for="Categoria">Qué cambió</label>
+        <select asp-for="Categoria" asp-items="Html.GetEnumSelectList<CategoriaActividad>()"><option value="">Todo</option></select>
+    </div>
+    <div class="campo">
+        <label asp-for="Desde">Desde</label>
+        <input asp-for="Desde" type="date" />
+    </div>
+    <div class="campo">
+        <label asp-for="Hasta">Hasta</label>
+        <input asp-for="Hasta" type="date" />
+    </div>
+    <div class="acciones">
+        <button type="submit" class="boton boton-secundario">Filtrar</button>
+        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
+    </div>
+</form>
+<section class="bloque">
+    <p class="tenue">@Formato.Numero(Model.Paginas.Total) registros. No se pueden editar ni borrar desde la app.</p>
+    <partial name="/Pages/Administracion/_Actividades.cshtml" model="Model.Filas" />
+    <partial name="_Paginas" model="Model.Paginas" />
+</section>

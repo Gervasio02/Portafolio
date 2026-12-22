@@ -1,0 +1,42 @@
+@page
+@model BodegaNet.Pages.Administracion.Usuarios.IndexModel
+@{
+    ViewData["Title"] = "Usuarios y roles";
+}
+<div class="titulo-pagina">
+    <h1>Usuarios y roles</h1>
+    <a class="boton" asp-page="/Administracion/Usuarios/Nuevo">Crear una cuenta</a>
+</div>
+<table class="apilable">
+    <thead>
+        <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Correo</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Último acceso</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model.Filas)
+        {
+            <tr>
+                <td class="principal"><strong>@u.Nombre</strong>@(u.Id == Model.PropioId ? " (tú)" : "")</td>
+                <td class="entera" data-t="Correo">@u.Correo</td>
+                <td data-t="Rol">@u.Rol</td>
+                <td data-t="Estado"><span class="etiqueta @(u.Activo ? "etiqueta-ok" : "")">@(u.Activo ? "Activa" : "Desactivada")</span></td>
+                <td data-t="Último acceso" class="nowrap">@(u.UltimoAcceso is { } f ? Formato.Fecha(f) : "Nunca ha entrado")</td>
+                <td><a asp-page="/Administracion/Usuarios/Editar" asp-route-id="@u.Id">Editar<span class="oculto"> a @u.Nombre</span></a></td>
+            </tr>
+        }
+    </tbody>
+</table>
+<section class="bloque">
+    <h2>Qué puede hacer cada rol</h2>
+    <dl class="ficha">
+        <div><dt>Consulta</dt><dd>Ver existencias, historial y alertas, y exportar CSV.</dd></div>
+        <div><dt>Bodeguero</dt><dd>Lo anterior y registrar entradas, salidas, traslados y conteos.</dd></div>
+        <div><dt>Administrador</dt><dd>Todo, además de productos, bodegas, cuentas y registro de actividad.</dd></div>
+    </dl>
+</section>

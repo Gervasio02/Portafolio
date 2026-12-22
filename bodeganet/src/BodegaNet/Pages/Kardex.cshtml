@@ -3,109 +3,118 @@
 @{
     ViewData["Title"] = "Historial por producto";
     var ultimo = Model.Filas.LastOrDefault();
+    var seMueve = Model.Producto?.Activo == true && Model.Bodega?.Activa == true && User.PuedeMover();
 }
 <div class="titulo-pagina">
     <h1>Historial por producto</h1>
-    @if (Model.Producto is not null && Model.Bodega is not null && User.PuedeMover())
-    {
-        <div class="acciones-movimiento">
-            <a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Recibir productos</a>
-            <a class="boton boton-secundario" asp-page="/Movimientos/Salida" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Entregar productos</a>
-            <a class="boton boton-secundario" asp-page="/Movimientos/Transferencia" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Mover entre bodegas</a>
-        </div>
-    }
 </div>
-<form method="get" class="tarjeta filtros">
+<form method="get" class="filtros">
     <div class="campo">
         <label asp-for="ProductoId">Producto</label>
         <select asp-for="ProductoId" asp-items="Model.OpcionesProductos"><option value="">Elige un producto</option></select>
     </div>
     <div class="campo">
         <label asp-for="BodegaId">Bodega</label>
-        <select asp-for="BodegaId" asp-items="Model.OpcionesBodegas"><option value="">Elige una bodega</option></select>
+        <select asp-for="BodegaId" asp-items="Model.OpcionesBodegas"><option value="">La primera con stock</option></select>
     </div>
     <div class="acciones">
-        <button type="submit" class="boton boton-secundario">Consultar historial</button>
+        <button type="submit" class="boton boton-secundario">Ver historial</button>
     </div>
 </form>
 
 @if (Model.Producto is null)
 {
-    <section class="tarjeta">
-        <p>Elige un producto y una bodega para ver sus entradas, salidas y unidades restantes.</p>
-    </section>
-}
-else if (Model.Bodega is null)
-{
-    <section class="tarjeta">
-        <p>Elige una bodega de la lista para consultar el historial de <strong>@Model.Producto.Nombre</strong>.</p>
+    <section class="vacio">
+        <h2>@(Model.ProductoId is null ? "Elige un producto" : "Ese producto no existe")</h2>
+        <p>Verás cada entrada y salida, con el saldo y el costo que quedaron.</p>
     </section>
 }
 else
 {
-    <section class="cifras" aria-label="Saldo">
-        <article class="cifra">
-            <h2>Saldo</h2>
-            <p class="cifra-valor">@Formato.Numero(ultimo?.SaldoCantidad ?? 0)</p>
-            <p class="tenue">@Model.Producto.Unidad en @Model.Bodega.Nombre</p>
-        </article>
-        <article class="cifra">
-            <h2>Costo promedio</h2>
-            <p class="cifra-valor">@Formato.Costo(ultimo?.SaldoCostoPromedio ?? 0)</p>
-            <p class="tenue">Ponderado por cantidad</p>
-        </article>
-        <article class="cifra">
-            <h2>Saldo valorizado</h2>
-            <p class="cifra-valor">@Formato.Pesos(ultimo?.SaldoValor ?? 0)</p>
-            <p class="tenue">@Formato.Numero(Model.TotalEntradas) entradas · @Formato.Numero(Model.TotalSalidas) salidas</p>
-        </article>
-    </section>
-    <section class="tarjeta">
-        <div class="titulo-seccion">
-            <h2>@Model.Producto.Sku · @Model.Producto.Nombre — @Model.Bodega.Nombre</h2>
-            <a class="boton boton-fantasma boton-chico" asp-page="/Kardex" asp-page-handler="Csv"
-               asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Exportar CSV</a>
+    <header class="ficha-producto">
+        <h2><span class="sku">@Model.Producto.Sku</span> @Model.Producto.Nombre</h2>
+        @if (!Model.Producto.Activo)
+        {
+            <p class="tenue">Producto inactivo: conserva su historial, pero no acepta movimientos.</p>
+        }
+        @if (Model.Saldos.Count > 0)
+        {
+            <nav class="pestanas" aria-label="Bodegas con este producto">
+                @foreach (var s in Model.Saldos)
+                {
+                    <a href="/Kardex?productoId=@s.ProductoId&amp;bodegaId=@s.BodegaId" aria-current="@(s.BodegaId == Model.Bodega?.Id ? "page" : null)">@s.Bodega <strong>@Formato.Numero(s.Cantidad)</strong></a>
+                }
+            </nav>
+        }
+    </header>
+    @if (Model.Bodega is null)
+    {
+        <section class="vacio">
+            <h2>Todavía no hay movimientos de este producto</h2>
+            @if (Model.Producto.Activo && User.PuedeMover())
+            {
+                <p><a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id">Recibir la primera entrega</a></p>
+            }
+        </section>
+    }
+    else
+    {
+        <dl class="resumen">
+            <div><dt>Saldo en @Model.Bodega.Nombre</dt><dd>@Formato.Numero(ultimo?.SaldoCantidad ?? 0) <small>@Model.Producto.Unidad</small></dd></div>
+            <div><dt>Costo promedio</dt><dd>@Formato.Costo(ultimo?.SaldoCostoPromedio ?? 0)</dd></div>
+            <div><dt>Valor del saldo</dt><dd>@Formato.Pesos(ultimo?.SaldoValor ?? 0)</dd></div>
+            <div><dt>Entró y salió</dt><dd>@Formato.Numero(Model.TotalEntradas) <small>y</small> @Formato.Numero(Model.TotalSalidas)</dd></div>
+        </dl>
+        <div class="acciones">
+            @if (seMueve)
+            {
+                <a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Recibir</a>
+                <a class="boton boton-secundario" asp-page="/Movimientos/Salida" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Entregar</a>
+                <a class="boton boton-secundario" asp-page="/Movimientos/Transferencia" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Mover</a>
+                <a class="boton boton-secundario" asp-page="/Movimientos/Ajuste" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Corregir conteo</a>
+            }
+            <a class="boton boton-fantasma" asp-page="/Kardex" asp-page-handler="Csv" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Exportar CSV</a>
         </div>
         @if (Model.Filas.Count == 0)
         {
-            <p class="tenue">Sin movimientos en esta bodega.</p>
+            <section class="vacio">
+                <h2>Sin movimientos en @Model.Bodega.Nombre</h2>
+                <p>Este producto nunca ha pasado por esta bodega.</p>
+            </section>
         }
         else
         {
-            <div class="tabla">
-                <table class="kardex">
-                    <thead>
+            <table class="apilable">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Detalle</th>
+                        <th scope="col" class="num">Entrada</th>
+                        <th scope="col" class="num">Salida</th>
+                        <th scope="col" class="num">Costo unitario</th>
+                        <th scope="col" class="num">Saldo</th>
+                        <th scope="col" class="num">Costo promedio</th>
+                        <th scope="col" class="num">Valor del saldo</th>
+                        <th scope="col">Registró</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Filas)
+                    {
                         <tr>
-                            <th scope="col">Fecha</th>
-                            <th scope="col">Detalle</th>
-                            <th scope="col" class="num">Entrada</th>
-                            <th scope="col" class="num">Salida</th>
-                            <th scope="col" class="num">Costo unit.</th>
-                            <th scope="col" class="num">Saldo</th>
-                            <th scope="col" class="num">Costo prom.</th>
-                            <th scope="col" class="num">Saldo valorizado</th>
+                            <td class="nowrap" data-t="Fecha">@Formato.Fecha(f.Fecha)</td>
+                            <td class="principal"><span class="etiqueta tipo-@f.Tipo.ToString().ToLowerInvariant()">@Formato.Tipo(f.Tipo)</span> @f.Referencia</td>
+                            <td class="num positivo" data-t="Entrada">@(f.Entrada > 0 ? Formato.Numero(f.Entrada) : "")</td>
+                            <td class="num negativo" data-t="Salida">@(f.Salida > 0 ? Formato.Numero(f.Salida) : "")</td>
+                            <td class="num" data-t="Costo unitario">@Formato.Costo(f.CostoUnitario)</td>
+                            <td class="num" data-t="Saldo"><strong>@Formato.Numero(f.SaldoCantidad)</strong></td>
+                            <td class="num" data-t="Costo promedio">@Formato.Costo(f.SaldoCostoPromedio)</td>
+                            <td class="num" data-t="Valor del saldo">@Formato.Pesos(f.SaldoValor)</td>
+                            <td data-t="Registró">@f.Usuario</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var f in Model.Filas)
-                        {
-                            <tr>
-                                <td class="nowrap">@Formato.Fecha(f.Fecha)</td>
-                                <td>
-                                    <span class="etiqueta tipo-@f.Tipo.ToString().ToLowerInvariant()">@Formato.Tipo(f.Tipo)</span>
-                                    <span class="tenue">@f.Referencia</span>
-                                </td>
-                                <td class="num positivo">@(f.Entrada > 0 ? Formato.Numero(f.Entrada) : "")</td>
-                                <td class="num negativo">@(f.Salida > 0 ? Formato.Numero(f.Salida) : "")</td>
-                                <td class="num">@Formato.Costo(f.CostoUnitario)</td>
-                                <td class="num"><strong>@Formato.Numero(f.SaldoCantidad)</strong></td>
-                                <td class="num">@Formato.Costo(f.SaldoCostoPromedio)</td>
-                                <td class="num">@Formato.Pesos(f.SaldoValor)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </tbody>
+            </table>
         }
-    </section>
+    }
 }

@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { Cart } from "@/components/cart";
-import { AddressForm, CheckoutForm } from "@/components/forms";
+import { AddressForm, CheckoutForm } from "@/components/customer-forms";
+import { fallbackImage } from "@/lib/images";
 
 export const metadata: Metadata = {
   title: "Carrito",
@@ -42,34 +41,37 @@ export default async function CartPage() {
       variantName: variant?.name,
       slug: product.slug,
       name: product.name,
-      image: product.images[0] ?? "/products/workspace.jpg",
+      image: product.images[0] ?? fallbackImage,
       price: product.price + (variant?.priceAdjustment ?? 0),
       stock: variantId === "base" ? product.stock : (variant?.stock ?? 0),
       quantity,
-      active: product.active && (variantId === "base" || !!variant?.active),
+      active:
+        product.active &&
+        (!product.ownerId || product.ownerId === user?.id) &&
+        (variantId === "base" || !!variant?.active),
     };
   });
   return (
-    <section className="wrap workpage">
-      <Link href="/#catalogo" className="text-link back-link">
-        <ArrowLeft size={16} /> Seguir explorando
-      </Link>
-      <p className="eyebrow">Tu selección</p>
+    <section className="wrap page">
       <h1>Carrito</h1>
       <Cart signedIn={!!user} items={items}>
         {addresses.length ? (
           <CheckoutForm
             checkoutKey={randomUUID()}
             addresses={addresses}
+            subtotal={items.reduce(
+              (sum, line) => sum + line.price * line.quantity,
+              0,
+            )}
             disabled={items.some(
               (line) => !line.active || line.quantity > line.stock,
             )}
           />
         ) : (
-          <details open>
-            <summary>Agrega una dirección de prueba</summary>
+          <>
+            <h3>¿Dónde lo enviamos?</h3>
             <AddressForm />
-          </details>
+          </>
         )}
       </Cart>
     </section>

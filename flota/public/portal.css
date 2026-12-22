@@ -78,8 +78,6 @@ p, dd { color: var(--text-2); }
   color: var(--accent-ink);
   font-size: .84rem;
   font-weight: 760;
-  letter-spacing: .09em;
-  text-transform: uppercase;
   margin-bottom: .9rem;
 }
 .intro { margin-block: 1.4rem 1.65rem; font-size: clamp(1rem, 1.6vw, 1.2rem); max-width: 35ch; }
@@ -156,4 +154,21 @@ p, dd { color: var(--text-2); }
   .masthead .header-controls { margin-left: 0; width: 100%; justify-content: space-between; }
   .role-list div { grid-template-columns: 1fr; }
 }
+/* El botón principal de la portada repite este enlace: aquí ya no cabe en una línea. */
+@media (max-width: 360px) { .masthead .header-controls [data-solo-demo] { display: none; } }
 
+
+/* Demostración y página no encontrada */
+.nota-demo { margin-top: .8rem; font-size: .92rem; }
+.probar { padding-block: clamp(2rem, 5vw, 3.75rem) 0; scroll-margin-top: 1rem; }
+.probar h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); margin-bottom: 1.2rem; }
+.probar .perfiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.probar .perfil { align-content: start; }
+.probar > p { margin-top: 1rem; max-width: 65ch; }
+.probar .aviso { margin-top: 1rem; }
+.perdida { display: grid; justify-items: start; gap: 1rem; padding-block: clamp(3rem, 14vh, 8rem); }
+.perdida .patente { font-size: clamp(1.8rem, 9vw, 3.2rem); }
+.perdida h1 { font-size: clamp(1.9rem, 5vw, 3rem); max-width: 18ch; }
+.perdida-links { display: flex; flex-wrap: wrap; gap: .7rem; }
+.support-link { white-space: nowrap; }
+@media (max-width: 760px) { .probar .perfiles { grid-template-columns: minmax(0, 1fr); } }

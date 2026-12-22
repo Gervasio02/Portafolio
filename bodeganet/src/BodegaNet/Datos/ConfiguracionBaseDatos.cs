@@ -1,3 +1,4 @@
+using BodegaNet.Servicios;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,12 +14,17 @@ public static class ConfiguracionBaseDatos
     {
         // La configuración se lee al resolver el contexto (no al registrarlo), así
         // las pruebas pueden cambiarla con WebApplicationFactory.
+        services.AddScoped<SesionActual>();
+        services.AddSingleton<ServicioEspacios>();
         services.AddDbContext<BodegaSqliteContext>((sp, o) =>
-            o.UseSqlite($"Data Source={RutaSqlite(sp.GetRequiredService<IConfiguration>())};Default Timeout=30"));
+            o.UseSqlite(sp.GetRequiredService<SesionActual>().EspacioId is { } espacio
+                ? sp.GetRequiredService<ServicioEspacios>().Cadena(espacio)
+                : $"Data Source={RutaSqlite(sp.GetRequiredService<IConfiguration>())};Default Timeout=30"));
         services.AddDbContext<BodegaPostgresContext>((sp, o) =>
             o.UseNpgsql(CadenaPostgres(sp.GetRequiredService<IConfiguration>())));
+        // Quien practica en la demo trabaja sobre su propia copia (SQLite), nunca sobre la base principal.
         services.AddScoped<BodegaDbContext>(sp =>
-            CadenaPostgres(sp.GetRequiredService<IConfiguration>()) is null
+            sp.GetRequiredService<SesionActual>().EspacioId is not null || CadenaPostgres(sp.GetRequiredService<IConfiguration>()) is null
                 ? sp.GetRequiredService<BodegaSqliteContext>()
                 : sp.GetRequiredService<BodegaPostgresContext>());
         return services;

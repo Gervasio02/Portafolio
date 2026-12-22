@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
-import { requireUser } from "@/lib/session";
+import { logout, removeAddress } from "@/app/actions";
+import { AddressForm, DeleteAccount } from "@/components/customer-forms";
+import { shortId } from "@/lib/commerce";
+import { longDate } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { money } from "@/lib/commerce";
+import { money } from "@/lib/money";
+import { temporaryDays } from "@/lib/samples";
+import { requireUser } from "@/lib/session";
 import { statusNames } from "@/lib/validation";
-import { AddressForm } from "@/components/forms";
-import { removeAddress, logout } from "@/app/actions";
 
 export const metadata: Metadata = {
   title: "Mi cuenta",
@@ -14,12 +16,13 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountPage() {
-  const user = await requireUser();
+  const user = await requireUser("cuenta");
   const [orders, addresses] = await Promise.all([
     db.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 100,
+      include: { items: { select: { name: true, quantity: true } } },
     }),
     db.address.findMany({
       where: { userId: user.id },
@@ -27,82 +30,99 @@ export default async function AccountPage() {
     }),
   ]);
   return (
-    <section className="wrap workpage">
-      <div className="section-heading">
+    <section className="wrap page">
+      <div className="heading">
         <div>
-          <p className="eyebrow">Mi cuenta</p>
           <h1>Hola, {user.name}</h1>
-          <p className="muted">{user.email}</p>
+          <p className="muted">
+            {user.temporary
+              ? `Cuenta temporal de demostración. Se borra ${temporaryDays} días después de crearla, y si cierras sesión no podrás volver a entrar.`
+              : user.email}
+          </p>
         </div>
         <form action={logout}>
-          <button className="button outline">Cerrar sesión</button>
+          <button className="button">Cerrar sesión</button>
         </form>
       </div>
-      <div className="account-grid">
-        <section className="panel">
-          <h2>Historial de pedidos</h2>
+      <div className="split">
+        <section aria-labelledby="orders-title">
+          <h2 id="orders-title">Pedidos</h2>
           {orders.length ? (
-            <ul className="clean-list">
+            <ul className="rows">
               {orders.map((order) => (
                 <li key={order.id}>
-                  <Link
-                    className="order-row"
-                    href={`/cuenta/pedidos/${order.id}`}
-                  >
+                  <Link href={`/cuenta/pedidos/${order.id}`} className="order">
                     <span>
-                      <strong>Pedido {order.id.slice(-8).toUpperCase()}</strong>
-                      <small>
-                        {new Intl.DateTimeFormat("es-CL", {
-                          dateStyle: "medium",
-                          timeZone: "America/Santiago",
-                        }).format(order.createdAt)}{" "}
-                        · {statusNames[order.status]}
-                      </small>
+                      <strong>Pedido {shortId(order.id)}</strong>
+                      <span className="small muted">
+                        {order.items
+                          .map((item) => `${item.quantity} × ${item.name}`)
+                          .join(", ")}
+                      </span>
+                      <span className="small muted">
+                        {longDate(order.createdAt)}
+                      </span>
                     </span>
                     <span>
-                      {money(order.total)} <ArrowUpRight size={17} />
+                      <strong>{money(order.total)}</strong>
+                      <span className={`status ${order.status}`}>
+                        {statusNames[order.status]}
+                      </span>
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted">
-              Tus compras de demostración aparecerán aquí.
-            </p>
+            <div className="empty">
+              <p>Todavía no haces pedidos de prueba.</p>
+              <Link href="/#catalogo" className="button main">
+                Ver catálogo
+              </Link>
+            </div>
           )}
         </section>
-        <section className="panel">
-          <h2>Direcciones</h2>
-          {addresses.length > 0 && (
-            <ul className="clean-list">
-              {addresses.map((address) => (
-                <li key={address.id} className="address-row">
-                  <MapPin size={19} />
-                  <div>
-                    <strong>{address.label}</strong>
-                    <p className="small muted">
-                      {address.street}, {address.city}, {address.region}
-                    </p>
-                  </div>
-                  <form action={removeAddress}>
-                    <input type="hidden" name="id" value={address.id} />
-                    <button
-                      className="plain"
-                      aria-label={`Eliminar dirección ${address.label}`}
-                    >
-                      Eliminar
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
+        <div className="stack loose">
+          <section aria-labelledby="addresses-title">
+            <h2 id="addresses-title">Direcciones</h2>
+            {addresses.length > 0 && (
+              <ul className="rows">
+                {addresses.map((address) => (
+                  <li key={address.id} className="address">
+                    <div>
+                      <strong>{address.label}</strong>
+                      <p className="small muted">
+                        {address.street}, {address.city}, {address.region}
+                      </p>
+                    </div>
+                    <form action={removeAddress}>
+                      <input type="hidden" name="id" value={address.id} />
+                      <button
+                        className="link"
+                        aria-label={`Eliminar dirección ${address.label}`}
+                      >
+                        Eliminar
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details className="fold" open={!addresses.length}>
+              <summary>Agregar dirección</summary>
+              <AddressForm />
+            </details>
+          </section>
+          {user.role !== "ADMIN" && (
+            <section aria-labelledby="data-title">
+              <h2 id="data-title">Tus datos</h2>
+              <p className="muted">
+                Puedes borrar todo lo que guardaste en esta demo cuando quieras.
+              </p>
+              <DeleteAccount temporary={user.temporary} />
+            </section>
           )}
-          <details open={!addresses.length}>
-            <summary>Agregar dirección</summary>
-            <AddressForm />
-          </details>
-        </section>
+        </div>
       </div>
     </section>
   );

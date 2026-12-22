@@ -10,7 +10,8 @@ async function router() {
     return;
   }
   const params = new URLSearchParams(query || '');
-  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === r));
+  $$('#nav a').forEach((a) => { a.classList.toggle('active', a.dataset.r === r); a.toggleAttribute('aria-current', a.dataset.r === r); });
+  cerrarModal();
   mostrarMenuMovil(false);
   Charts.hideTip(); $('#tip').hidden = true;
   const titulos = { panel: 'Panel', alertas: 'Alertas', vehiculos: 'Vehículos', conductores: 'Conductores', incidentes: 'Incidentes', gastos: 'Gastos', kilometraje: 'Kilometraje', datos: 'Importar / Exportar', usuarios: 'Usuarios', ayuda: 'Ayuda' };
@@ -41,8 +42,9 @@ let ultimaRuta = '';
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0];
   if (r !== ultimaRuta) window.scrollTo(0, 0);
+  const cambio = r !== ultimaRuta;
   ultimaRuta = r;
-  router();
+  void router().then(() => { if (cambio && $('#modal').hidden) view.focus({ preventScroll: true }); });
 });
 
 
@@ -53,6 +55,21 @@ $('#bLogout').addEventListener('click', async () => {
   } catch (error) { toastError(error, 'No se pudo cerrar la sesión'); }
 });
 $('#bPass').addEventListener('click', passwordForm);
+
+// ---------- barra de la demostración ----------
+async function cambiarDemo(body) {
+  const botones = $$('#demoBarra button');
+  botones.forEach((b) => { b.disabled = true; });
+  try {
+    await api('/demo/entrar', { method: 'POST', body });
+    if (body.reiniciar) location.hash = '#/panel';
+    location.reload();
+  } catch (error) { toastError(error, 'No se pudo cambiar la demostración'); botones.forEach((b) => { b.disabled = false; }); }
+}
+$$('#demoBarra [data-perfil]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.perfil !== ME.rol) void cambiarDemo({ perfil: b.dataset.perfil }); }));
+$('#demoReiniciar').addEventListener('click', async () => {
+  if (await confirmDialog('Reiniciar los datos de prueba', 'Se borra lo que registró en esta visita y la flota ficticia vuelve a su estado inicial. Nadie más se ve afectado.', 'Reiniciar', false)) void cambiarDemo({ perfil: ME.rol, reiniciar: true });
+});
 
 async function iniciarApp() {
   try { ME = await api('/me', { noAuthRedirect: true }); }
@@ -65,12 +82,19 @@ async function iniciarApp() {
 
 // ---------- menú rápido "＋ Registrar" ----------
 const qm = $('#quickMenu');
-$('#bQuick').addEventListener('click', (e) => { e.stopPropagation(); qm.hidden = !qm.hidden; });
-document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) qm.hidden = true; });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') qm.hidden = true; });
+function mostrarRapido(abrir) { qm.hidden = !abrir; $('#bQuick').setAttribute('aria-expanded', String(abrir)); }
+$('#bQuick').addEventListener('click', (e) => { e.stopPropagation(); mostrarRapido(qm.hidden); if (!qm.hidden) $('button', qm).focus(); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) mostrarRapido(false); });
+qm.addEventListener('keydown', (e) => {
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  const items = $$('button', qm);
+  items.at((items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)) % items.length).focus();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !qm.hidden) { mostrarRapido(false); $('#bQuick').focus(); } });
 qm.addEventListener('click', (e) => {
   const b = e.target.closest('[data-q]'); if (!b) return;
-  qm.hidden = true;
+  mostrarRapido(false);
   // si estamos en la ficha de un vehículo, lo usamos como vehículo por defecto
   const m = location.hash.match(/^#\/vehiculos\/(\d+)/);
   const vid = m ? Number(m[1]) : null;
@@ -109,5 +133,6 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('pagehide', () => { $('.layout').hidden = true; });
 window.addEventListener('pageshow', (event) => { if (event.persisted) iniciarApp(); });
+$$('[data-ico]').forEach((x) => { x.innerHTML = ico(x.dataset.ico); });
 view.innerHTML = '<div class="loading">Cargando…</div>';
 iniciarApp();

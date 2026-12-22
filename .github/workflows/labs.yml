@@ -23,11 +23,22 @@ jobs:
           cache: pip
           cache-dependency-path: labs/requirements.txt
       - run: pip install -r requirements.txt pip-audit==2.10.1
-      - run: python -m pip_audit -r requirements.txt
+      # CVE-2026-137940 está en ImageMath de Pillow, que Laboratorios no usa, y aún
+      # no hay versión corregida. Quitar la excepción cuando salga.
+      - run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - run: python -m pytest -q
+  imagen:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker build -t labs:ci labs
   desplegar:
     name: Publicar en Azure
-    needs: test
+    needs: [test, imagen]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -47,31 +58,25 @@ jobs:
           REGISTRY_NAME: ${{ vars.AZURE_REGISTRY_NAME }}
           REGISTRY_SERVER: ${{ vars.AZURE_REGISTRY_LOGIN_SERVER }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
-          # Los dos los crea Gervasio en Settings → Secrets and variables → Actions.
+          # Los crea Gervasio en Settings → Secrets and variables → Actions. SECRETOS
+          # los guarda como secretos de la app, nunca como variables a la vista.
+          SECRETOS: >-
+            panel-clave:PANEL_CLAVE analitica-db-url:ANALITICA_DB_URL
+            asistente-ia-clave:ASISTENTE_IA_CLAVE contacto-webhook:CONTACTO_WEBHOOK
           PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
           ANALITICA_DB_URL: ${{ secrets.ANALITICA_DB_URL }}
           ASISTENTE_IA_CLAVE: ${{ secrets.ASISTENTE_IA_CLAVE }}
           CONTACTO_WEBHOOK: ${{ secrets.CONTACTO_WEBHOOK }}
         run: |
-          extra=()
-          if [[ -n "${PANEL_CLAVE:-}" ]]; then
-            extra+=("PANEL_CLAVE=$PANEL_CLAVE")
-          else
+          if [[ -z "${PANEL_CLAVE:-}" ]]; then
             echo "::warning::Falta el secreto PANEL_CLAVE: el panel privado quedará cerrado."
           fi
-          if [[ -n "${ANALITICA_DB_URL:-}" ]]; then
-            extra+=("ANALITICA_DB_URL=$ANALITICA_DB_URL")
-          else
+          if [[ -z "${ANALITICA_DB_URL:-}" ]]; then
             echo "::warning::Sin ANALITICA_DB_URL: las visitas se guardan en SQLite y se pierden al apagarse la app."
           fi
-          if [[ -n "${ASISTENTE_IA_CLAVE:-}" ]]; then
-            extra+=("ASISTENTE_IA_CLAVE=$ASISTENTE_IA_CLAVE")
-          else
+          if [[ -z "${ASISTENTE_IA_CLAVE:-}" ]]; then
             echo "::warning::Sin ASISTENTE_IA_CLAVE: el asistente no usará el respaldo con IA."
-          fi
-          if [[ -n "${CONTACTO_WEBHOOK:-}" ]]; then
-            extra+=("CONTACTO_WEBHOOK=$CONTACTO_WEBHOOK")
           fi
           scripts/azure-desplegar-app.sh labs labs /health 8001 \
             APP_ENV=production LABS_GUEST_MODE=on RATE_LIMIT=on PORTAL_URL=https://gervasio.sbs \
-            "PANEL_ORIGENES=https://gervasio.sbs,https://www.gervasio.sbs" "${extra[@]}"
+            "PANEL_ORIGENES=https://gervasio.sbs,https://www.gervasio.sbs"

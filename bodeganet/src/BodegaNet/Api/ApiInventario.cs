@@ -14,9 +14,9 @@ public sealed record SesionApi(string Nombre, string Correo, string Rol);
 
 public sealed record ProductoNuevoApi(string Sku, string Nombre, string Unidad, int StockMinimo);
 
-public sealed record ProductoApi(int Id, string Sku, string Nombre, string Unidad, int StockMinimo, bool Activo, int StockTotal, decimal Valor);
+public sealed record ProductoApi(int Id, string Sku, string Nombre, string Unidad, int StockMinimo, bool Activo, long StockTotal, decimal Valor);
 
-public sealed record BodegaApi(int Id, string Codigo, string Nombre, string Comuna);
+public sealed record BodegaApi(int Id, string Codigo, string Nombre, string Comuna, bool Activa);
 
 public sealed record MovimientoApi(
     int Id, DateTime Fecha, string Tipo, int ProductoId, int BodegaId, int Cantidad,
@@ -37,7 +37,7 @@ public static class ApiInventario
     {
         var api = app.MapGroup("/api").WithTags("Inventario");
 
-        api.MapPost("/sesion", IniciarSesion).AllowAnonymous().WithTags("Sesión")
+        api.MapPost("/sesion", IniciarSesion).AllowAnonymous().RequireRateLimiting(Politicas.Acceso).WithTags("Sesión")
             .WithSummary("Inicia sesión y deja la cookie de autenticación.");
         api.MapDelete("/sesion", async (HttpContext http) =>
         {
@@ -59,7 +59,7 @@ public static class ApiInventario
 
         api.MapGet("/bodegas", async (BodegaDbContext db, CancellationToken ct) =>
                 await db.Bodegas.AsNoTracking().OrderBy(b => b.Codigo)
-                    .Select(b => new BodegaApi(b.Id, b.Codigo, b.Nombre, b.Comuna)).ToListAsync(ct))
+                    .Select(b => new BodegaApi(b.Id, b.Codigo, b.Nombre, b.Comuna, b.Activa)).ToListAsync(ct))
             .WithSummary("Bodegas registradas.");
 
         api.MapGet("/existencias", (int? bodegaId, ConsultasInventario c, CancellationToken ct) => c.ExistenciasAsync(bodegaId, ct))
@@ -95,20 +95,28 @@ public static class ApiInventario
     }
 
     private static async Task<Results<Ok<SesionApi>, ProblemHttpResult>> IniciarSesion(
-        CredencialesApi credenciales, ServicioUsuarios usuarios, HttpContext http, CancellationToken ct)
+        CredencialesApi credenciales, ServicioAcceso acceso, HttpContext http, CancellationToken ct)
     {
-        var usuario = await usuarios.ValidarAsync(credenciales.Correo ?? "", credenciales.Clave ?? "", ct);
+        Usuario? usuario;
+        try
+        {
+            usuario = await acceso.EntrarConClaveAsync(http, credenciales.Correo ?? "", credenciales.Clave ?? "", ct);
+        }
+        catch (EspaciosAgotadosException ex)
+        {
+            return TypedResults.Problem(ex.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
         if (usuario is null)
         {
             return TypedResults.Problem("Correo o clave incorrectos.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        await ServicioUsuarios.IniciarSesionAsync(http, usuario);
         return TypedResults.Ok(new SesionApi(usuario.Nombre, usuario.Correo, usuario.Rol));
     }
 
     private static async Task<Results<Created<ProductoApi>, ValidationProblem, ProblemHttpResult>> CrearProducto(
-        ProductoNuevoApi nuevo, BodegaDbContext db, CancellationToken ct)
+        ProductoNuevoApi nuevo, ServicioCatalogo catalogo, CancellationToken ct)
     {
         var errores = ValidacionProducto.Validar(nuevo.Sku, nuevo.Nombre, nuevo.Unidad, nuevo.StockMinimo);
         if (errores.Count > 0)
@@ -116,15 +124,16 @@ public static class ApiInventario
             return TypedResults.ValidationProblem(errores);
         }
 
-        var sku = ValidacionProducto.NormalizarSku(nuevo.Sku);
-        if (await db.Productos.AnyAsync(p => p.Sku == sku, ct))
+        Producto producto;
+        try
         {
-            return TypedResults.Problem($"Ya existe un producto con SKU {sku}.", statusCode: StatusCodes.Status409Conflict);
+            producto = await catalogo.GuardarProductoAsync(null, new(nuevo.Sku, nuevo.Nombre, nuevo.Unidad, nuevo.StockMinimo), ct);
+        }
+        catch (ReglaCampoException ex)
+        {
+            return TypedResults.Problem(ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
 
-        var producto = new Producto { Sku = sku, Nombre = nuevo.Nombre.Trim(), Unidad = nuevo.Unidad.Trim(), StockMinimo = nuevo.StockMinimo };
-        db.Productos.Add(producto);
-        await db.SaveChangesAsync(ct);
         return TypedResults.Created($"/api/productos/{producto.Id}",
             new ProductoApi(producto.Id, producto.Sku, producto.Nombre, producto.Unidad, producto.StockMinimo, true, 0, 0));
     }
@@ -158,6 +167,10 @@ public static class ApiInventario
         {
             return TypedResults.Problem(ex.Message, statusCode: StatusCodes.Status409Conflict, title: "Stock insuficiente");
         }
+        catch (OperacionRepetidaException ex)
+        {
+            return TypedResults.Problem(ex.Message, statusCode: StatusCodes.Status409Conflict, title: "Operación repetida");
+        }
         catch (ConflictoConcurrenciaException ex)
         {
             return TypedResults.Problem(ex.Message, statusCode: StatusCodes.Status409Conflict, title: "Conflicto de concurrencia");
@@ -173,36 +186,7 @@ public static class Politicas
 {
     public const string Mover = "Mover";
     public const string Administrar = "Administrar";
-}
 
-public static class ValidacionProducto
-{
-    public static string NormalizarSku(string? sku) => (sku ?? "").Trim().ToUpperInvariant();
-
-    public static Dictionary<string, string[]> Validar(string? sku, string? nombre, string? unidad, int stockMinimo)
-    {
-        var errores = new Dictionary<string, string[]>();
-        var s = NormalizarSku(sku);
-        if (s.Length is < 3 or > 32 || !s.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
-        {
-            errores["Sku"] = ["El SKU debe tener entre 3 y 32 caracteres: letras, números o guiones."];
-        }
-
-        if (string.IsNullOrWhiteSpace(nombre) || nombre.Trim().Length > 120)
-        {
-            errores["Nombre"] = ["El nombre es obligatorio y admite hasta 120 caracteres."];
-        }
-
-        if (string.IsNullOrWhiteSpace(unidad) || unidad.Trim().Length > 16)
-        {
-            errores["Unidad"] = ["La unidad es obligatoria (por ejemplo: un, caja, kg)."];
-        }
-
-        if (stockMinimo is < 0 or > ServicioInventario.CantidadMaxima)
-        {
-            errores["StockMinimo"] = ["El stock mínimo debe estar entre 0 y 1.000.000."];
-        }
-
-        return errores;
-    }
+    /// <summary>Límite de intentos de acceso por dirección IP.</summary>
+    public const string Acceso = "Acceso";
 }

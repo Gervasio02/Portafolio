@@ -131,7 +131,7 @@ def test_observations_are_measured_and_throttled(client, monkeypatch):
     response = client.post("/api/cloudops/check")
     assert response.status_code == 200
     rows = response.json()["history"]
-    assert len(rows) == 6  # portada + 5 apps
+    assert len(rows) == 8  # portada + 7 apps
     assert all(
         r["success"] == 1 and r["code"] == 200 and r["latency"] >= 0 for r in rows
     )

@@ -1,15 +1,21 @@
+@inject IConfiguration Config
 @{
     var autenticado = User.Identity?.IsAuthenticated == true;
+    var enPractica = User.EnPractica();
     var ruta = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
-    var navegacion = new (string Pagina, string Grupo, string Nombre)[]
+    var navegacion = new List<(string Pagina, string Grupo, string Nombre)>
     {
         ("/Index", "/Index", "Inicio"),
         ("/Productos/Index", "/Productos", "Productos"),
         ("/Bodegas/Index", "/Bodegas", "Bodegas"),
         ("/Movimientos/Index", "/Movimientos", "Movimientos"),
         ("/Kardex", "/Kardex", "Historial"),
-        ("/Alertas", "/Alertas", "Alertas"),
+        ("/Alertas", "/Alertas", "Por reponer"),
     };
+    if (User.EsAdministrador())
+    {
+        navegacion.Add(("/Administracion/Index", "/Administracion", "Administración"));
+    }
 }
 <!DOCTYPE html>
 <html lang="es-CL">
@@ -17,42 +23,75 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="BodegaNet: control de inventario y kardex con costo promedio ponderado. Demo con datos ficticios." />
+    <meta name="theme-color" content="#0b0812" />
+    <meta name="description" content="BodegaNet: control de inventario y kardex con costo promedio ponderado para empresas con varias bodegas." />
     <title>@ViewData["Title"] · BodegaNet</title>
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/interfaz.js" asp-append-version="true" defer></script>
 </head>
 <body>
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <header class="cabecera">
         <a class="marca" href="/">
-            <span class="marca-icono" aria-hidden="true">▦</span>
-            <span>Bodega<strong>Net</strong></span>
+            <svg class="marca-icono" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 21V3M21 21V3M3 9h18M3 18h18" /><path class="bulto" d="M6 5h5v4H6zM13 13h5v5h-5zM6 14h4v4H6z" /></svg>
+            <span>BodegaNet</span>
         </a>
         @if (autenticado)
         {
-            <nav class="menu" aria-label="Principal">
-                @foreach (var (pagina, grupo, nombre) in navegacion)
-                {
-                    var seleccion = ruta == pagina ? "page" : ruta.StartsWith(grupo + "/", StringComparison.Ordinal) ? "location" : null;
-                    <a asp-page="@pagina" aria-current="@seleccion">@nombre</a>
-                }
-            </nav>
-            <form class="sesion" method="post" asp-page="/Salir">
-                <span class="usuario">@User.Nombre() <span class="rol">@User.Rol()</span></span>
-                <button type="submit" class="boton boton-fantasma boton-chico">Cerrar sesión</button>
-            </form>
+            <button type="button" class="boton boton-fantasma abrir-menu" aria-expanded="false" aria-controls="menu" hidden>Menú</button>
+            <div class="menu-zona" id="menu">
+                <nav class="menu" aria-label="Principal">
+                    @foreach (var (pagina, grupo, nombre) in navegacion)
+                    {
+                        var seleccion = ruta == pagina ? "page" : ruta.StartsWith(grupo + "/", StringComparison.Ordinal) ? "location" : null;
+                        <a asp-page="@pagina" aria-current="@seleccion">@nombre</a>
+                    }
+                </nav>
+                <form class="sesion" method="post" asp-page="/Salir">
+                    <a class="usuario" asp-page="/Cuenta" title="Mi cuenta">@User.Nombre() <span class="rol">@User.Rol()</span></a>
+                    <button type="submit" class="boton boton-fantasma boton-chico">Cerrar sesión</button>
+                </form>
+            </div>
         }
     </header>
+    @if (enPractica)
+    {
+        <aside class="practica" aria-label="Espacio de práctica">
+            <p>Esta copia es solo tuya<span class="solo-ancho">: nadie más ve tus cambios. Se borra tras dos horas sin uso</span>.</p>
+            <form method="post" asp-page="/Practica" asp-page-handler="Perfil">
+                <input type="hidden" name="volver" value="@(Context.Request.Method == "GET" ? Context.Request.Path + Context.Request.QueryString : "/")" />
+                <span id="perfil-texto" class="perfil-texto">Ver como</span>
+                <span class="perfiles" role="group" aria-labelledby="perfil-texto">
+                    @foreach (var (rol, _) in ServicioAcceso.Perfiles)
+                    {
+                        <button type="submit" name="rol" value="@rol" aria-pressed="@(User.Rol() == rol ? "true" : "false")">@rol</button>
+                    }
+                </span>
+                <a asp-page="/Practica">Empezar de nuevo</a>
+            </form>
+        </aside>
+    }
     <main id="contenido" class="contenido">
         @if (TempData["Aviso"] is string aviso)
         {
             <p class="aviso aviso-ok" role="status">@aviso</p>
         }
+        @if (TempData["Atencion"] is string atencion)
+        {
+            <p class="aviso aviso-atencion" role="status">@atencion</p>
+        }
         @RenderBody()
     </main>
     <footer class="pie">
-        <p>Modo de prueba con datos ficticios. Los cambios de la demo pueden perderse al reiniciar.</p>
+        @if (Config.Modo() != ModoApp.Empresa)
+        {
+            <p>Demo con productos, bodegas y cuentas ficticias.</p>
+        }
+        else
+        {
+            <p>BodegaNet, control de inventario por bodega.</p>
+        }
     </footer>
     <a class="volver-portafolio" href="https://gervasio.sbs/#bodeganet" title="Volver al portafolio de Gervasio Torres"><span aria-hidden="true">←</span> Portafolio</a>
 </body>

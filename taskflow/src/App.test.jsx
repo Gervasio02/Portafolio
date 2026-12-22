@@ -2,7 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { AuthPage, filterCards } from "./App.jsx";
+import { AuthPage, filterCards, parseRoute } from "./App.jsx";
+import { moveCard } from "./Board.jsx";
+import { cardChanges } from "./CardDialog.jsx";
+import { dueState } from "./ui.jsx";
 
 afterEach(cleanup);
 
@@ -57,4 +60,81 @@ test("filtra texto y prioridad de forma combinada", () => {
   expect(filterCards([a, b], "  MÓVIL ", "HIGH")).toEqual([a]);
   expect(filterCards([a, b], "Revisar", "")).toEqual([b]);
   expect(filterCards([a, b], "oficina", "")).toEqual([]);
+});
+
+test("la búsqueda ignora tildes y se combina con el responsable", () => {
+  const card = {
+    title: "Diseño móvil",
+    description: "",
+    labels: [],
+    priority: "LOW",
+    assigneeId: "ana",
+  };
+  const free = { ...card, assigneeId: null };
+  expect(filterCards([card, free], "diseno MOVIL", "", "ana")).toEqual([card]);
+  expect(filterCards([card, free], "", "", "none")).toEqual([free]);
+});
+
+test("al guardar una tarjeta solo se envían los campos modificados", () => {
+  const card = {
+    title: "Uno",
+    description: "",
+    priority: "LOW",
+    dueAt: "2026-12-24T00:00:00.000Z",
+    labels: ["A"],
+    columnId: "c",
+    assigneeId: null,
+    createdAt: "2026-12-20T00:00:00.000Z",
+    slaDueAt: "2026-12-22T00:00:00.000Z",
+  };
+  const same = {
+    title: "Uno",
+    description: "",
+    priority: "LOW",
+    dueAt: "2026-12-24",
+    labels: ["A"],
+    columnId: "c",
+    assigneeId: null,
+    slaHours: 48,
+  };
+  expect(cardChanges(card, same)).toEqual({});
+  expect(
+    cardChanges(card, { ...same, dueAt: null, labels: ["A", "B"] }),
+  ).toEqual({ dueAt: null, labels: ["A", "B"] });
+});
+
+test("mover una tarjeta en pantalla replica el orden del servidor", () => {
+  const columns = [
+    {
+      id: "a",
+      cards: [
+        { id: "1", columnId: "a" },
+        { id: "2", columnId: "a" },
+      ],
+    },
+    { id: "b", cards: [{ id: "3", columnId: "b" }] },
+  ];
+  const ids = (result) => result.map(({ cards }) => cards.map(({ id }) => id));
+  expect(ids(moveCard(columns, "1", "b", "3"))).toEqual([["2"], ["1", "3"]]);
+  expect(ids(moveCard(columns, "1", "a", null))).toEqual([["2", "1"], ["3"]]);
+  expect(moveCard(columns, "1", "b", null)[1].cards[1].columnId).toBe("b");
+});
+
+test("el plazo se explica con palabras según el día local", () => {
+  const now = new Date(2026, 11, 21, 23, 30);
+  const at = (day) => dueState(`2026-12-${day}T00:00:00.000Z`, now);
+  expect(at("20")).toEqual({ tone: "late", text: "Venció hace 1 día" });
+  expect(at("21").text).toBe("Vence hoy");
+  expect(at("22").text).toBe("Vence mañana");
+  expect(at("28").tone).toBe("later");
+});
+
+test("la dirección identifica la vista, el tablero y la tarjeta", () => {
+  expect(parseRoute("")).toEqual({ name: "control" });
+  expect(parseRoute("#/administracion")).toEqual({ name: "admin" });
+  expect(parseRoute("#/tablero/x/tarjeta/y")).toEqual({
+    name: "board",
+    id: "x",
+    card: "y",
+  });
 });

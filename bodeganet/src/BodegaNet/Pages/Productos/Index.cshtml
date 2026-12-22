@@ -7,58 +7,92 @@
     <h1>Productos</h1>
     @if (User.EsAdministrador())
     {
-        <a class="boton" href="/Productos/Editar">+ Nuevo producto</a>
+        <a class="boton" asp-page="/Productos/Editar" asp-route-id="">Crear un producto</a>
     }
 </div>
-<section class="tarjeta">
-    <div class="tabla">
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">SKU</th>
-                    <th scope="col">Producto</th>
-                    <th scope="col">Unidad</th>
-                    <th scope="col" class="num">Stock total</th>
-                    <th scope="col" class="num">Mínimo</th>
-                    <th scope="col" class="num">Valor</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col"><span class="oculto">Acciones</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var p in Model.Filas)
-                {
-                    <tr>
-                        <td><strong>@p.Sku</strong></td>
-                        <td>@p.Nombre</td>
-                        <td>@p.Unidad</td>
-                        <td class="num">@Formato.Numero(p.StockTotal)</td>
-                        <td class="num">@Formato.Numero(p.StockMinimo)</td>
-                        <td class="num">@Formato.Pesos(p.Valor)</td>
-                        <td>
-                            @if (!p.Activo)
-                            {
-                                <span class="etiqueta">Inactivo</span>
-                            }
-                            else if (p.BajoMinimo)
-                            {
-                                <span class="etiqueta etiqueta-alerta">Bajo mínimo</span>
-                            }
-                            else
-                            {
-                                <span class="etiqueta etiqueta-ok">OK</span>
-                            }
-                        </td>
-                        <td class="nowrap">
-                            <a asp-page="/Kardex" asp-route-productoId="@p.Id">Ver historial</a>
-                            @if (User.EsAdministrador())
-                            {
-                                <text> · </text><a href="/Productos/Editar/@p.Id">Editar</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<form method="get" class="filtros">
+    <div class="campo">
+        <label asp-for="Buscar">Buscar por SKU o nombre</label>
+        <input asp-for="Buscar" type="search" maxlength="80" placeholder="EMB o caja" />
     </div>
-</section>
+    <div class="campo">
+        <label asp-for="Estado">Estado</label>
+        <select asp-for="Estado">
+            <option value="">Todos</option>
+            <option value="reponer">Por reponer</option>
+            <option value="suficiente">Con stock suficiente</option>
+            <option value="inactivo">Inactivos</option>
+        </select>
+    </div>
+    <div class="acciones">
+        <button type="submit" class="boton boton-secundario">Buscar</button>
+        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
+    </div>
+</form>
+@if (Model.Filas.Count == 0)
+{
+    <section class="vacio">
+        <h2>@(Model.HayFiltro ? "Ningún producto coincide" : "Todavía no hay productos")</h2>
+        @if (Model.HayFiltro)
+        {
+            <p>Revisa cómo lo escribiste o <a asp-page="/Productos/Index">mira la lista completa</a>.</p>
+        }
+        else if (User.EsAdministrador())
+        {
+            <p>Crea el primero con su SKU, su unidad y el stock mínimo que quieres mantener.</p>
+        }
+        else
+        {
+            <p>Un administrador tiene que crearlos antes de registrar movimientos.</p>
+        }
+    </section>
+}
+else
+{
+    <table class="apilable">
+        <thead>
+            <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="num">Stock total</th>
+                <th scope="col" class="num">Mínimo</th>
+                <th scope="col">Unidad</th>
+                <th scope="col" class="num">Valor</th>
+                <th scope="col">Estado</th>
+                @if (User.EsAdministrador())
+                {
+                    <th scope="col"><span class="oculto">Acciones</span></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Filas)
+            {
+                <tr>
+                    <td class="principal"><a class="con-sku" asp-page="/Kardex" asp-route-productoId="@p.Id"><span class="sku">@p.Sku</span> @p.Nombre</a></td>
+                    <td class="num" data-t="Stock total">@Formato.Numero(p.StockTotal)</td>
+                    <td class="num" data-t="Mínimo">@Formato.Numero(p.StockMinimo)</td>
+                    <td data-t="Unidad">@p.Unidad</td>
+                    <td class="num" data-t="Valor">@Formato.Pesos(p.Valor)</td>
+                    <td data-t="Estado">
+                        @if (!p.Activo)
+                        {
+                            <span class="etiqueta">Inactivo</span>
+                        }
+                        else if (p.BajoMinimo)
+                        {
+                            <span class="etiqueta etiqueta-alerta">Por reponer</span>
+                        }
+                        else
+                        {
+                            <span class="etiqueta etiqueta-ok">Suficiente</span>
+                        }
+                    </td>
+                    @if (User.EsAdministrador())
+                    {
+                        <td><a asp-page="/Productos/Editar" asp-route-id="@p.Id">Editar<span class="oculto"> @p.Sku</span></a></td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

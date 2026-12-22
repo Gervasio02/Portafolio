@@ -18,10 +18,18 @@ public sealed class IndexModel(ConsultasInventario consultas) : PageModel
     public async Task OnGetAsync(CancellationToken ct)
     {
         Bodegas = (await consultas.ResumenAsync(ct)).Bodegas;
-        Seleccionada = Bodegas.FirstOrDefault(b => b.BodegaId == BodegaId) ?? Bodegas.FirstOrDefault();
+        Seleccionada = Bodegas.FirstOrDefault(b => b.BodegaId == BodegaId) ?? Bodegas.FirstOrDefault(b => b.Activa) ?? Bodegas.FirstOrDefault();
         if (Seleccionada is not null)
         {
             Existencias = await consultas.ExistenciasAsync(Seleccionada.BodegaId, ct);
         }
+    }
+
+    public async Task<IActionResult> OnGetCsvAsync(CancellationToken ct)
+    {
+        await OnGetAsync(ct);
+        return Seleccionada is null
+            ? NotFound()
+            : File(ExportadorCsv.Existencias(Existencias), "text/csv; charset=utf-8", $"existencias-{Seleccionada.Codigo}.csv");
     }
 }

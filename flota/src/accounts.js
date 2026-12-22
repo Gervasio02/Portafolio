@@ -120,24 +120,25 @@ function requestReset(db, body) {
 async function requestChange(db, user, body) {
   if (!limit(db, 'cambiar', user.id, 5, 15)) throw bad(429, 'Espere antes de volver a intentarlo.');
   const account = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(user.id);
-  if (!auth.verifyPassword(body.actual, account.password_hash)) throw bad(400, 'La contraseña actual no es correcta.');
+  if (!await auth.verifyPassword(body.actual, account.password_hash)) throw bad(400, 'La contraseña actual no es correcta.');
   if (!mail.configured || !account.email_verificado) {
     if (body.nueva !== body.repetir) throw bad(400, 'Las contraseñas no coinciden.');
     const error = auth.validarPassword(body.nueva);
     if (error) throw bad(400, error);
     if (body.nueva === body.actual) throw bad(400, 'Elija una contraseña distinta de la actual.');
-    guardarPassword(db, account.id, user, body.nueva);
+    await guardarPassword(db, account, user, body.nueva);
     return { cambiado: true, mensaje: 'Contraseña actualizada. Inicie sesión con la clave nueva.' };
   }
   await sendLink(db, account, 'cambiar');
   return { mensaje: 'Revise su correo para confirmar el cambio de contraseña.' };
 }
 
-function guardarPassword(db, id, actor, nueva) {
-  const passwordHash = auth.hashPassword(nueva);
+async function guardarPassword(db, { id, password_hash: anterior }, actor, nueva) {
+  const passwordHash = await auth.hashPassword(nueva);
   db.exec('BEGIN IMMEDIATE');
   try {
-    db.prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+    // Mientras se calculaba, otra petición pudo cambiar la clave: la que ya se comprobó dejó de valer.
+    if (!db.prepare('UPDATE usuarios SET password_hash = ? WHERE id = ? AND password_hash = ? AND activo = 1').run(passwordHash, id, anterior).changes) throw bad(409, 'La contraseña cambió mientras se guardaba. Inicie sesión otra vez.');
     db.prepare('DELETE FROM enlaces_cuenta WHERE usuario_id = ?').run(id);
     db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').run(id);
     auth.log(db, actor, 'Actualizó su contraseña');
@@ -148,7 +149,7 @@ function guardarPassword(db, id, actor, nueva) {
   }
 }
 
-function complete(db, body) {
+async function complete(db, body) {
   if (typeof body.token !== 'string' || !/^[\w-]{43}$/.test(body.token)) throw bad(400, invalidLink);
   if (body.nueva !== body.repetir) throw bad(400, 'Las contraseñas no coinciden.');
   const error = auth.validarPassword(body.nueva);
@@ -166,8 +167,8 @@ function complete(db, body) {
       throw bad(400, 'Ingrese un nombre de 2 a 120 caracteres.');
     }
   }
-  if (auth.verifyPassword(body.nueva, token.password_hash)) throw bad(400, 'Elija una contraseña distinta de la actual.');
-  const passwordHash = auth.hashPassword(body.nueva);
+  if (await auth.verifyPassword(body.nueva, token.password_hash)) throw bad(400, 'Elija una contraseña distinta de la actual.');
+  const passwordHash = await auth.hashPassword(body.nueva);
   db.exec('BEGIN IMMEDIATE');
   try {
     if (!db.prepare('DELETE FROM enlaces_cuenta WHERE token_hash = ? AND expira > ?').run(token.token_hash, Date.now()).changes) throw bad(400, invalidLink);

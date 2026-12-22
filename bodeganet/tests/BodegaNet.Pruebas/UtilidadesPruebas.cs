@@ -60,4 +60,42 @@ public sealed class UtilidadesPruebas
         Assert.Equal(SslMode.Require, cadena.SslMode);
         Assert.Equal("Host=x;Database=y", ConfiguracionBaseDatos.DesdeUrl("Host=x;Database=y"));
     }
+
+    [Theory]
+    [InlineData("1.250", 1250)]
+    [InlineData("1.250,50", 1250.5)]
+    [InlineData("$ 12.500", 12500)]
+    [InlineData("1250.5", 1250.5)]
+    [InlineData("0,25", 0.25)]
+    [InlineData("0.250", 0.25)]
+    [InlineData("1.000.000", 1000000)]
+    public void LeeMontosComoSeEscribenEnChile(string texto, double esperado)
+    {
+        Assert.True(MontoChileno.Leer(texto, out var valor));
+        Assert.Equal((decimal)esperado, valor);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-5")]
+    [InlineData("1,2,3")]
+    [InlineData("1.25.3")]
+    [InlineData("1e9")]
+    public void RechazaMontosAmbiguos(string texto) => Assert.False(MontoChileno.Leer(texto, out _));
+
+    [Fact]
+    public void ElDiaParteALaUnaCuandoCambiaLaHora()
+    {
+        // 6 de septiembre de 2026: en Chile el reloj salta de las 0:00 a la 1:00.
+        Assert.Equal(new DateTime(2026, 9, 6, 4, 0, 0, DateTimeKind.Utc), Formato.InicioDelDiaUtc(new DateOnly(2026, 9, 6)));
+        Assert.Equal(new DateTime(2026, 12, 1, 3, 0, 0, DateTimeKind.Utc), Formato.InicioDelDiaUtc(new DateOnly(2026, 12, 1)));
+    }
+
+    [Fact]
+    public void BuscaSinTildesNiMayusculas()
+    {
+        Assert.True(Texto.Contiene("Caja de cartón", "CARTON"));
+        Assert.False(Texto.Contiene("Caja de cartón", "cinta"));
+    }
 }

@@ -1,0 +1,39 @@
+@page
+@model CuentaModel
+@{
+    ViewData["Title"] = "Mi cuenta";
+}
+<div class="titulo-pagina"><h1>Mi cuenta</h1></div>
+<dl class="ficha">
+    <div><dt>Nombre</dt><dd>@User.Nombre()</dd></div>
+    <div><dt>Correo</dt><dd>@Model.Correo</dd></div>
+    <div><dt>Rol</dt><dd>@User.Rol()</dd></div>
+</dl>
+@if (Model.TieneClave)
+{
+    <form method="post" class="formulario estrecha" novalidate>
+        <h2>Cambiar mi clave</h2>
+        <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
+        <div class="campo">
+            <label asp-for="Datos.Actual"></label>
+            <input asp-for="Datos.Actual" type="password" autocomplete="current-password" />
+            <span asp-validation-for="Datos.Actual" class="error"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Datos.Nueva"></label>
+            <input asp-for="Datos.Nueva" type="password" autocomplete="new-password" />
+            <span class="ayuda">Al menos @ServicioUsuarios.ClaveMinima caracteres.</span>
+            <span asp-validation-for="Datos.Nueva" class="error"></span>
+        </div>
+        <div class="campo">
+            <label asp-for="Datos.Repetida"></label>
+            <input asp-for="Datos.Repetida" type="password" autocomplete="new-password" />
+            <span asp-validation-for="Datos.Repetida" class="error"></span>
+        </div>
+        <div class="acciones"><button type="submit" class="boton">Cambiar clave</button></div>
+    </form>
+}
+else
+{
+    <p class="tenue">Entraste como invitado, sin clave. Para probar el cambio de clave entra con una de las cuentas de demo.</p>
+}

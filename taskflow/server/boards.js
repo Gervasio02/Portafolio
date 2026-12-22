@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
+import { email as emailField, lockUser } from "./accounts.js";
 import { tokenHash } from "./auth.js";
 import { fail } from "./http.js";
 import { cardOrder } from "./order.js";
@@ -8,19 +9,57 @@ import { cardOrder } from "./order.js";
 const columnNames = ["Por hacer", "En progreso", "Hecho"];
 const uuid = z.uuid();
 const boardBody = z.object({
-  title: z.string().trim().min(1).max(100),
+  title: z.string().trim().min(1, "Ponle un nombre al tablero.").max(100),
   objective: z.string().trim().max(280).optional(),
 });
-const cardBody = z.object({
-  title: z.string().trim().min(1).max(120),
-  description: z.string().trim().max(3000).default(""),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
-  dueAt: z.iso.date().nullish(),
-  labels: z.array(z.string().trim().min(1).max(24)).max(8).default([]),
+const cardFields = {
+  title: z
+    .string()
+    .trim()
+    .min(1, "Escribe qué hay que hacer.")
+    .max(120, "Usa un máximo de 120 caracteres."),
+  description: z
+    .string()
+    .trim()
+    .max(3000, "Usa un máximo de 3.000 caracteres."),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  dueAt: z.iso
+    .date("Usa una fecha real, por ejemplo 2026-12-31.")
+    .refine((value) => value >= "1900-01-01", "Usa una fecha desde 1900.")
+    .nullish(),
+  labels: z
+    .array(
+      z.string().trim().min(1).max(24, "Cada una admite hasta 24 caracteres."),
+    )
+    .max(8, "Usa hasta 8 por tarjeta."),
   columnId: uuid,
   assigneeId: uuid.nullish(),
-  slaHours: z.number().int().min(1).max(8760).nullable().optional(),
+  slaHours: z
+    .number()
+    .int("Usa horas enteras.")
+    .min(1, "Usa entre 1 y 8.760 horas.")
+    .max(8760, "Usa entre 1 y 8.760 horas.")
+    .nullish(),
+};
+const cardBody = z.object({
+  ...cardFields,
+  description: cardFields.description.default(""),
+  priority: cardFields.priority.default("MEDIUM"),
+  labels: cardFields.labels.default([]),
 });
+// Al editar solo cambia lo que viene en la solicitud: así dos personas pueden
+// modificar campos distintos de la misma tarjeta sin pisarse.
+const cardPatch = z.object(cardFields).partial();
+const limits = { boards: 50, sandboxBoards: 5, cards: 500, comments: 1000 };
+const changeNames = {
+  title: "título",
+  description: "descripción",
+  priority: "prioridad",
+  dueAt: "fecha límite",
+  labels: "etiquetas",
+  assigneeId: "responsable",
+  slaDueAt: "SLA",
+};
 
 async function membership(tx, boardId, userId, roles) {
   const relation = await tx.membership.findUnique({
@@ -37,6 +76,13 @@ function locked(db, boardId, userId, roles, action) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Board" WHERE id = ${boardId}::uuid FOR UPDATE`;
     await membership(tx, boardId, userId, roles);
+    return action(tx);
+  });
+}
+
+function reading(db, boardId, userId, action) {
+  return db.$transaction(async (tx) => {
+    await membership(tx, boardId, userId);
     return action(tx);
   });
 }
@@ -66,7 +112,10 @@ async function checkCapacity(tx, column) {
   if (column.wipLimit !== null) {
     const count = await tx.card.count({ where: { columnId: column.id } });
     if (count >= column.wipLimit)
-      fail(409, "La columna alcanzó su límite de trabajo en curso.");
+      fail(
+        409,
+        `«${column.title}» ya tiene ${count} de ${column.wipLimit} tarjetas permitidas. Termina o mueve una antes de sumar otra.`,
+      );
   }
 }
 
@@ -78,15 +127,15 @@ async function nextPosition(tx, columnId) {
   return (result._max.position ?? -1) + 1;
 }
 
-function properties(data) {
-  const { dueAt, labels, slaHours, ...fields } = data;
-  void slaHours;
-  return {
-    ...fields,
-    dueAt: dueAt ? new Date(dueAt) : null,
-    labels: [...new Set(labels)],
-  };
+function properties({ slaHours: _slaHours, ...fields }) {
+  if (fields.dueAt !== undefined)
+    fields.dueAt = fields.dueAt ? new Date(fields.dueAt) : null;
+  if (fields.labels) fields.labels = [...new Set(fields.labels)];
+  return fields;
 }
+
+const comparable = (value) =>
+  value instanceof Date ? value.getTime() : JSON.stringify(value ?? null);
 
 export function boardRoutes(db) {
   const router = Router();
@@ -110,14 +159,30 @@ export function boardRoutes(db) {
 
   router.post("/boards", async (req, res) => {
     const fields = boardBody.parse(req.body);
-    const board = await db.board.create({
-      data: {
-        ...fields,
-        memberships: { create: { userId: req.userId, role: "OWNER" } },
-        columns: {
-          create: columnNames.map((title, position) => ({ title, position })),
+    const sandbox = Boolean(req.user?.expiresAt);
+    const allowed = sandbox ? limits.sandboxBoards : limits.boards;
+    const board = await db.$transaction(async (tx) => {
+      if (!(await lockUser(tx, req.userId)))
+        fail(401, "Tu sesión expiró. Vuelve a ingresar.");
+      const owned = await tx.membership.count({
+        where: { userId: req.userId, role: "OWNER" },
+      });
+      if (owned >= allowed)
+        fail(
+          409,
+          sandbox
+            ? `El espacio de demostración admite ${allowed} tableros. Crea una cuenta para tener más.`
+            : `Puedes ser dueño de hasta ${allowed} tableros. Elimina uno que ya no uses.`,
+        );
+      return tx.board.create({
+        data: {
+          ...fields,
+          memberships: { create: { userId: req.userId, role: "OWNER" } },
+          columns: {
+            create: columnNames.map((title, position) => ({ title, position })),
+          },
         },
-      },
+      });
     });
     res.status(201).json({ id: board.id, title: board.title, role: "OWNER" });
   });
@@ -193,7 +258,7 @@ export function boardRoutes(db) {
       )
         fail(
           409,
-          "El límite no puede ser inferior al número actual de tarjetas.",
+          "El límite no puede ser menor que las tarjetas que ya hay en la columna.",
         );
       return tx.column.update({ where: { id: columnId }, data: { wipLimit } });
     });
@@ -203,7 +268,7 @@ export function boardRoutes(db) {
   router.get("/boards/:id/cards/:cardId/activity", async (req, res) => {
     const boardId = uuid.parse(req.params.id);
     const cardId = uuid.parse(req.params.cardId);
-    const rows = await locked(db, boardId, req.userId, null, async (tx) => {
+    const rows = await reading(db, boardId, req.userId, async (tx) => {
       await cardOnBoard(tx, cardId, boardId);
       return tx.activity.findMany({
         where: { boardId, cardId },
@@ -217,7 +282,7 @@ export function boardRoutes(db) {
 
   router.get("/boards/:id/activity", async (req, res) => {
     const boardId = uuid.parse(req.params.id);
-    const rows = await locked(db, boardId, req.userId, null, async (tx) => {
+    const rows = await reading(db, boardId, req.userId, async (tx) => {
       const activity = await tx.activity.findMany({
         where: { boardId },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -252,6 +317,14 @@ export function boardRoutes(db) {
       editors,
       async (tx) => {
         await cardOnBoard(tx, cardId, boardId);
+        const written = await tx.activity.count({
+          where: { boardId, action: "COMMENT" },
+        });
+        if (written >= limits.comments)
+          fail(
+            409,
+            `Este tablero llegó a ${limits.comments} comentarios y no admite más.`,
+          );
         return tx.activity.create({
           data: {
             boardId,
@@ -271,6 +344,14 @@ export function boardRoutes(db) {
     const data = cardBody.parse(req.body);
     const card = await locked(db, id, req.userId, editors, async (tx) => {
       const column = await columnOnBoard(tx, data.columnId, id);
+      if (
+        (await tx.card.count({ where: { column: { boardId: id } } })) >=
+        limits.cards
+      )
+        fail(
+          409,
+          `Este tablero llegó a ${limits.cards} tarjetas. Elimina las que ya no sirvan.`,
+        );
       await checkCapacity(tx, column);
       await checkAssignee(tx, id, data.assigneeId);
       const created = await tx.card.create({
@@ -289,7 +370,7 @@ export function boardRoutes(db) {
           cardId: created.id,
           actorId: req.userId,
           action: "CREATED",
-          body: "Se creó la tarjeta.",
+          body: `Creó la tarjeta en ${column.title}.`,
         },
       });
       return created;
@@ -300,9 +381,7 @@ export function boardRoutes(db) {
   router.patch("/boards/:id/cards/:cardId", async (req, res) => {
     const boardId = uuid.parse(req.params.id);
     const id = uuid.parse(req.params.cardId);
-    const { columnId, ...data } = cardBody
-      .extend({ columnId: uuid.optional() })
-      .parse(req.body);
+    const { columnId, ...data } = cardPatch.parse(req.body);
     res.json(
       await locked(db, boardId, req.userId, editors, async (tx) => {
         const card = await cardOnBoard(tx, id, boardId);
@@ -313,24 +392,35 @@ export function boardRoutes(db) {
               ? null
               : new Date(card.createdAt.getTime() + data.slaHours * 3600000);
         await checkAssignee(tx, boardId, data.assigneeId);
+        const changed = Object.keys(fields).filter(
+          (key) => comparable(fields[key]) !== comparable(card[key]),
+        );
+        const notes = [];
+        if (changed.length)
+          notes.push([
+            "UPDATED",
+            `Cambió ${changed.map((key) => changeNames[key]).join(", ")}.`,
+          ]);
         if (columnId && card.columnId !== columnId) {
           const destination = await columnOnBoard(tx, columnId, boardId);
           await checkCapacity(tx, destination);
-          fields.completedAt = destination.position === 2 ? new Date() : null;
           Object.assign(fields, {
             columnId,
+            completedAt: destination.position === 2 ? new Date() : null,
             position: await nextPosition(tx, columnId),
           });
+          notes.push(["MOVED", `Movió la tarjeta a ${destination.title}.`]);
         }
+        if (!notes.length) return card;
         const updated = await tx.card.update({ where: { id }, data: fields });
-        await tx.activity.create({
-          data: {
+        await tx.activity.createMany({
+          data: notes.map(([action, body]) => ({
             boardId,
             cardId: id,
             actorId: req.userId,
-            action: "UPDATED",
-            body: "Se actualizaron los campos de la tarjeta.",
-          },
+            action,
+            body,
+          })),
         });
         return updated;
       }),
@@ -341,8 +431,17 @@ export function boardRoutes(db) {
     const boardId = uuid.parse(req.params.id);
     const id = uuid.parse(req.params.cardId);
     await locked(db, boardId, req.userId, editors, async (tx) => {
-      await cardOnBoard(tx, id, boardId);
-      return tx.card.delete({ where: { id } });
+      const card = await cardOnBoard(tx, id, boardId);
+      await tx.card.delete({ where: { id } });
+      await tx.activity.create({
+        data: {
+          boardId,
+          cardId: id,
+          actorId: req.userId,
+          action: "DELETED",
+          body: `Eliminó la tarjeta «${card.title}».`,
+        },
+      });
     });
     res.status(204).end();
   });
@@ -369,15 +468,17 @@ export function boardRoutes(db) {
       });
       // Use parameterized SQL to persist the reorder in one round trip.
       const order = JSON.stringify(cardOrder(cards, id, beforeId));
-      await tx.activity.create({
-        data: {
-          boardId,
-          cardId: id,
-          actorId: req.userId,
-          action: "MOVED",
-          body: `Se movió la tarjeta a ${destination.title}.`,
-        },
-      });
+      // Reordenar dentro de la misma columna no deja registro en el historial.
+      if (card.columnId !== columnId)
+        await tx.activity.create({
+          data: {
+            boardId,
+            cardId: id,
+            actorId: req.userId,
+            action: "MOVED",
+            body: `Movió la tarjeta a ${destination.title}.`,
+          },
+        });
       await tx.$executeRaw`
         UPDATE "Card" AS card
         SET "position" = sequence.position, "columnId" = ${columnId}::uuid
@@ -392,10 +493,15 @@ export function boardRoutes(db) {
     const boardId = uuid.parse(req.params.id);
     const { email, role } = z
       .object({
-        email: z.string().trim().toLowerCase().email().max(254),
+        email: emailField,
         role: z.enum(["EDITOR", "VIEWER"]),
       })
       .parse(req.body);
+    if (req.user?.isDemo)
+      fail(
+        403,
+        "En la demostración no se envían invitaciones. Crea una cuenta para invitar a tu equipo.",
+      );
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await locked(db, boardId, req.userId, owner, async (tx) => {
@@ -419,7 +525,37 @@ export function boardRoutes(db) {
     res.status(201).json({ email, role, expiresAt, token });
   });
 
+  router.get("/boards/:id/invitations", async (req, res) => {
+    const boardId = uuid.parse(req.params.id);
+    const { role } = await membership(db, boardId, req.userId);
+    if (role !== "OWNER") fail(403, "Solo el dueño ve las invitaciones.");
+    res.set("Cache-Control", "no-store").json(
+      await db.invitation.findMany({
+        where: { boardId, expiresAt: { gt: new Date() } },
+        orderBy: { expiresAt: "desc" },
+        select: { id: true, email: true, role: true, expiresAt: true },
+      }),
+    );
+  });
+
+  router.delete("/boards/:id/invitations/:invitationId", async (req, res) => {
+    const boardId = uuid.parse(req.params.id);
+    const id = uuid.parse(req.params.invitationId);
+    await locked(db, boardId, req.userId, owner, async (tx) => {
+      const { count } = await tx.invitation.deleteMany({
+        where: { id, boardId },
+      });
+      if (!count) fail(404, "Esa invitación ya se usó o se anuló.");
+    });
+    res.status(204).end();
+  });
+
   router.post("/invitations/accept", async (req, res) => {
+    if (req.user?.isDemo)
+      fail(
+        403,
+        "Cierra la demostración e ingresa con el correo que recibió la invitación.",
+      );
     const { token } = z
       .object({ token: z.string().regex(/^[a-zA-Z0-9_-]{43}$/) })
       .parse(req.body);
@@ -429,14 +565,20 @@ export function boardRoutes(db) {
         where: { tokenHash: hash },
       });
       if (!invitation || invitation.expiresAt < new Date())
-        fail(404, "La invitación expiró o ya se usó.");
+        fail(
+          404,
+          "La invitación expiró, se anuló o ya se usó. Pide un enlace nuevo a quien te invitó.",
+        );
       await tx.$queryRaw`SELECT id FROM "Board" WHERE id = ${invitation.boardId}::uuid FOR UPDATE`;
       const user = await tx.user.findUniqueOrThrow({
         where: { id: req.userId },
         select: { email: true },
       });
       if (user.email !== invitation.email)
-        fail(403, "Ingresa con el correo que recibió la invitación.");
+        fail(
+          403,
+          "Esta invitación es para otro correo. Cierra sesión e ingresa con el correo que la recibió.",
+        );
       const deleted = await tx.invitation.deleteMany({
         where: {
           id: invitation.id,
@@ -444,7 +586,11 @@ export function boardRoutes(db) {
           expiresAt: { gt: new Date() },
         },
       });
-      if (!deleted.count) fail(404, "La invitación expiró o ya se usó.");
+      if (!deleted.count)
+        fail(
+          404,
+          "La invitación expiró, se anuló o ya se usó. Pide un enlace nuevo a quien te invitó.",
+        );
       const { boardId, role } = invitation;
       await tx.membership.upsert({
         where: { boardId_userId: { boardId, userId: req.userId } },
@@ -476,7 +622,11 @@ export function boardRoutes(db) {
   router.delete("/boards/:id/members/:userId", async (req, res) => {
     const boardId = uuid.parse(req.params.id);
     const userId = uuid.parse(req.params.userId);
-    await locked(db, boardId, req.userId, owner, async (tx) => {
+    // El dueño retira a cualquiera; los demás solo pueden salir por su cuenta.
+    const roles = userId === req.userId ? null : owner;
+    if (userId === req.userId && req.user?.expiresAt)
+      fail(403, "En la demostración no puedes salir de los tableros.");
+    await locked(db, boardId, req.userId, roles, async (tx) => {
       const member = await membership(tx, boardId, userId);
       if (member.role === "OWNER")
         fail(403, "El dueño conserva acceso al tablero.");

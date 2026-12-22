@@ -1,37 +1,50 @@
 # ReservaYa
 
-## Tarifas y comprobantes de demostración
-
-Los turnos que comienzan a las 18, 19, 20 o 21 horas de Santiago tienen un recargo del 20 % sobre el precio base administrado para el servicio. Los demás mantienen el precio base. La API publica las tarifas por hora en `rates` de la disponibilidad y calcula nuevamente el precio dentro de la transacción de reserva. El total confirmado se conserva en la reserva aunque después cambie el precio del servicio. No hay pagos reales.
-
-En Mis reservas puede descargarse un comprobante JSON con referencia, instalación, fecha, precio confirmado y estado actual. La ruta `/api/bookings/{id}/receipt` exige sesión y permite acceso únicamente al titular o administración. Es un documento de demostración sin validez tributaria; después de cancelar, el comprobante refleja la cancelación. No se utiliza un QR público porque las reservas requieren sesión.
-
-Sistema de reservas para un centro deportivo ficticio de Rancagua, Chile. Permite encontrar canchas de fútbol, pádel y tenis, confirmar un turno de 60 minutos, consultar el historial y cancelar antes de que comience. El objetivo es reducir la coordinación manual de turnos y evitar que una cancha se venda dos veces. La administración controla servicios, disponibilidad y bloqueos. El calendario visual anuncia el próximo turno libre, distingue reservas, bloqueos y horas pasadas, y refleja los cambios de disponibilidad al volver a la página o cada 30 segundos mientras está visible. El panel administrativo desglosa las reservas y su monto por fecha y cancha.
-
-El panel también calcula la ocupación del día y la cancha seleccionados como reservas confirmadas divididas por turnos programados sin bloqueo. Es una vista basada en el horario configurado actualmente: si se modifica ese horario, los cálculos de fechas anteriores pueden cambiar. No representa ingresos cobrados ni un registro histórico inmutable.
+Reservas para un centro deportivo ficticio de Rancagua, Chile. Quien juega ve los turnos de una hora de cada cancha y reserva el suyo; quien administra el recinto lleva la agenda, las canchas, los precios, los horarios y las cuentas. Dos personas nunca se quedan con el mismo turno, aunque confirmen en el mismo segundo.
 
 **Tecnologías:** React, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, FastAPI, SQLAlchemy, PostgreSQL y Alembic.
 
-## Demo local
+## Qué hace
 
-Requiere Docker con Compose. Desde la carpeta `reservaya`:
+**Jugador**
+
+- Portada con los turnos de todas las canchas para un día, con filtro por deporte. Si hoy ya no quedan, muestra mañana.
+- Reserva con el precio a la vista, hasta 60 días antes y con un máximo de 6 reservas próximas por cuenta.
+- Mis reservas: comprobante imprimible, archivo para el calendario y cancelación hasta que empiece el turno.
+
+**Dueño del recinto** (`/admin`)
+
+- Agenda del día por cancha. Al tocar una hora se anota una reserva hecha por teléfono, se cierra el turno o se cancela una reserva con motivo.
+- Reservas: búsqueda por nombre, correo, teléfono o código, con filtros por fecha, cancha y estado.
+- Canchas y precios: crear, renombrar o cerrar canchas; precio y recargo de 18:00 a 22:00 por servicio.
+- Horarios y cierres: semana completa y cierres por rango de horas.
+- Cuentas: cambiar el rol o desactivar una cuenta.
+- Resumen por fechas y descarga CSV para Excel.
+
+**Demo sin cuenta.** «Probar como dueño» y «Probar como jugador» abren un recinto privado con datos ficticios que se borra a las 4 horas. Cada visitante tiene el suyo: lo que cambie ahí no lo ve nadie más ni toca el recinto principal.
+
+No hay pagos reales y el comprobante no tiene validez tributaria.
+
+## Demo local con Docker
+
+Desde la carpeta `reservaya`:
 
 ```bash
 docker compose up --build
 ```
 
 - Aplicación: [http://localhost:8000](http://localhost:8000).
-- Swagger: [http://localhost:8000/api/docs](http://localhost:8000/api/docs).
+- Documentación de la API: [http://localhost:8000/api/docs](http://localhost:8000/api/docs).
 - Cliente local: `cliente@reservaya.test` / `CanchaDemo2026`.
 - Administración local: `admin@reservaya.test` / `AdminDemo2026`.
 
-Estas cuentas son de muestra para el entorno local. El correo de confirmación se simula en el log de la API. El seed crea tres canchas y horarios en la primera ejecución y conserva los datos existentes.
-
-Prueba el flujo eligiendo una cancha, una fecha futura y una hora, e ingresando con la cuenta cliente. Confirma y visita **Mis reservas**. En el panel administrativo puedes editar servicios, filtrar el calendario por fecha y bloquear horarios.
+Estas cuentas son de muestra, solo para el entorno local. La semilla crea tres canchas con sus horarios la primera vez y conserva lo que ya exista. El correo de confirmación se simula en el registro de la API.
 
 ## Desarrollo
 
-Desde `reservaya`, ejecuta `docker compose up -d db`. Después, desde `backend`:
+Levanta PostgreSQL con `docker compose up -d db`. Sin Docker, sirve cualquier PostgreSQL 16 o superior con las bases `reservaya` y `reservaya_test`; en Windows, `node scripts/local/levantar.mjs` desde la raíz trae uno embebido.
+
+Desde `backend`:
 
 ```bash
 python3.12 -m venv .venv
@@ -52,7 +65,16 @@ npm ci
 npm run dev
 ```
 
-Vite atiende en `localhost:5174` y envía `/api` al puerto 8000. Se recomienda Node 24.
+Vite atiende en `localhost:5174` y envía `/api` al puerto 8000 (cámbialo con la variable `API_URL`). Se recomienda Node 24.
+
+### Migraciones
+
+| Versión | Contenido |
+|---|---|
+| `0001` | Cuentas, canchas, servicios, horarios, cierres y reservas |
+| `0002` | Recintos de prueba, canchas y cuentas activas, recargo por servicio, reservas por teléfono y motivo de cancelación |
+
+`0002` solo agrega columnas con valores por omisión y conserva los datos. Al revertirla se borran los recintos de prueba.
 
 ## Pruebas y calidad
 
@@ -65,7 +87,7 @@ ruff format --check app alembic tests
 pytest --cov=app --cov-report=term-missing --cov-fail-under=70
 ```
 
-La suite usa una BD separada cuyo nombre termina en `_test` porque aplica y revierte migraciones entre pruebas. Dos hilos intentan reservar la misma cancha y se comprueba que solo uno logra confirmar. Otra prueba cruza el bloqueo administrativo con la reserva concurrente.
+La base de pruebas debe terminar en `_test` porque se vacía entre casos. Las pruebas cruzan reservas simultáneas, cierres contra reservas, el tope por cuenta, el cambio de hora de Chile, los permisos de cada ruta y el aislamiento entre recintos de prueba.
 
 Desde `frontend`:
 
@@ -75,33 +97,50 @@ npm test
 npm run build
 ```
 
-## API y arquitectura
+## API
 
 | Método y ruta | Función |
 |---|---|
-| POST `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Crear cuenta, entrar y salir |
-| GET `/api/auth/me` | Sesión actual |
-| GET `/api/services`, `/api/services/{id}/availability?day=YYYY-MM-DD` | Catálogo y disponibilidad |
-| GET / POST `/api/bookings` | Historial y creación |
-| DELETE `/api/bookings/{id}` | Cancelación |
-| GET `/api/admin/bookings`, `/api/admin/courts` | Calendario y canchas |
-| GET `/api/admin/occupancy?day=YYYY-MM-DD&court_id=1` | Ocupación sobre horarios actuales; la cancha es opcional |
-| GET / POST `/api/admin/services`, PUT `/api/admin/services/{id}` | Servicios |
-| GET / PUT `/api/admin/courts/{id}/schedule` | Horario semanal |
-| GET / POST `/api/admin/courts/{id}/blocks`, DELETE `/api/admin/blocks/{id}` | Bloqueos puntuales |
+| GET `/api/health` | Salud: 200 o 503. Es la única ruta que se puede leer desde otros sitios (CORS) |
+| POST `/api/auth/register`, `/login`, `/logout` | Crear cuenta, entrar y salir |
+| GET `/api/auth/session`, `/api/auth/me` | Sesión actual (`session` responde 200 aunque no haya) |
+| POST `/api/demo` | Abrir el recinto de prueba o cambiar de rol dentro de él |
+| GET `/api/services` | Servicios publicados |
+| GET `/api/availability?day=&days=&service_id=` | Turnos de todas las canchas, uno o varios días |
+| GET `/api/services/{id}/availability?day=` | Turnos de un servicio |
+| GET / POST `/api/bookings`, DELETE `/api/bookings/{id}` | Historial, reserva y cancelación |
+| GET `/api/bookings/{id}/receipt` | Comprobante, solo para el titular o la administración |
+
+Con rol de administración, todas bajo `/api/admin`:
+
+| Método y ruta | Función |
+|---|---|
+| GET / POST `/bookings`, POST `/bookings/{id}/cancel` | Buscar, anotar por teléfono y cancelar con motivo |
+| GET `/agenda`, `/occupancy`, `/report`, `/bookings.csv` | Agenda, ocupación, resumen y descarga |
+| GET / POST `/courts`, PUT `/courts/{id}` | Canchas |
+| GET / POST `/services`, PUT `/services/{id}` | Servicios y precios |
+| GET / PUT `/courts/{id}/schedule`, PUT `/courts/{id}/week` | Horario por día o semana completa |
+| GET / POST `/courts/{id}/blocks`, POST `/courts/{id}/blocks/range`, DELETE `/blocks/{id}` | Cierres |
+| GET `/users`, PATCH `/users/{id}` | Cuentas |
+
+Los errores llegan como `message`, en español. El rol y el recinto se comprueban en el servidor en cada ruta.
+
+**Límites:** 8 ingresos fallidos por cuenta e IP (40 por IP) cada 10 minutos, 20 registros y 10 recintos de prueba por IP cada hora, 60 recintos de prueba abiertos a la vez.
 
 Consulta el [modelo de datos y las decisiones](docs/design.md).
 
-Capturas del flujo real con datos de muestra: [catálogo](docs/screenshots/catalogo.png), [reserva](docs/screenshots/reserva.png), [panel de administración](docs/screenshots/admin.png) y [vista móvil](docs/screenshots/movil.png).
+Capturas con datos de muestra: [turnos](docs/screenshots/catalogo.png), [reserva](docs/screenshots/reserva.png), [agenda del recinto](docs/screenshots/admin.png) y [vista móvil](docs/screenshots/movil.png).
 
 ## Despliegue público
 
 La aplicación se empaqueta como una imagen Docker con frontend y API bajo el mismo dominio. Puede correrse en un servicio de contenedores que soporte HTTPS y con una base PostgreSQL accesible mediante TLS.
 
 1. Construye la imagen desde `reservaya` con `docker build -t reservaya:1.0.0 .`. Crea una BD PostgreSQL exclusiva para ReservaYa y guarda su conexión con TLS.
-2. Configura las variables privadas en el hospedaje. Usa `DATABASE_URL` con `sslmode=require`, `JWT_SECRET` (32 bytes o más, por ejemplo `openssl rand -hex 32`), `COOKIE_SECURE=true` y tus credenciales administrativas en `ADMIN_EMAIL` y `ADMIN_PASSWORD`. La contraseña debe tener al menos 10 caracteres. `DEMO_PASSWORD` es opcional y crea solo una cuenta cliente de muestra.
-3. Configura el puerto 8000 (o define `PORT`), el endpoint de salud `/api/health` y una réplica inicial. Arranca la imagen con HTTPS. El arranque aplica migraciones Alembic, incorpora el seed inicial y atiende la API y la web.
+2. Configura las variables privadas en el hospedaje. Usa `DATABASE_URL` con `sslmode=require`, `JWT_SECRET` (32 bytes o más, por ejemplo `openssl rand -hex 32`), `COOKIE_SECURE=true` y tus credenciales administrativas en `ADMIN_EMAIL` y `ADMIN_PASSWORD`. La contraseña debe tener al menos 10 caracteres. `DEMO_PASSWORD` es opcional y crea solo una cuenta cliente de muestra. `DEMO_SPACES=false` apaga los recintos de prueba (por omisión están activos).
+3. Configura el puerto 8000 (o define `PORT`), el endpoint de salud `/api/health` y una réplica. Los límites de intentos se guardan en memoria: con varias réplicas, cada una cuenta aparte. Arranca la imagen con HTTPS. El arranque aplica migraciones Alembic, incorpora el seed inicial y atiende la API y la web.
 4. Comprueba desde el dominio HTTPS que se carguen las canchas y que se pueda iniciar sesión, crear una reserva y verla en el historial. Verifica el acceso administrativo desde una sesión independiente.
 5. Si el despliegue usa servicios de pago, verifica antes los créditos, las cuotas y el costo de mantener PostgreSQL y el contenedor. Los contenedores y PostgreSQL también se pueden alojar en un mismo servidor con Docker y un proxy de HTTPS, configurando credenciales propias, respaldo de la BD y acceso privado para PostgreSQL.
 
-Futuras mejoras: recordatorios por correo, exportación CSV, lista de espera y una sesión con revocación del lado del servidor.
+## Pendiente
+
+Recordatorios por correo, lista de espera, recuperación de contraseña y cierre de sesión en todos los dispositivos.

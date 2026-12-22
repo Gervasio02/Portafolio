@@ -33,7 +33,7 @@ export function dashboardRoutes(db) {
     const asOfDate = dayInZone(now, zone);
     // Both aggregates and exceptions use the same read snapshot and the same
     // membership filter. No unrelated board contributes to the counts.
-    const [rows, overdueCards] = await db.$transaction(
+    const [rows, overdueCards, upcomingCards] = await db.$transaction(
       [
         db.$queryRaw`
         SELECT board.id AS "boardId", board.title, board.objective, member.role::text AS role,
@@ -63,6 +63,20 @@ export function dashboardRoutes(db) {
           AND card."dueAt" < ${asOfDate}::date
         ORDER BY card."dueAt", card.priority DESC, card.id
         LIMIT 20
+      `,
+        db.$queryRaw`
+        SELECT card.id, card.title, card.priority::text AS priority, card."dueAt"::text AS "dueAt",
+               board.id AS "boardId", board.title AS "boardTitle", person.name AS "assignee"
+        FROM "Membership" AS member
+        JOIN "Board" AS board ON board.id = member."boardId"
+        JOIN "Column" AS col ON col."boardId" = board.id
+        JOIN "Card" AS card ON card."columnId" = col.id
+        LEFT JOIN "User" AS person ON person.id = card."assigneeId"
+        WHERE member."userId" = ${req.userId}::uuid AND col.position <> 2
+          AND card."dueAt" >= ${asOfDate}::date
+          AND card."dueAt" < ${asOfDate}::date + 7
+        ORDER BY card."dueAt", card.priority DESC, card.id
+        LIMIT 60
       `,
       ],
       { isolationLevel: "RepeatableRead" },
@@ -126,6 +140,7 @@ export function dashboardRoutes(db) {
         progress: completion(board.done, board.total),
       })),
       overdueCards,
+      upcomingCards,
     });
   });
   return router;

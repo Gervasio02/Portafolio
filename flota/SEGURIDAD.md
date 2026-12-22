@@ -15,13 +15,28 @@ El formulario muestra el widget oficial de Cloudflare durante la verificación. 
 
 - El servidor entrega al público solo la portada, el acceso y sus recursos autorizados. Los archivos del panel requieren una sesión. Cada operación de la API comprueba permisos de forma independiente.
 - La política del navegador bloquea scripts en línea. Las páginas de acceso y del panel pueden cargar el script y el marco del desafío. Las respuestas de la API y los recursos privados no deben quedar en una caché compartida.
-- Las contraseñas se verifican con scrypt y sal individual. Las cuentas con el formato anterior se migran al iniciar sesión. Solo se guardan hashes de los identificadores de sesión y los enlaces sensibles.
+- Las contraseñas se verifican con scrypt y sal individual, fuera del hilo principal y de a dos; con 16 en espera, responde 503. Un usuario inexistente cuesta el mismo cálculo. Las cuentas con el formato anterior se migran al iniciar sesión. Solo se guardan hashes de los identificadores de sesión y los enlaces sensibles.
 - Las sesiones de producción usan una cookie `__Host-sid` segura, de solo HTTP y restringida al host. Caducan tras 45 minutos de inactividad o 12 horas absolutas. Al actualizar desde la versión anterior se debe iniciar sesión de nuevo.
 - Los respaldos de producción se cifran con AES-256-GCM. Genere una clave aleatoria única de 32 bytes codificada en base64, configúrela como `BACKUP_ENCRYPTION_KEY` y guarde otra copia en un gestor de secretos separado de los archivos. Desencripte a un archivo nuevo con el comando documentado en [HOSTINGER.md](HOSTINGER.md).
 
 Toda aplicación web entrega HTML, CSS y JavaScript al navegador. Un usuario autenticado puede inspeccionar los recursos de interfaz y las respuestas autorizadas para su rol. HTTPS cifra el tránsito. SQLite necesita leer y escribir datos en el disco y durante un respaldo se usa un archivo temporal privado. Para cifrar la base activa y esos temporales en reposo, monte el volumen en almacenamiento cifrado y mantenga las copias fuera del servidor con la clave por separado.
 
-Para activar `TRUST_PROXY=1` el puerto de Node debe permanecer privado y toda petición pública debe pasar por un proxy que reemplace o sanee `X-Forwarded-For`. El Compose incluido publica solo Caddy. Si añade Cloudflare como proxy delante de Caddy, configure la cadena de IP de confianza con los rangos documentados por los proveedores antes de usar una IP reenviada para limitar solicitudes.
+Con `TRUST_PROXY=1` los límites usan la primera dirección pública de `X-Forwarded-For`, leída desde la derecha, y agrupan IPv6 por /64. Para activar `TRUST_PROXY=1` el puerto de Node debe permanecer privado y toda petición pública debe pasar por un proxy que reemplace o sanee `X-Forwarded-For`. El Compose incluido publica solo Caddy. Si añade Cloudflare como proxy delante de Caddy, configure la cadena de IP de confianza con los rangos documentados por los proveedores antes de usar una IP reenviada para limitar solicitudes.
+
+## Ruta de salud
+
+`GET /salud` es la única ruta con `Access-Control-Allow-Origin: *`, sin credenciales, también cuando falla. Solo responde `{"ok":true}` o un error genérico: el portafolio la usa para saber si la app está en línea.
+
+## Modo demostración
+
+`FLOTA_DEMO=1` permite entrar sin contraseña, así que nunca debe activarse en una instalación con datos reales. Aun así, las sesiones de invitado no llegan a la base del archivo:
+
+- Cada visitante trabaja en una base SQLite en memoria, ligada al hash de su cookie. El perfil Administrador solo administra esa copia.
+- Hay un máximo de 40 copias y de 6 por conexión. Para dejar lugar solo se cierra una copia con 5 minutos sin uso; si todas están en uso, la demo pide volver más tarde. Cada copia tiene un tope de tamaño y la importación acepta hasta 300 KB.
+- Las cuentas de los perfiles tienen una contraseña aleatoria que nadie conoce y que no se puede cambiar. No se envían correos.
+- Como no hay Turnstile, se permiten 15 intentos de clave por conexión cada 15 minutos (75 fuera de la demo).
+- Los límites de intentos se guardan en la base del archivo: reiniciar la copia no los evita.
+- La cuenta compartida `invitado` de versiones anteriores se desactiva al arrancar.
 
 ## Pruebas y puesta en marcha
 

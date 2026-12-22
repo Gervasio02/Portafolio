@@ -35,9 +35,9 @@ public sealed class TransferenciaModel(BodegaDbContext db, ServicioInventario in
 
         var productoId = Datos.ProductoId!.Value;
         var origenId = Datos.OrigenId!.Value;
-        return await RegistrarAsync(productoId, origenId, "Transferencia registrada: salió del origen y entró al destino en una sola operación.", () =>
+        return await RegistrarAsync(productoId, origenId, $"Moviste {Formato.Numero(Datos.Cantidad!.Value)} unidades. El origen y el destino ya están actualizados.", () =>
             inventario.RegistrarTransferenciaAsync(
-                new SolicitudTransferencia(productoId, origenId, Datos.DestinoId!.Value, Datos.Cantidad!.Value, Datos.Referencia),
+                new SolicitudTransferencia(productoId, origenId, Datos.DestinoId!.Value, Datos.Cantidad!.Value, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);
     }
 
@@ -59,7 +59,7 @@ public sealed class TransferenciaModel(BodegaDbContext db, ServicioInventario in
         [Range(1, ServicioInventario.CantidadMaxima, ErrorMessage = "La cantidad debe estar entre 1 y 1.000.000.")]
         public int? Cantidad { get; set; }
 
-        [Display(Name = "Documento o referencia")]
+        [Display(Name = "Documento o referencia (opcional)")]
         [StringLength(120, ErrorMessage = "La referencia admite hasta 120 caracteres.")]
         public string? Referencia { get; set; }
     }

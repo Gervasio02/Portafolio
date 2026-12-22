@@ -3,92 +3,102 @@
 @{
     ViewData["Title"] = "Inicio";
     var r = Model.Resumen;
-    var maximo = r.Bodegas.Count == 0 ? 0 : r.Bodegas.Max(b => b.Valor);
 }
-<section class="portada-inventario" aria-labelledby="inicio-titulo">
-    <p class="sobrelinea">Inventario</p>
-    <h1 id="inicio-titulo">¿Qué quieres hacer hoy?</h1>
+<div class="titulo-pagina">
+    <h1>Qué hay y dónde está</h1>
     @if (User.PuedeMover())
     {
-        <div class="tareas">
-            <a class="tarea" asp-page="/Movimientos/Entrada"><span class="tarea-icono" aria-hidden="true">+</span><strong>Recibir productos</strong><span>Agrega unidades a una bodega.</span></a>
-            <a class="tarea" asp-page="/Movimientos/Salida"><span class="tarea-icono" aria-hidden="true">−</span><strong>Entregar productos</strong><span>Descuenta unidades de una bodega.</span></a>
-            <a class="tarea" asp-page="/Movimientos/Transferencia"><span class="tarea-icono" aria-hidden="true">⇄</span><strong>Mover entre bodegas</strong><span>Traslada unidades de una bodega a otra.</span></a>
-            <a class="tarea" asp-page="/Movimientos/Ajuste"><span class="tarea-icono" aria-hidden="true">±</span><strong>Corregir un conteo</strong><span>Registra las unidades que sobran o faltan.</span></a>
-        </div>
+        <partial name="_AccionesMovimiento" />
     }
-    <div class="acciones consultas">
-        <a class="boton boton-secundario" asp-page="/Bodegas/Index">Ver productos por bodega</a>
-        <a class="boton boton-fantasma" asp-page="/Kardex">Consultar historial</a>
-    </div>
-</section>
+</div>
+<dl class="resumen">
+    <div><dt>Valor del inventario</dt><dd>@Formato.Pesos(r.ValorTotal)</dd></div>
+    <div><dt>Unidades guardadas</dt><dd>@Formato.Numero(r.Unidades)</dd></div>
+    <div class="@(r.Alertas.Count > 0 ? "alerta" : "")"><dt>Por reponer</dt><dd>@Formato.Numero(r.Alertas.Count) <small><a href="/Alertas">Ver cuáles</a></small></dd></div>
+</dl>
 
-<section class="cifras" aria-label="Resumen">
-    <article class="cifra">
-        <h2>Valor del inventario</h2>
-        <p class="cifra-valor">@Formato.Pesos(r.ValorTotal)</p>
-        <p class="tenue">Según el costo de compra</p>
-    </article>
-    <article class="cifra">
-        <h2>Productos activos</h2>
-        <p class="cifra-valor">@Formato.Numero(r.Productos)</p>
-        <p class="tenue">@Formato.Numero(r.Unidades) unidades en stock</p>
-    </article>
-    <article class="cifra">
-        <h2>Bodegas</h2>
-        <p class="cifra-valor">@Formato.Numero(r.Bodegas.Count)</p>
-        <p class="tenue">Ubicaciones registradas</p>
-    </article>
-    <article class="cifra @(r.Alertas.Count > 0 ? "cifra-alerta" : "")">
-        <h2>Productos por reponer</h2>
-        <p class="cifra-valor">@Formato.Numero(r.Alertas.Count)</p>
-        <p class="tenue"><a href="/Alertas">Ver alertas</a></p>
-    </article>
-</section>
-
-<div class="rejilla-2">
-    <section class="tarjeta">
-        <h2>Valor por bodega</h2>
-        <ul class="barras">
-            @foreach (var b in r.Bodegas)
-            {
-                <li>
-                    <div class="barra-texto">
-                        <a href="/Bodegas?bodegaId=@b.BodegaId">@b.Nombre</a>
-                        <span>@Formato.Pesos(b.Valor)</span>
-                    </div>
-                    <meter min="0" max="@Formato.Entero(Math.Max(1, maximo))" value="@Formato.Entero(b.Valor)" aria-label="Valor de @b.Nombre"></meter>
-                    <p class="tenue">@b.Comuna · @Formato.Numero(b.Unidades) unidades</p>
-                </li>
-            }
-        </ul>
-    </section>
-
-    <section class="tarjeta">
-        <h2>Productos por reponer</h2>
-        @if (r.Alertas.Count == 0)
+@if (Model.Bodegas.Count == 0 || Model.Plano.Count == 0)
+{
+    <section class="vacio">
+        <h2>@(Model.Bodegas.Count == 0 ? "Falta crear la primera bodega" : "Falta crear el primer producto")</h2>
+        @if (User.EsAdministrador())
         {
-            <p class="tenue">Todos los productos alcanzan su mínimo de unidades.</p>
+            <p>Después podrás recibir productos y ver aquí cuántos quedan en cada lugar.</p>
+            <p><a class="boton" href="@(Model.Bodegas.Count == 0 ? "/Bodegas/Nueva" : "/Productos/Editar")">@(Model.Bodegas.Count == 0 ? "Crear una bodega" : "Crear un producto")</a></p>
         }
         else
         {
-            <ul class="alertas">
-                @foreach (var a in r.Alertas.Take(5))
-                {
-                    <li>
-                        <span><strong>@a.Sku</strong> @a.Producto</span>
-                        <span class="etiqueta etiqueta-alerta">@a.StockTotal de @a.StockMinimo @a.Unidad</span>
-                    </li>
-                }
-            </ul>
+            <p>Lo hace un administrador. Cuando esté listo, aquí verás cuántas unidades quedan en cada lugar.</p>
         }
     </section>
-</div>
+}
+else
+{
+    <section class="bloque" aria-labelledby="plano-titulo">
+        <div class="titulo-seccion">
+            <h2 id="plano-titulo">Estantería</h2>
+            <p class="tenue">Primero lo más cerca de agotarse. La marca indica el stock mínimo.</p>
+        </div>
+        <table class="plano">
+            <thead>
+                <tr>
+                    <th scope="col">Producto</th>
+                    @foreach (var b in Model.Bodegas)
+                    {
+                        <th scope="col" class="num"><a href="/Bodegas?bodegaId=@b.Id" title="@b.Nombre">@b.Nombre</a></th>
+                    }
+                    <th scope="col">Total frente al mínimo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model.Plano)
+                {
+                    // La barra completa equivale al doble del mínimo; lo que pasa de ahí se muestra lleno.
+                    var tope = Math.Max(1m, f.StockMinimo > 0 ? f.StockMinimo * 2m : f.Total);
+                    var ancho = Math.Min(100m, 100m * f.Total / tope);
+                    <tr class="@(f.BajoMinimo ? "bajo" : "")">
+                        <th scope="row"><a class="con-sku" asp-page="/Kardex" asp-route-productoId="@f.ProductoId"><span class="sku">@f.Sku</span> @f.Producto</a></th>
+                        @for (var i = 0; i < Model.Bodegas.Count; i++)
+                        {
+                            var celda = f.Celdas[i];
+                            <td class="hueco @(celda is null or 0 ? "libre" : "")" data-t="@Model.Bodegas[i].Codigo">
+                                @if (celda is null)
+                                {
+                                    <span aria-label="Nunca ha tenido">0</span>
+                                }
+                                else
+                                {
+                                    <a href="/Kardex?productoId=@f.ProductoId&amp;bodegaId=@Model.Bodegas[i].Id">@Formato.Numero(celda.Value)</a>
+                                }
+                            </td>
+                        }
+                        <td class="total">
+                            <svg class="nivel" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="nivel-fondo" width="100" height="8" /><rect class="@(f.BajoMinimo ? "nivel-bajo" : "nivel-ok")" width="@Formato.Entero(ancho)" height="8" />@if (f.StockMinimo > 0)
+                            {<rect class="nivel-marca" x="49.5" width="1" height="8" />}</svg>
+                            <span><strong>@Formato.Numero(f.Total)</strong> @f.Unidad, mínimo @Formato.Numero(f.StockMinimo)@(f.BajoMinimo ? ". Reponer" : "")</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.TotalProductos > Model.Plano.Count)
+        {
+            <p><a href="/Productos">Ver los @Formato.Numero(Model.TotalProductos) productos</a></p>
+        }
+    </section>
 
-<section class="tarjeta">
-    <div class="titulo-seccion">
-        <h2>Últimos movimientos</h2>
-        <a href="/Movimientos">Ver todos</a>
-    </div>
-    <partial name="_TablaMovimientos" model="r.Ultimos" />
-</section>
+    <section class="bloque">
+        <div class="titulo-seccion">
+            <h2>Últimos movimientos</h2>
+            <a href="/Movimientos">Ver todos</a>
+        </div>
+        @if (r.Ultimos.Count == 0)
+        {
+            <p class="tenue">Aún no se registra ninguno. El primero suele ser una entrada de proveedor.</p>
+        }
+        else
+        {
+            <partial name="_TablaMovimientos" model="r.Ultimos" />
+        }
+    </section>
+}

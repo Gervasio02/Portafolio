@@ -52,12 +52,12 @@ async function vehiculoForm(v = null, seccion = null) {
       </div></details>
       <details class="form-sec" ${abierta('mant')}><summary>3. Kilometraje y mantención <span>cada cuánto se hace la mantención</span></summary><div class="form">
         ${campo('Kilometraje actual', numInput('km_actual', v?.km_actual || null, 'placeholder="Ej: 85.000"'), v ? 'Para el día a día use mejor “Registrar km”.' : 'Lo que marca el odómetro hoy.')}
-        ${campo(`Rendimiento esperado (km/l) ${help('Cuántos km debería recorrer con 1 litro según fábrica o su experiencia. Si el vehículo rinde 20% menos, el sistema avisa: puede ser una falla o mal uso del combustible.')}`, `<input name="rendimiento_ref" inputmode="decimal" value="${val('rendimiento_ref')}" placeholder="Ej: 10,5">`)}
+        ${campo(`Rendimiento esperado (km/l) ${help('Cuántos km debería recorrer con 1 litro según fábrica o su experiencia. Si el vehículo rinde 20% menos, el sistema avisa: puede ser una falla o mal uso del combustible.')}`, `<input name="rendimiento_ref" inputmode="decimal" value="${val('rendimiento_ref').replace('.', ',')}" placeholder="Ej: 10,5">`)}
         ${campo('Mantención cada (km)', numInput('intervalo_km', v?.intervalo_km ?? null, 'placeholder="10.000"'), 'Según el manual. Normalmente 10.000.')}
         ${campo('…o cada (meses)', `<input name="intervalo_meses" inputmode="numeric" value="${val('intervalo_meses')}" placeholder="6">`, 'Lo que ocurra primero.')}
         ${campo('Km de la última mantención', numInput('km_ult_servicio', v?.km_ult_servicio ?? null))}
         ${campo('Fecha de la última mantención', `<input name="fecha_ult_servicio" type="date" value="${val('fecha_ult_servicio')}">`)}
-        <p class="full hint" style="margin:0">💡 Al registrar un gasto de “Mantenimiento” marcado como preventivo, estos datos se actualizan solos.</p>
+        <p class="full hint" style="margin:0">Al registrar un gasto de “Mantenimiento” marcado como preventivo, estos datos se actualizan solos.</p>
       </div></details>
       <details class="form-sec" ${abierta('docs')}><summary>4. Documentos <span>fechas de vencimiento</span></summary><div class="form">
         ${campo('Permiso de circulación vence', `<input name="venc_permiso" type="date" value="${val('venc_permiso')}">`)}
@@ -81,7 +81,7 @@ async function vehiculoForm(v = null, seccion = null) {
       for (const k of ['km_actual', 'intervalo_km', 'km_ult_servicio', 'valor_compra']) data[k] = data[k] ? String(parseNum(data[k]) ?? data[k]) : '';
       if (v) {
         if (String(parseNum(data.km_actual) || 0) === String(v.km_actual || 0)) delete data.km_actual;
-        await api('/vehiculos/' + v.id, { method: 'PUT', body: data });
+        await conConfirmacion((confirmar) => api('/vehiculos/' + v.id, { method: 'PUT', body: { ...data, confirmar } }));
         await despuesDeGuardar('Vehículo actualizado');
       } else {
         const r = await api('/vehiculos', { method: 'POST', body: data });
@@ -170,7 +170,7 @@ async function kmForm(vPre = null) {
       const el = $('#kmDiff', d);
       if (!v || !k || !v.km_actual) { el.textContent = ''; return; }
       const dif = k - v.km_actual;
-      el.innerHTML = dif < 0 ? `<span style="color:var(--bad)">⚠ Es menor al último registro (${nf(v.km_actual)})</span>` : `+${nf(dif)} km desde el último registro`;
+      el.innerHTML = dif < 0 ? `<span style="color:var(--bad)">Es menor al último registro (${nf(v.km_actual)})</span>` : `+${nf(dif)} km desde el último registro`;
     };
     f.veh.addEventListener('input', diff); f.km.addEventListener('input', diff);
     if (v0) setTimeout(() => f.km.focus(), 50);
@@ -193,7 +193,7 @@ async function documentoForm(vehiculoId, campoDoc) {
     <h2>Documentos de ${esc(v.patente)}</h2>
     <p class="lead">Cuando renueve un documento, ingrese la <b>nueva fecha de vencimiento</b>. La alerta desaparece sola.</p>
     <form class="form" autocomplete="off">
-      ${docs.map((x) => campo(`${esc(x.nombre)} vence ${x.campo === campoDoc ? '⬅' : ''}`, `<input name="${x.campo}" type="date" value="${x.fecha || ''}">`, diasBadge(x.dias))).join('')}
+      ${docs.map((x) => campo(`${esc(x.nombre)} vence`, `<input name="${x.campo}" type="date" value="${x.fecha || ''}">`, diasBadge(x.dias))).join('')}
       <div class="full"><div class="form-error" role="alert"></div><div class="form-actions"><button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar fechas</button></div></div>
     </form>`, (d) => {
     if (campoDoc) setTimeout(() => $(`[name=${campoDoc}]`, d)?.focus(), 50);
@@ -261,7 +261,7 @@ async function conductorForm(c = null) {
       ${campo('Clase de licencia', `<select name="licencia_clase">${opt(o.licencias, c?.licencia_clase, '— Elegir —')}</select>`, 'B: autos y camionetas · A4/A5: camiones · C: motos')}
       ${campo('Licencia vence', `<input name="venc_licencia" type="date" value="${val('venc_licencia')}">`)}
       ${c ? campo('Estado', `<select name="activo">${opt([['1', 'Activo'], ['0', 'Inactivo (ya no trabaja / sin acceso a vehículos)']], c.activo ? '1' : '0')}</select>`, 'Al desactivarlo se libera su vehículo.') : ''}
-      ${campo('Asignar a vehículo', `<input name="veh" list="dl-veh2" placeholder="Opcional: escriba la patente">`, c?.vehiculos ? `Actualmente: <b>${esc(c.vehiculos)}</b>` : 'Puede hacerlo después desde la ficha del vehículo.')}
+      ${campo('Asignar a vehículo', `<input name="veh" list="dl-veh2" placeholder="Opcional: escriba la patente">`, c?.vehiculos ? `<span id="avisoAsig">Actualmente: <b>${esc(c.vehiculos)}</b></span>` : '<span id="avisoAsig">Puede hacerlo después desde la ficha del vehículo.</span>')}
       ${campo('Notas', `<textarea name="notas" rows="2">${val('notas')}</textarea>`, '', 'full')}
       <datalist id="dl-sedes">${o.sedes.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
       <datalist id="dl-veh2">${libres.map((v) => `<option value="${esc(etiquetaVeh(v))}">`).join('')}</datalist>
@@ -269,6 +269,13 @@ async function conductorForm(c = null) {
         ${c ? '<button type="button" class="btn-danger" id="bDelC" data-perm="eliminar" style="margin-right:auto">Eliminar</button>' : ''}
         <button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">${c ? 'Guardar cambios' : 'Agregar conductor'}</button></div></div>
     </form>`, (d) => {
+    // Asignar un vehículo que ya tiene conductor lo reemplaza: se avisa antes de guardar.
+    const avisoOriginal = $('#avisoAsig', d).innerHTML;
+    $('[name=veh]', d).addEventListener('input', (e) => {
+      const v = resolverVeh(e.target.value);
+      const actual = v?.conductor_id && v.conductor_id !== c?.id ? OPC.conductores.find((x) => x.id === v.conductor_id) : null;
+      $('#avisoAsig', d).innerHTML = actual ? `Hoy ${esc(v.patente)} está a cargo de <b>${esc(actual.nombre)}</b>. Al guardar cambia de conductor.` : avisoOriginal;
+    });
     if (c) $('#bDelC', d).onclick = async () => {
       if (!(await confirmDialog('Eliminar conductor', `Se eliminará a <b>${esc(c.nombre)}</b>. Sus vehículos quedarán sin conductor y sus incidentes pasados quedarán sin conductor asociado. Si ya no trabaja, es mejor marcarlo como <i>Inactivo</i>.`))) return;
       await api('/conductores/' + c.id, { method: 'DELETE' }); await despuesDeGuardar('Conductor eliminado');
@@ -379,7 +386,7 @@ function usuarioForm(u = null, alGuardar) {
 function mostrarEnlaceUsuario(enlace, usuario) {
   openModal(`
     <h2>Enlace privado de acceso</h2>
-    <p class="lead">Comparta el enlace y el usuario <strong>${esc(usuario)}</strong> por un canal privado. El enlace vence en 24 horas y se puede usar una sola vez.</p>
+    <p class="lead">Comparta el enlace y el usuario <strong>${esc(usuario)}</strong> por un canal privado. El enlace vence en 24 horas y se puede usar una sola vez.${ME.demo ? ' En la demostración funciona solo en este navegador, mientras no cierre la sesión.' : ''}</p>
     <div class="form">
       ${campo('Enlace', `<input id="enlace-usuario" type="text" readonly value="${esc(enlace)}">`, '', 'full')}
       <div class="full"><p id="estado-copia" class="small" role="status"></p><div class="form-actions"><button type="button" data-close>Cerrar</button><button type="button" class="btn-primary" id="copiar-enlace">Copiar enlace</button></div></div>
@@ -403,7 +410,7 @@ async function resolverAlerta(a) {
     case 'mantencion': return gastoForm({ vehiculo_id: a.vehiculo_id, categoria: 'Mantenimiento', preventivo: true });
     case 'documento': return documentoForm(a.vehiculo_id, a.campo);
     case 'km': { const o = await opciones(); return kmForm(o.vehiculos.find((v) => v.id === a.vehiculo_id)); }
-    case 'ficha': { const d = await api('/vehiculos/' + a.vehiculo_id); return vehiculoForm(d.vehiculo, a.mensaje.includes('conductor') ? 'asig' : 'id'); }
+    case 'ficha': { const d = await api('/vehiculos/' + a.vehiculo_id); return vehiculoForm(d.vehiculo, a.seccion || (a.mensaje.includes('conductor') ? 'asig' : 'id')); }
     case 'gastos': location.hash = `#/vehiculos/${a.vehiculo_id}?tab=gastos`; return;
     case 'licencia': { const cs = await api('/conductores'); return conductorForm(cs.find((c) => c.id === a.conductor_id)); }
     case 'incidente': { const is = await api('/incidentes?vehiculo_id=' + a.vehiculo_id); return incidenteForm(is.find((i) => i.id === a.incidente_id)); }

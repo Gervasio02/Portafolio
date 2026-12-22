@@ -13,6 +13,11 @@ enum Role {
   VIEWER
 }
 
+enum AccountRole {
+  USER
+  ADMIN
+}
+
 enum Priority {
   LOW
   MEDIUM
@@ -25,11 +30,22 @@ model User {
   email        String          @unique @db.VarChar(254)
   passwordHash String
   createdAt    DateTime        @default(now())
+  accountRole  AccountRole     @default(USER)
+  disabledAt   DateTime?
+  lastLoginAt  DateTime?
+  mustChangePassword Boolean   @default(false)
+  passwordChangedAt DateTime?
+  isDemo       Boolean         @default(false) // Persona ficticia de demostración
+  readOnly     Boolean         @default(false) // Cuenta compartida: solo consulta
+  expiresAt    DateTime? // Espacio temporal de un visitante
   memberships  Membership[]
   sessions     Session[]
   assignedCards Card[]
   activities Activity[]
   notificationReads NotificationRead[]
+  adminEvents AdminEvent[]
+
+  @@index([expiresAt])
 }
 
 model Session {
@@ -41,6 +57,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Board {
@@ -120,6 +137,7 @@ model Activity {
   board     Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
   actor     User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
   @@index([boardId, cardId, createdAt])
+  @@index([boardId, createdAt])
 }
 
 model NotificationRead {
@@ -128,4 +146,15 @@ model NotificationRead {
   readAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([userId, key])
+}
+
+model AdminEvent {
+  id        String @id @default(uuid()) @db.Uuid
+  actorId   String? @db.Uuid
+  actorName String @default("Servidor") @db.VarChar(80) // Se conserva aunque la cuenta se borre
+  action    String @db.VarChar(40)
+  detail    String @db.VarChar(400)
+  createdAt DateTime @default(now())
+  actor     User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
 }

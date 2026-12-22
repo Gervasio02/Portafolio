@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Acceso | Control de Flota</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script src="/js/tema.js"></script>
-  <link rel="stylesheet" href="/tema.css?v=1.0.7">
-  <link rel="stylesheet" href="/portal.css?v=1.0.7">
-  <link rel="stylesheet" href="/acceso.css?v=1.0.7">
-  <link rel="stylesheet" href="/contrasena.css?v=1.0.7">
-  <link rel="stylesheet" href="/avisos.css">
+  <link rel="stylesheet" href="/tema.css?v=1.1.0">
+  <link rel="stylesheet" href="/portal.css?v=1.1.0">
+  <link rel="stylesheet" href="/acceso.css?v=1.1.0">
+  <link rel="stylesheet" href="/contrasena.css?v=1.1.0">
+  <link rel="stylesheet" href="/avisos.css?v=1.1.0">
   <script src="/js/contrasena.js" defer></script>
-  <script src="/js/humano.js?v=1.0.7" defer></script>
+  <script src="/js/humano.js?v=1.1.0" defer></script>
   <script src="/js/avisos.js" defer></script>
-  <script src="/js/publico.js?v=1.0.7" defer></script>
+  <script src="/js/publico.js?v=1.1.0" defer></script>
 </head>
 <body class="access">
   <header class="site-header">
@@ -33,10 +34,15 @@
       <h1 id="accessTitle" tabindex="-1">Iniciar sesión</h1>
       <p id="accessDescription">Ingrese con su nombre de usuario.</p>
       <div class="demo-acceso" id="demoAccess" hidden>
-        <p><strong>Demostración del portafolio.</strong> Entra sin cuenta y prueba con una flota ficticia: patentes DEMO, personas y montos inventados. Los cambios se borran cuando la app se reinicia.</p>
-        <button class="button primary" type="button" id="demoLogin">Entrar como invitado</button>
-        <p class="demo-o">o ingresa con tu cuenta:</p>
+        <div class="perfiles">
+          <button type="button" class="perfil" data-entrar="admin"><strong>Administrador</strong><span>Registra, elimina, administra usuarios y ve quién hizo qué.</span></button>
+          <button type="button" class="perfil" data-entrar="editor"><strong>Operador</strong><span>Carga gastos, kilometraje, incidentes y fechas de documentos. No elimina.</span></button>
+          <button type="button" class="perfil" data-entrar="lector"><strong>Consulta</strong><span>Mira indicadores y descarga reportes, sin cambiar datos.</span></button>
+        </div>
+        <p>La flota es ficticia. Usted recibe su propia copia: nadie más ve sus cambios y se borran al salir o tras 45 minutos sin uso.</p>
       </div>
+      <details class="login-demo" id="loginDemo">
+      <summary>Entrar con un usuario que creó en la demostración</summary>
       <form method="post" action="/acceso" id="loginForm">
         <label><span id="loginIdentifier">Usuario</span><input name="usuario" autocomplete="username" autocapitalize="none" maxlength="254" required></label>
         <div>
@@ -50,6 +56,7 @@
         <div class="account-links" id="emailLinks" hidden><a href="#registrar">Crear cuenta</a><a href="#recuperar">Olvidé mi contraseña</a></div>
         <p class="turnstile-notice" id="managedAccess" hidden>Para crear una cuenta o recuperar el acceso, solicite un enlace a su administrador.</p>
       </form>
+      </details>
       <form method="post" action="/acceso" id="registerForm" hidden>
         <label>Correo electrónico<input name="email" type="email" autocomplete="email" autocapitalize="none" maxlength="254" required></label>
         <button class="button primary" type="submit">Enviar enlace de verificación</button>

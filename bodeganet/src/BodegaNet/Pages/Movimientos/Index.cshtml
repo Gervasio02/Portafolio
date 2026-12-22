@@ -2,6 +2,7 @@
 @model IndexModel
 @{
     ViewData["Title"] = "Movimientos";
+    var p = Model.Paginas;
 }
 <div class="titulo-pagina">
     <h1>Movimientos</h1>
@@ -10,7 +11,7 @@
         <partial name="_AccionesMovimiento" />
     }
 </div>
-<form method="get" class="tarjeta filtros">
+<form method="get" class="filtros">
     <div class="campo">
         <label asp-for="ProductoId">Producto</label>
         <select asp-for="ProductoId" asp-items="Model.OpcionesProductos"><option value="">Todos</option></select>
@@ -23,11 +24,33 @@
         <label asp-for="Tipo">Tipo</label>
         <select asp-for="Tipo" asp-items="Model.OpcionesTipo"><option value="">Todos</option></select>
     </div>
+    <div class="campo">
+        <label asp-for="Desde">Desde</label>
+        <input asp-for="Desde" type="date" />
+    </div>
+    <div class="campo">
+        <label asp-for="Hasta">Hasta</label>
+        <input asp-for="Hasta" type="date" />
+    </div>
     <div class="acciones">
         <button type="submit" class="boton boton-secundario">Filtrar</button>
+        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
     </div>
 </form>
-<section class="tarjeta">
-    <p class="tenue">Se muestran los @IndexModel.Limite movimientos más recientes que cumplen el filtro.</p>
+@if (Model.Desde > Model.Hasta)
+{
+    <p class="aviso aviso-atencion" role="status">La fecha «Desde» es posterior a «Hasta»: invierte el rango para ver resultados.</p>
+}
+@if (p.Total == 0)
+{
+    <section class="vacio">
+        <h2>Ningún movimiento cumple estos filtros</h2>
+        <p>Prueba con otro rango de fechas o <a asp-page="/Movimientos/Index">quita los filtros</a>.</p>
+    </section>
+}
+else
+{
+    <p class="tenue">Del @Formato.Numero(p.Desde) al @Formato.Numero(p.Hasta) de @Formato.Numero(p.Total), primero los más recientes.</p>
     <partial name="_TablaMovimientos" model="Model.Filas" />
-</section>
+    <partial name="_Paginas" model="p" />
+}

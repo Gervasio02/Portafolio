@@ -4,8 +4,10 @@ const { production, validEmail, emailMode } = require('./config');
 const { SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 const port = Number(process.env.SMTP_PORT || 465);
 const localCapture = !production && process.env.SMTP_LOCAL_CAPTURE === '1' && SMTP_HOST === '127.0.0.1';
-const configured = emailMode !== '0' && !!(SMTP_HOST && (localCapture || (SMTP_USER && SMTP_PASS)) && validEmail(SMTP_FROM));
-if (emailMode !== '0' && (production || emailMode === '1') && !configured) throw new Error('Configure SMTP_HOST, SMTP_USER, SMTP_PASS y SMTP_FROM.');
+// En la demostración cualquiera puede ser administrador: nunca se envían correos.
+const demo = process.env.FLOTA_DEMO === '1';
+const configured = !demo && emailMode !== '0' && !!(SMTP_HOST && (localCapture || (SMTP_USER && SMTP_PASS)) && validEmail(SMTP_FROM));
+if (!demo && emailMode !== '0' && (production || emailMode === '1') && !configured) throw new Error('Configure SMTP_HOST, SMTP_USER, SMTP_PASS y SMTP_FROM.');
 if (configured && ![465, 587].includes(port) && !localCapture) throw new Error('Use SMTP_PORT=465 para TLS o 587 para STARTTLS.');
 
 const transport = configured && nodemailer.createTransport({

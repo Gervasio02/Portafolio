@@ -1,1 +1,147 @@
-.task-calendar{margin:1rem 0}.task-calendar>label{display:flex;align-items:center;gap:1rem}.calendar-scroll{overflow-x:auto}.task-calendar table{width:100%;min-width:650px;table-layout:fixed;border-collapse:collapse}.task-calendar caption{text-transform:capitalize;font-size:1.3rem;padding:1rem;text-align:left}.task-calendar th,.task-calendar td{border:1px solid #80909d;padding:.45rem}.task-calendar td{vertical-align:top;height:100px}.task-calendar button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin:.4rem 0;padding:.45rem;border:1px solid #80909d;background:transparent;color:inherit;border-radius:.3rem;cursor:pointer}.task-calendar small{display:block}.task-calendar :focus-visible{outline:3px solid #527fe8;outline-offset:2px}
+.task-calendar {
+  display: grid;
+  gap: 16px;
+}
+.calendar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-bar .button[aria-label] {
+  width: 44px;
+  padding: 0;
+}
+.calendar-bar label {
+  flex: 0 1 200px;
+}
+.task-calendar table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.task-calendar caption {
+  padding-bottom: 8px;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 650;
+  text-align: left;
+}
+.task-calendar caption::first-letter {
+  text-transform: uppercase;
+}
+.task-calendar th {
+  padding: 6px 8px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+.task-calendar td {
+  height: 104px;
+  padding: 8px;
+  vertical-align: top;
+  background: var(--panel);
+}
+.task-calendar .outside {
+  background: transparent;
+}
+.task-calendar .today {
+  background: var(--today-bg);
+}
+.today .now {
+  color: var(--today);
+  font-weight: 650;
+}
+.weekday {
+  display: none;
+}
+.task-calendar td button {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-left: 4px solid var(--accent);
+  border-radius: 2px 6px 6px 2px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.task-calendar td .due-late {
+  border-left-color: var(--high);
+  background: var(--late-bg);
+  color: var(--late);
+}
+.task-calendar td .due-today {
+  border-left-color: var(--medium);
+  background: var(--panel);
+}
+.task-calendar td .due-closed {
+  border-left-color: var(--ok);
+  background: var(--sunken);
+}
+.task-calendar small {
+  display: block;
+  font-size: inherit;
+}
+.unplanned {
+  display: grid;
+  gap: 8px;
+}
+.unplanned ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.unplanned button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+/* En el teléfono el mes se lee como agenda: solo los días con entregas. */
+@media (max-width: 760px) {
+  .task-calendar table,
+  .task-calendar caption,
+  .task-calendar tbody,
+  .task-calendar tr,
+  .task-calendar td {
+    display: block;
+  }
+  .task-calendar thead,
+  .task-calendar .outside,
+  .task-calendar .free:not(.today) {
+    display: none;
+  }
+  .task-calendar td {
+    height: auto;
+    margin-bottom: 8px;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  .task-calendar td button {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .weekday {
+    display: inline;
+  }
+  .calendar-bar label {
+    flex: 1 1 100%;
+  }
+}
+
+.unplanned-title {
+  font-size: 1rem;
+}

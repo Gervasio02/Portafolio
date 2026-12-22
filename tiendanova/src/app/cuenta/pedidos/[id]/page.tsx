@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/session";
-import { db } from "@/lib/db";
-import { money } from "@/lib/commerce";
-import { addressSchema } from "@/lib/validation";
-import { cancelMyOrder } from "@/app/actions";
-import { ReturnRequestForm } from "@/components/forms";
+import { CancelOrder, ReturnRequestForm } from "@/components/customer-forms";
+import { OrderItems } from "@/components/order-items";
 import { OrderTimeline } from "@/components/order-timeline";
+import { returnDays, returnDeadline, shortId } from "@/lib/commerce";
+import { longDate } from "@/lib/dates";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { statusNames } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "Detalle del pedido",
   robots: { index: false },
+};
+const returnNames = {
+  REQUESTED: "La tienda está revisando tu solicitud.",
+  APPROVED: "La tienda aprobó la devolución. No hay reembolso: el pago era simulado.",
+  REJECTED: "La tienda rechazó la devolución.",
 };
 
 export default async function OrderPage({
@@ -24,83 +29,85 @@ export default async function OrderPage({
 }) {
   const [{ id }, user, { confirmado }] = await Promise.all([
     params,
-    requireUser(),
+    requireUser("cuenta"),
     searchParams,
   ]);
   const order = await db.order.findFirst({
     where: { id, userId: user.id },
-    include: { items: true, returnRequest: true },
+    include: {
+      items: true,
+      returnRequest: true,
+      events: { orderBy: { createdAt: "asc" } },
+    },
   });
   if (!order) notFound();
-  const address = addressSchema.safeParse(order.address);
+  const deadline = returnDeadline(order);
+  const request = order.returnRequest;
   return (
-    <section className="wrap order-page workpage">
-      <Link href="/cuenta" className="text-link back-link">
-        <ArrowLeft size={16} /> Volver a mi cuenta
-      </Link>
-      {confirmado === "1" && (
-        <div role="status" className="success-banner">
-          <CheckCircle2 size={24} /> Compra de prueba confirmada
-        </div>
-      )}
-      <p className="eyebrow">Pedido</p>
-      <h1>{order.id.slice(-8).toUpperCase()}</h1>
-      <OrderTimeline status={order.status} />
-      {order.status === "PAID" && (
-        <form action={cancelMyOrder}>
-          <input type="hidden" name="id" value={order.id} />
-          <button type="submit">Cancelar pedido de prueba</button>
-        </form>
-      )}
-      {order.status === "DELIVERED" && !order.returnRequest && (
-        <ReturnRequestForm orderId={order.id} />
-      )}
-      {order.returnRequest && (
-        <section className="panel">
-          <h2>Devolución</h2>
-          <p>
-            Estado:{" "}
-            {order.returnRequest.status === "REQUESTED"
-              ? "En revisión"
-              : order.returnRequest.status === "APPROVED"
-                ? "Aprobada"
-                : "Rechazada"}
-          </p>
-          <p>{order.returnRequest.reason}</p>
-          {order.returnRequest.adminNote && (
-            <p>Respuesta: {order.returnRequest.adminNote}</p>
-          )}
-        </section>
-      )}
-      <div className="panel">
-        <h2>Resumen de compra</h2>
-        <ul className="clean-list order-items">
-          {order.items.map((item) => (
-            <li key={item.id}>
-              <span>
-                {item.name}
-                {item.variantName ? ` · ${item.variantName}` : ""} ×{" "}
-                {item.quantity}
-              </span>
-              <strong>{money(item.price * item.quantity)}</strong>
-            </li>
-          ))}
-        </ul>
-        {order.discount > 0 && (
-          <p>
-            Descuento {order.coupon}: −{money(order.discount)}
-          </p>
-        )}
-        <p className="summary-line">
-          <strong>Total</strong>
-          <strong>{money(order.total)}</strong>
+    <section className="wrap page">
+      <nav aria-label="Ruta" className="crumbs">
+        <Link href="/cuenta">Mi cuenta</Link>
+      </nav>
+      {confirmado === "1" && order.status === "PAID" && (
+        <p role="status" className="notice good">
+          Compra de prueba confirmada. No se cobró nada.
         </p>
-        {address.success && (
-          <p className="muted">
-            Dirección: {address.data.street}, {address.data.city},{" "}
-            {address.data.region}
-          </p>
-        )}
+      )}
+      <div className="heading">
+        <div>
+          <h1>Pedido {shortId(order.id)}</h1>
+          <p className="muted">Hecho el {longDate(order.createdAt)}</p>
+        </div>
+        <span className={`status ${order.status}`}>
+          {statusNames[order.status]}
+        </span>
+      </div>
+      <div className="split">
+        <div className="stack loose">
+          <OrderTimeline status={order.status} events={order.events} />
+          {(order.carrier || order.trackingCode) && (
+            <p className="notice info">
+              {order.carrier && <>Lo lleva {order.carrier}. </>}
+              {order.trackingCode && (
+                <>
+                  Código de seguimiento: <strong>{order.trackingCode}</strong>
+                </>
+              )}
+            </p>
+          )}
+          {request && (
+            <section className="block" aria-labelledby="return-title">
+              <h2 id="return-title">Devolución</h2>
+              <p>{returnNames[request.status]}</p>
+              <p className="muted">Tu motivo: {request.reason}</p>
+              {request.adminNote && (
+                <p>Respuesta de la tienda: {request.adminNote}</p>
+              )}
+            </section>
+          )}
+          {order.status === "PAID" && (
+            <div className="stack">
+              <p className="muted">
+                Puedes cancelar mientras la tienda no lo despache.
+              </p>
+              <CancelOrder id={order.id} />
+            </div>
+          )}
+          {order.status === "DELIVERED" &&
+            !request &&
+            (deadline > new Date() ? (
+              <ReturnRequestForm
+                orderId={order.id}
+                deadline={longDate(deadline)}
+              />
+            ) : (
+              <p className="muted">
+                El plazo de {returnDays} días para devolverlo terminó el{" "}
+                {longDate(deadline)}.
+              </p>
+            ))}
+        </div>
+        <OrderItems order={order} />
       </div>
     </section>
   );

@@ -31,21 +31,66 @@ public static class SemillaDemo
         new("OFI-001", "Resma papel carta 75 g", "resma", 25, 100, 3990m, 60, 4150m, 30, 28, 50, 20),
     ];
 
+    public const string CorreoBodeguero = "bodega@bodeganet.test";
+    public const string CorreoConsulta = "consulta@bodeganet.test";
+
     /// <summary>Credenciales ficticias de la demo (también están en el README).</summary>
     public static readonly (string Correo, string Nombre, string Rol, string Clave)[] UsuariosDemo =
     [
         ("admin@bodeganet.test", "Ana Administradora", Roles.Administrador, "Admin.Demo2026"),
-        ("bodega@bodeganet.test", "Bruno Bodeguero", Roles.Bodeguero, "Bodega.Demo2026"),
-        ("consulta@bodeganet.test", "Carla Consulta", Roles.Consulta, "Consulta.Demo2026"),
+        (CorreoBodeguero, "Bruno Bodeguero", Roles.Bodeguero, "Bodega.Demo2026"),
+        (CorreoConsulta, "Carla Consulta", Roles.Consulta, "Consulta.Demo2026"),
     ];
 
     public static async Task PrepararAsync(IServiceProvider servicios, CancellationToken ct = default)
     {
+        var config = servicios.GetRequiredService<IConfiguration>();
+        var modo = config.Modo();
+        using (var principal = servicios.CreateScope())
+        {
+            var proveedor = principal.ServiceProvider;
+            var db = proveedor.GetRequiredService<BodegaDbContext>();
+            await db.Database.MigrateAsync(ct);
+            if (modo == ModoApp.Compartida)
+            {
+                await SembrarAsync(proveedor, Roles.Bodeguero, ct);
+            }
+
+            if (modo == ModoApp.Empresa)
+            {
+                await CerrarCuentasDemoAsync(db, ct);
+            }
+
+            await AsegurarAdministradorAsync(proveedor, config, modo, ct);
+        }
+
+        if (modo == ModoApp.Demo)
+        {
+            await PrepararPlantillaAsync(servicios, ct);
+        }
+    }
+
+    /// <summary>Base de ejemplo que se copia para cada visitante.</summary>
+    private static async Task PrepararPlantillaAsync(IServiceProvider servicios, CancellationToken ct)
+    {
+        servicios.GetRequiredService<ServicioEspacios>().Vaciar();
         using var alcance = servicios.CreateScope();
         var proveedor = alcance.ServiceProvider;
+        proveedor.GetRequiredService<SesionActual>().EspacioId = ServicioEspacios.Plantilla;
         var db = proveedor.GetRequiredService<BodegaDbContext>();
         await db.Database.MigrateAsync(ct);
 
+        // Es una base desechable: se escribe sin esperar al disco para arrancar antes,
+        // y sin WAL, para que el archivo principal contenga todo al copiarlo.
+        await db.Database.OpenConnectionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE; PRAGMA synchronous=OFF;", ct);
+        await SembrarAsync(proveedor, Roles.Administrador, ct);
+        await db.Database.CloseConnectionAsync();
+    }
+
+    private static async Task SembrarAsync(IServiceProvider proveedor, string rolInvitado, CancellationToken ct)
+    {
+        var db = proveedor.GetRequiredService<BodegaDbContext>();
         if (!await db.Usuarios.AnyAsync(ct))
         {
             var hasher = proveedor.GetRequiredService<IPasswordHasher<Usuario>>();
@@ -53,17 +98,52 @@ public static class SemillaDemo
             {
                 var usuario = new Usuario { Correo = correo, Nombre = nombre, Rol = rol };
                 usuario.ClaveHash = hasher.HashPassword(usuario, clave);
+                usuario.RenovarSello();
                 db.Usuarios.Add(usuario);
             }
 
             // El invitado no tiene clave: solo se entra con el botón del login.
-            db.Usuarios.Add(new Usuario { Correo = ServicioUsuarios.CorreoInvitado, Nombre = "Invitado", Rol = Roles.Bodeguero });
+            db.Usuarios.Add(new Usuario { Correo = ServicioUsuarios.CorreoInvitado, Nombre = "Invitado", Rol = rolInvitado });
             await db.SaveChangesAsync(ct);
         }
 
         if (!await db.Productos.AnyAsync(ct))
         {
             await SembrarInventarioAsync(db, proveedor.GetRequiredService<ServicioInventario>(), ct);
+        }
+    }
+
+    /// <summary>Las claves de demo son públicas: en uso real esas cuentas no pueden quedar abiertas.</summary>
+    private static async Task CerrarCuentasDemoAsync(BodegaDbContext db, CancellationToken ct)
+    {
+        var correos = UsuariosDemo.Select(u => u.Correo).Append(ServicioUsuarios.CorreoInvitado).ToList();
+        foreach (var usuario in await db.Usuarios.Where(u => u.Activo && correos.Contains(u.Correo)).ToListAsync(ct))
+        {
+            usuario.Activo = false;
+            usuario.RenovarSello();
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Crea la primera cuenta propia desde el entorno. Si ya existe no se toca:
+    /// reiniciar la app nunca repone una clave que después se cambió.
+    /// </summary>
+    private static async Task AsegurarAdministradorAsync(IServiceProvider proveedor, IConfiguration config, ModoApp modo, CancellationToken ct)
+    {
+        var db = proveedor.GetRequiredService<BodegaDbContext>();
+        var correo = config["BODEGANET_ADMIN_CORREO"]?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(correo) && !await db.Usuarios.AnyAsync(u => u.Correo == correo, ct))
+        {
+            await proveedor.GetRequiredService<ServicioUsuarios>()
+                .CrearAsync("Administrador", correo, Roles.Administrador, config["BODEGANET_ADMIN_CLAVE"], ct);
+        }
+
+        if (modo == ModoApp.Empresa && !await db.Usuarios.AnyAsync(u => u.Activo && u.Rol == Roles.Administrador, ct))
+        {
+            throw new InvalidOperationException(
+                "El modo empresa necesita un administrador. Define BODEGANET_ADMIN_CORREO y BODEGANET_ADMIN_CLAVE.");
         }
     }
 

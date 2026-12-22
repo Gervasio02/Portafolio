@@ -8,7 +8,8 @@
     <a href="/Movimientos">Volver a movimientos</a>
 </div>
 <div class="rejilla-form">
-    <form method="post" class="tarjeta formulario" novalidate>
+    <form method="post" class="formulario" novalidate>
+        <input type="hidden" asp-for="OperacionId" />
         <p class="tenue">Elige qué llegó, en qué bodega se guardará y cuánto costó cada unidad.</p>
         <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
         <div class="campo">
@@ -30,17 +31,18 @@
             </div>
             <div class="campo">
                 <label asp-for="Datos.CostoUnitario"></label>
-                <input asp-for="Datos.CostoUnitario" type="number" min="0.01" step="0.01" inputmode="decimal" />
+                <input asp-for="Datos.CostoUnitario" type="text" inputmode="decimal" maxlength="24" autocomplete="off" placeholder="1.250 o 1.250,50" />
                 <span asp-validation-for="Datos.CostoUnitario" class="error"></span>
             </div>
         </div>
+        <p id="total-entrada" class="disponibilidad" role="status" aria-atomic="true"></p>
         <div class="campo">
             <label asp-for="Datos.Referencia"></label>
             <input asp-for="Datos.Referencia" placeholder="Factura 1234" />
             <span asp-validation-for="Datos.Referencia" class="error"></span>
         </div>
         <div class="acciones">
-            <button type="submit" class="boton">Registrar entrada</button>
+            <button type="submit" class="boton">Recibir productos</button>
         </div>
     </form>
     <partial name="_Saldos" model="Model.Saldos" />

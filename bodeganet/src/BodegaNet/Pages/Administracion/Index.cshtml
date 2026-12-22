@@ -1,0 +1,32 @@
+@page
+@model BodegaNet.Pages.Administracion.IndexModel
+@{
+    ViewData["Title"] = "Administración";
+}
+<div class="titulo-pagina"><h1>Administración</h1></div>
+<ul class="secciones">
+    <li>
+        <h2><a asp-page="/Administracion/Usuarios/Index">Usuarios y roles</a></h2>
+        <p>@Formato.Numero(Model.Activos) cuentas activas, @Formato.Numero(Model.Administradores) con rol Administrador.</p>
+        <a asp-page="/Administracion/Usuarios/Nuevo">Crear una cuenta</a>
+    </li>
+    <li>
+        <h2><a asp-page="/Bodegas/Index">Bodegas</a></h2>
+        <p>@Formato.Numero(Model.Bodegas) abiertas. Edita sus datos o cierra las que ya no usas.</p>
+        <a asp-page="/Bodegas/Nueva">Crear una bodega</a>
+    </li>
+    <li>
+        <h2><a asp-page="/Productos/Index">Productos</a></h2>
+        <p>@Formato.Numero(Model.Productos) activos. Define el SKU, la unidad y el stock mínimo.</p>
+        <a asp-page="/Productos/Editar">Crear un producto</a>
+    </li>
+    <li>
+        <h2><a asp-page="/Administracion/Actividad">Registro de actividad</a></h2>
+        <p>Quién entró, qué movió y qué cambió, con fecha y hora.</p>
+        <a asp-page="/Administracion/Actividad" asp-route-categoria="Usuario">Ver cambios de cuentas</a>
+    </li>
+</ul>
+<section class="bloque">
+    <h2>Lo último que pasó</h2>
+    <partial name="/Pages/Administracion/_Actividades.cshtml" model="Model.Ultimas" />
+</section>
