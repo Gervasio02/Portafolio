@@ -23,7 +23,7 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 | `bodeganet/`      | .NET 10, ASP.NET Core Razor Pages, EF Core, PostgreSQL/SQLite | Azure Container Apps |
 | `flota/`         | Rentacar: Node.js 24, node:sqlite, Docker (demo con datos ficticios) | Azure Container Apps |
 | `modernizador/`   | .NET 10, ASP.NET Core Razor Pages y código original de OpenCBS (.NET Framework 4.0) | Azure Container Apps |
-| `caja/`           | C#, .NET 10, WPF, SQLite (escritorio para Windows) | `.zip` portable en GitHub Releases; no va a Azure |
+| Caja (repositorio privado `Gervasio02/caja`) | C#, .NET 10, WPF, SQLite (escritorio para Windows) | Instalador en Releases de este repositorio; no va a Azure |
 | `asistente/`      | Red neuronal en Python/NumPy (chat del portal) | Se entrena en CI y se publica con `portal/` |
 | `tests/interrogatorio/` | Playwright para todo `portal/`         | CI                                |
 
@@ -179,47 +179,22 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
 - Al cambiar una app, actualiza su `README.md` (ejecución, puertos,
   migraciones, credenciales de demo).
 
-## Caja: perfiles y claves de demostración
+## Apps de Windows y suscripciones
 
-`caja/` es una app de escritorio: no tiene URL ni ruta de salud, así que no va en
-`portal/apps.js`. `caja.yml` la prueba en Windows en cada cambio y, al subir la etiqueta
-`caja-v<versión>`, publica en Releases el .zip que descarga el portal.
+El código de Caja y de las próximas apps de Windows vive en repositorios **privados**. Caja
+está en `Gervasio02/caja`, copia local `C:\Users\gerva\Developer\Personal\Caja`, con sus
+propias reglas en su `AGENTS.md`. Aquí solo quedan su página, sus capturas y el instalador en
+Releases: no traigas su código de vuelta.
 
-Los cinco negocios de demostración son ficticios y comparten las mismas claves:
-
-| Perfil  | Persona  | PIN    | Qué puede hacer                                        |
-| ------- | -------- | ------ | ------------------------------------------------------ |
-| Dueño   | Marta    | `2580` | Todo                                                   |
-| Cajero  | Benjamín | `1470` | Vender, cobrar, fiar dentro del límite, recibir abonos y manejar la caja |
-
-El cajero necesita el PIN del dueño para anular o devolver, cambiar precios, pasar el
-tope de descuento, fiar sobre el límite, corregir stock, editar productos, ver
-ganancias, cambiar ajustes, recuperar respaldos y borrar los datos de un cliente.
-
-| Rubro         | `--demo`       | Negocio ficticio         | Carpeta de datos (`%USERPROFILE%`) |
-| ------------- | -------------- | ------------------------ | ---------------------------- |
-| Almacén       | `Almacen`      | Almacén Don Lucho        | `Caja-demo\almacen`      |
-| Ferretería    | `Ferreteria`   | Ferretería La Tuerca     | `Caja-demo\ferreteria`   |
-| Pescadería    | `Pescaderia`   | Pescadería Caleta Sur    | `Caja-demo\pescaderia`   |
-| Comida rápida | `ComidaRapida` | El Carrito de la Esquina | `Caja-demo\comidarapida` |
-| Otro          | `Otro`         | Bazar Todo Junto         | `Caja-demo\otro`         |
-
-Al abrir `Caja.exe` a secas y sin datos, la pantalla inicial ofrece estos cinco negocios y,
-aparte, «Usarla en mi negocio». Para ir directo a uno, desde `caja/` y después de publicar:
-`.\publicado\Caja\Caja.exe --demo Almacen`. Todas las copias del programa comparten esa
-carpeta. Para partir de cero, cierra la app y borra la carpeta del rubro. Para pruebas
-que no deban tocarla, agrega `--datos .\datos-prueba\<nombre>`.
-
-- La entrada muestra rol y PIN solo en los negocios de demostración. En un negocio real no
-  deben aparecer nunca: hay pruebas de eso y no se quitan.
-- No uses teclas F para nada nuevo: en muchos notebooks apagan el wifi o el brillo. Cobrar
-  es Ctrl + Enter.
-- La app se llama **Caja**. Si existe `%LOCALAPPDATA%\Caja de Barrio`, sigue leyendo esos
-  datos: no quites esa compatibilidad.
-- Estos PIN son solo para la demostración. En un negocio real, el primer uso pide
-  crear los propios: nunca los reutilices ni escribas aquí claves o códigos de
-  recuperación de un cliente.
-- La boleta dice siempre «Simulación · sin validez tributaria». No quites ese texto.
+- Toda app de Windows parte con 7 días de prueba y después necesita una suscripción que
+  Gervasio activa desde Sereno. El contrato está en `labs/SUSCRIPCIONES.md` y el módulo
+  reutilizable, en `src/Suscripcion` del repositorio de Caja.
+- Las apps con suscripción son Caja y Cuadra (`Gervasio02/cuadra`). Una nueva se suma en `APPS` de
+  `labs/app/suscripciones.py` antes de publicarla.
+- `portal/suscripciones.json` dice a las apps ya instaladas dónde está el servidor. Si cambia
+  de dirección, se actualiza ahí; no lo borres ni cambies su forma.
+- No publiques sin la clave correcta ni cambies `SUSCRIPCIONES_FIRMA`: las apps instaladas
+  dejarían de reconocer sus permisos.
 
 ## Usuarios de demostración
 
@@ -286,8 +261,6 @@ solo existe si se definen sus claves en el servidor.
 | BodegaNet            | `bodeganet`: `dotnet test BodegaNet.sln && dotnet format BodegaNet.sln --verify-no-changes` (con `BODEGANET_PRUEBAS_POSTGRES` prueba también en PostgreSQL) |
 | Rentacar             | `flota`: `npm ci && npm test`                                         |
 | Modernizador         | `modernizador`: `dotnet build antiguo/motor/OpenCBS.Engine.csproj -c Release && dotnet test pruebas/Pruebas.csproj -c Release`; el resto, en su README |
-| Caja                 | `caja` (solo Windows, SDK de .NET 10): `dotnet test tests/Caja.Pruebas` y `dotnet test tests/Caja.PruebasEscritorio` |
-| Publicar Caja        | `caja`: `.\scripts\publicar.ps1` (con `-Dotnet <ruta>` si el SDK no está en el PATH) |
 | Asistente            | raíz: `pip install -r asistente/requirements.txt && python -m pytest -q asistente/tests` |
 
 Si no puedes ejecutar algo (por ejemplo, falta PostgreSQL), dilo en el PR con
@@ -310,10 +283,9 @@ Antes de dar por terminado un cambio en `portal/`, revísalo en 1440, 390 y
   `VAR=valor`, que se ve en Azure.
 - Publica primero las apps y después `portal/`, en PR distintos: el portal espera
   las rutas de salud nuevas.
-- `caja/` no va a Azure. Para publicar una versión: sube el número en
-  `caja/Directory.Build.props`, fusiona, crea la etiqueta `caja-v<versión>` y, cuando
-  exista la descarga, cambia el enlace en `portal/casos/caja/index.html`. `caja/publicado/` y
-  `caja/datos-prueba/` están fuera de git.
+- Caja no va a Azure. Su flujo privado compila el instalador; con el visto bueno de Gervasio se
+  sube a Releases de este repositorio con la etiqueta `caja-v<versión>` y recién entonces se
+  cambia el enlace en `portal/casos/caja/index.html`.
 - Nunca escribas tokens, secretos ni cadenas de conexión: los configura
   Gervasio en GitHub (Settings → Secrets and variables) o en Azure.
 

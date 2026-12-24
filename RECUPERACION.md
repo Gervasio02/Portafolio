@@ -18,6 +18,7 @@ Revisado el 2026-12-22.
 | Apps (contenedores) | Azure Container Apps, grupo `rg-portafolio-gervasio` | Imágenes en el registro de Azure + Dockerfiles en el repo | Reconstruir con los flujos de Actions |
 | Base PostgreSQL | Servidor PostgreSQL 17 de Azure, en el mismo grupo | Restauración a un punto en el tiempo de Azure | Restaurar o crear nueva + migraciones + seed |
 | Secretos de las apps | Secretos de Azure Container Apps | **Solo ahí** → copiar al gestor de contraseñas | Generar nuevos (paso 4) |
+| Caja (app de Windows) | `Gervasio02/caja`, privado; copia en `C:\Users\gerva\Developer\Personal\Caja` | GitHub | `git clone` con la cuenta Gervasio02 |
 | Bóveda Obsidian | `C:\Users\gerva\Developer\Obsidian` | Ver paso 6 | Restaurar desde su respaldo |
 
 Hay una base por app: TaskFlow, ReservaYa, TiendaNova, Snake e Interrogatorio.
@@ -76,7 +77,7 @@ valores nuevos: los usuarios de demo vuelven a iniciar sesión y nada más.
 | TiendaNova | `database-url`, `auth-secret` |
 | Snake | `database-url`, `access-secret` |
 | Interrogatorio | `database-url`, `jwt-secret` |
-| Laboratorios | Clave del panel, clave del asistente y base de visitas; llegan desde los secretos de GitHub |
+| Laboratorios | Clave del panel, clave del asistente, base de visitas y las dos claves de suscripciones; llegan desde los secretos de GitHub |
 | BodegaNet, Rentacar, Modernizador | Ninguno |
 
 Para generar uno nuevo:
@@ -84,6 +85,12 @@ Para generar uno nuevo:
 ```powershell
 [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))
 ```
+
+**La firma de las suscripciones no se puede recrear.** `SUSCRIPCIONES_FIRMA` está en
+`.local/suscripciones/firma-privada.txt`, que git ignora, y GitHub no deja leer un secreto ya
+guardado. Mantén una copia de esa carpeta fuera del PC. Si se pierde, las apps de Windows ya
+instaladas no podrán renovar su permiso hasta instalar una versión nueva con otra clave.
+La lista de clientes y sus vencimientos está en la base de visitas de Laboratorios.
 
 ## 5. Restaurar la base de datos
 
