@@ -1286,12 +1286,16 @@ intenciones:
       - ¿la boleta es válida?
       - ¿emite boletas para el sii?
       - ¿sirve la boleta electrónica de la caja?
+      - ¿cuánto dura la prueba de caja?
+      - ¿cómo contrato la suscripción de caja?
+      - ¿la caja es gratis?
     respuesta: >-
       Caja es un punto de venta para Windows pensado para negocios
       chicos: vende, fía, cuadra la caja y lleva el stock sin internet. Se adapta
       a almacén, ferretería, pescadería o comida rápida y trae una práctica
       guiada. Lo hice en C# con .NET 10, WPF y SQLite. La boleta es una
-      simulación, sin validez tributaria. [Ver cómo funciona](casos/caja/).
+      simulación, sin validez tributaria. Se prueba gratis 7 días y después se pide
+      la suscripción por correo. [Ver cómo funciona](casos/caja/).
     sugerencias: [a_pedido, proyectos]
 
   - id: modernizador
