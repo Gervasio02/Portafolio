@@ -4,11 +4,12 @@
     ViewData["Title"] = "Sin permiso";
 }
 <section class="mensaje">
+    <partial name="_Vacio" />
     <h1>Tu rol no permite esta acción</h1>
     <p>Entraste como <strong>@User.Rol()</strong>. Registrar movimientos requiere el rol Bodeguero o Administrador. Productos, bodegas y usuarios los maneja un Administrador.</p>
     @if (User.EnPractica())
     {
-        <p>Estás practicando: cambia de perfil en la barra de arriba y vuelve a intentarlo.</p>
+        <p>Estás practicando: cambia de credencial en «Ver como», arriba, y vuelve a intentarlo.</p>
     }
     else
     {

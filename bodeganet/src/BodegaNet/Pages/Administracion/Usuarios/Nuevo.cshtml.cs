@@ -30,6 +30,7 @@ public sealed class NuevoModel(ServicioUsuarios usuarios) : PageModel
         {
             var usuario = await usuarios.CrearAsync(Datos.Nombre, Datos.Correo, Datos.Rol, Datos.Clave, ct);
             TempData["Aviso"] = $"Cuenta creada: {usuario.Nombre} ya puede entrar con {usuario.Correo}.";
+            TempData["Hecho"] = "cuenta";
             return RedirectToPage("/Administracion/Usuarios/Index");
         }
         catch (ReglaInventarioException ex)

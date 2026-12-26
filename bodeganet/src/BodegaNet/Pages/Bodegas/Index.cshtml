@@ -14,21 +14,25 @@
 @if (b is null)
 {
     <section class="vacio">
+        <partial name="_Vacio" />
         <h2>Todavía no hay bodegas</h2>
         <p>@(User.EsAdministrador() ? "Crea la primera para empezar a recibir productos." : "Un administrador tiene que crear la primera.")</p>
     </section>
 }
 else
 {
-    <nav class="pestanas" aria-label="Bodegas">
+    <nav class="letreros" aria-label="Bodegas">
         @foreach (var x in Model.Bodegas)
         {
-            <a href="/Bodegas?bodegaId=@x.BodegaId" aria-current="@(x.BodegaId == b.BodegaId ? "page" : null)"><span class="sku">@x.Codigo</span> @x.Nombre@(x.Activa ? "" : " (cerrada)")</a>
+            <a href="/Bodegas?bodegaId=@x.BodegaId" aria-current="@(x.BodegaId == b.BodegaId ? "page" : null)"><b>@x.Codigo</b> @x.Nombre@(x.Activa ? "" : " (cerrada)")</a>
         }
     </nav>
     <section aria-labelledby="bodega-nombre">
         <div class="titulo-seccion">
-            <h2 id="bodega-nombre">@b.Nombre, @b.Comuna</h2>
+            <div>
+                <h2 id="bodega-nombre">@b.Nombre, @b.Comuna</h2>
+                <p class="resumen-linea">Guarda <strong>@Formato.Pesos(b.Valor)</strong> en <strong>@Formato.Numero(b.Unidades)</strong> unidades de @Formato.Numero(Model.Existencias.Count(e => e.Cantidad > 0)) productos.</p>
+            </div>
             <div class="acciones">
                 @if (User.PuedeMover() && b.Activa)
                 {
@@ -36,16 +40,11 @@ else
                 }
                 @if (User.EsAdministrador())
                 {
-                    <a class="boton boton-fantasma" asp-page="/Bodegas/Editar" asp-route-id="@b.BodegaId">Editar bodega</a>
+                    <a class="boton boton-secundario" asp-page="/Bodegas/Editar" asp-route-id="@b.BodegaId">Editar bodega</a>
                 }
-                <a class="boton boton-fantasma" asp-page="/Bodegas/Index" asp-page-handler="Csv" asp-route-bodegaId="@b.BodegaId">Exportar CSV</a>
+                <a class="boton boton-texto" data-exportar asp-page="/Bodegas/Index" asp-page-handler="Csv" asp-route-bodegaId="@b.BodegaId">Exportar CSV</a>
             </div>
         </div>
-        <dl class="resumen">
-            <div><dt>Valor guardado</dt><dd>@Formato.Pesos(b.Valor)</dd></div>
-            <div><dt>Unidades</dt><dd>@Formato.Numero(b.Unidades)</dd></div>
-            <div><dt>Productos con stock</dt><dd>@Formato.Numero(Model.Existencias.Count(e => e.Cantidad > 0))</dd></div>
-        </dl>
         @if (Model.Existencias.Count == 0)
         {
             <div class="vacio">

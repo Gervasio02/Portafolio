@@ -1,8 +1,15 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BodegaNet.Datos;
 using BodegaNet.Dominio;
+using BodegaNet.Servicios;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BodegaNet.Pruebas;
 
@@ -39,6 +46,75 @@ public sealed class EspaciosPruebas(FabricaDemo fabrica) : IClassFixture<Fabrica
 
         Assert.Contains("Bodega vandalizada", await uno.HtmlAsync("/Bodegas"));
         Assert.DoesNotContain("Bodega vandalizada", await otro.HtmlAsync("/Bodegas"));
+    }
+
+    [Fact]
+    public async Task ElIngresoMuestraLosTresUsuariosYCadaUnoAbreSuRol()
+    {
+        var ingreso = await Navegador.Nuevo(fabrica).HtmlAsync("/Login");
+        foreach (var perfil in PerfilesDemo.Todos)
+        {
+            Assert.Contains(perfil.Correo, ingreso);
+            Assert.Contains(perfil.Clave, ingreso);
+
+            var conBoton = Navegador.Nuevo(fabrica);
+            await conBoton.EnviarAsync("/Login", "/Login?handler=Invitado", ("rol", perfil.Rol));
+            Assert.Contains($"data-rol=\"{perfil.Rol}\"", await conBoton.HtmlAsync("/"));
+            Assert.Contains(perfil.Correo, await conBoton.HtmlAsync("/Cuenta"));
+
+            var conClave = Navegador.Nuevo(fabrica);
+            await conClave.EnviarAsync("/Login", null, ("Datos.Correo", perfil.Correo), ("Datos.Clave", perfil.Clave));
+            Assert.Contains($"data-rol=\"{perfil.Rol}\"", await conClave.HtmlAsync("/"));
+        }
+
+        Assert.Equal(3, PerfilesDemo.Todos.Select(p => p.Rol).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task SinElegirRolSeEntraComoAdministradorDeLaCopia()
+    {
+        var n = Navegador.Nuevo(fabrica);
+
+        await n.InvitadoAsync();
+
+        var inicio = await n.HtmlAsync("/");
+        Assert.Contains("valor del inventario", inicio);
+        Assert.Contains("data-rol=\"Administrador\"", inicio);
+    }
+
+    [Fact]
+    public void ElModoCompartidaYaNoArranca()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["BODEGANET_MODO"] = "compartida" }).Build();
+
+        Assert.Contains("se retiró", Assert.Throws<InvalidOperationException>(() => config.Modo()).Message);
+    }
+
+    [Fact]
+    public async Task UnRolInventadoNoEntra()
+    {
+        var n = Navegador.Nuevo(fabrica);
+
+        await n.EnviarAsync("/Login", "/Login?handler=Invitado", ("rol", "Dueño"));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await n.VerAsync("/")).StatusCode);
+    }
+
+    [Fact]
+    public async Task UnPerfilNuncaAbreUnRolDistintoDelQueDice()
+    {
+        var n = Navegador.Nuevo(fabrica);
+        await n.PerfilDesdeElIngresoAsync(Roles.Administrador);
+        var ascenso = await n.EnviarAsync("/Administracion/Usuarios/Editar/2", null,
+            ("Datos.Nombre", "Bruno Bodeguero"), ("Datos.Rol", Roles.Administrador), ("Datos.Activo", "true"));
+        Assert.Equal(HttpStatusCode.Redirect, ascenso.StatusCode);
+
+        await n.PerfilAsync(Roles.Bodeguero);
+
+        var inicio = await n.HtmlAsync("/");
+        Assert.Contains("ya no está activo con ese rol", inicio);
+        Assert.Contains("Ana Administradora", inicio);
     }
 
     [Fact]
@@ -156,9 +232,7 @@ public sealed class EspaciosPruebas(FabricaDemo fabrica) : IClassFixture<Fabrica
     [Fact]
     public async Task LosIntentosDeAccesoTienenLimite()
     {
-        using var limitada = fabrica.WithWebHostBuilder(b => b
-            .UseSetting("BODEGANET_LIMITE_ACCESO", "3")
-            .UseSetting("SQLITE_RUTA", Path.Combine(Path.GetTempPath(), "bodeganet-pruebas", Guid.NewGuid().ToString("N"), "limite.db")));
+        using var limitada = ConLimite(3, out _);
         using var cliente = limitada.CreateClient();
         for (var i = 0; i < 3; i++)
         {
@@ -170,5 +244,51 @@ public sealed class EspaciosPruebas(FabricaDemo fabrica) : IClassFixture<Fabrica
         Assert.Equal(HttpStatusCode.TooManyRequests, frenado.StatusCode);
         Assert.Contains("Espera cinco minutos", await frenado.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/Login")).StatusCode);
+    }
+
+    [Fact]
+    public async Task UnaCuentaPublicaAbiertaEnLaBasePrincipalSeCierraAlArrancar()
+    {
+        using var primera = ConLimite(0, out var carpeta);
+        await using (var alcance = primera.Services.CreateAsyncScope())
+        {
+            await alcance.ServiceProvider.GetRequiredService<ServicioUsuarios>()
+                .CrearAsync("Ana", "admin@bodeganet.test", Roles.Administrador, "Admin.Demo2026");
+        }
+
+        using var segunda = primera.WithWebHostBuilder(b => b.UseSetting("SQLITE_RUTA", Path.Combine(carpeta, "limite.db")));
+        await using var revision = segunda.Services.CreateAsyncScope();
+        var cuenta = await revision.ServiceProvider.GetRequiredService<BodegaDbContext>().Usuarios.SingleAsync();
+        Assert.False(cuenta.Activo);
+    }
+
+    [Fact]
+    public async Task EmpezarDeNuevoTieneLimite()
+    {
+        using var limitada = ConLimite(3, out var carpeta);
+        var n = new Navegador(limitada.CreateClient(new() { AllowAutoRedirect = false }));
+        await n.InvitadoAsync();
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await n.EnviarAsync("/Practica", "/Practica?handler=Reiniciar")).StatusCode);
+        }
+
+        string[] Copias() => [.. Directory.GetFiles(Path.Combine(carpeta, "espacios"), "*.db").Order()];
+        var antes = Copias();
+        var frenado = await n.EnviarAsync("/Practica", "/Practica?handler=Reiniciar");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, frenado.StatusCode);
+        Assert.Contains("esperar cinco minutos", await frenado.Content.ReadAsStringAsync());
+        Assert.Equal(antes, Copias());
+        Assert.Equal(HttpStatusCode.OK, (await n.VerAsync("/")).StatusCode);
+    }
+
+    private WebApplicationFactory<Program> ConLimite(int limite, out string carpeta)
+    {
+        var propia = Path.Combine(Path.GetTempPath(), "bodeganet-pruebas", Guid.NewGuid().ToString("N"));
+        carpeta = propia;
+        return fabrica.WithWebHostBuilder(b => b
+            .UseSetting("BODEGANET_LIMITE_ACCESO", limite.ToString(CultureInfo.InvariantCulture))
+            .UseSetting("SQLITE_RUTA", Path.Combine(propia, "limite.db")));
     }
 }

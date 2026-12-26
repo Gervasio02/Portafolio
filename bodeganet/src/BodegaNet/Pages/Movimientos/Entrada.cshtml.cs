@@ -36,7 +36,7 @@ public sealed class EntradaModel(BodegaDbContext db, ServicioInventario inventar
 
         var productoId = Datos.ProductoId!.Value;
         var bodegaId = Datos.BodegaId!.Value;
-        return await RegistrarAsync(productoId, bodegaId, $"Recibiste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya están en el saldo.", () =>
+        return await RegistrarAsync(productoId, bodegaId, "entrada", $"Recibiste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya están en el saldo.", () =>
             inventario.RegistrarEntradaAsync(
                 new SolicitudEntrada(productoId, bodegaId, Datos.Cantidad!.Value, costo, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);

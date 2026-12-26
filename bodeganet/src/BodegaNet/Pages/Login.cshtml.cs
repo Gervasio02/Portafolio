@@ -19,7 +19,8 @@ public sealed class LoginModel(ServicioAcceso acceso) : PageModel
     [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
 
-    public bool PermiteInvitado => acceso.PermiteInvitado;
+    /// <summary>Los usuarios públicos solo se muestran cuando cada visitante recibe su propia copia.</summary>
+    public bool MuestraPerfiles => acceso.PermiteElegirPerfil;
 
     /// <summary>Por qué se cerró la sesión anterior, si fue la app quien la cerró.</summary>
     public string? Motivo { get; private set; }
@@ -50,10 +51,12 @@ public sealed class LoginModel(ServicioAcceso acceso) : PageModel
         return await EntrarAsync(() => acceso.EntrarConClaveAsync(HttpContext, Datos.Correo!, Datos.Clave!, ct), "Correo o clave incorrectos.");
     }
 
-    public async Task<IActionResult> OnPostInvitadoAsync(CancellationToken ct)
+    public async Task<IActionResult> OnPostInvitadoAsync(string? rol, CancellationToken ct)
     {
         ModelState.Clear();
-        return await EntrarAsync(() => acceso.EntrarComoInvitadoAsync(HttpContext, null, ct), "El acceso de invitado no está disponible.");
+        return await EntrarAsync(() => acceso.EntrarComoInvitadoAsync(HttpContext, rol, ct), MuestraPerfiles
+            ? "Ese usuario ya no está activo con ese rol en tu copia. Entra como administrador y corrígelo en Usuarios y roles."
+            : "Los usuarios de demostración no están disponibles.");
     }
 
     private async Task<IActionResult> EntrarAsync(Func<Task<Usuario?>> entrar, string rechazo)

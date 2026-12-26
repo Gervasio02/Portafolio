@@ -31,7 +31,7 @@ public sealed class AjusteModel(BodegaDbContext db, ServicioInventario inventari
 
         var productoId = Datos.ProductoId!.Value;
         var bodegaId = Datos.BodegaId!.Value;
-        return await RegistrarAsync(productoId, bodegaId, $"Conteo corregido: el saldo quedó en {Formato.Numero(Datos.Contado!.Value)}.", async () =>
+        return await RegistrarAsync(productoId, bodegaId, "conteo", $"Conteo corregido: el saldo quedó en {Formato.Numero(Datos.Contado!.Value)}.", async () =>
         {
             try
             {
@@ -59,7 +59,7 @@ public sealed class AjusteModel(BodegaDbContext db, ServicioInventario inventari
         [Required(ErrorMessage = "Elige una bodega.")]
         public int? BodegaId { get; set; }
 
-        [Display(Name = "Unidades contadas")]
+        [Display(Name = "Unidades contadas en el rack")]
         [Required(ErrorMessage = "Escribe cuántas unidades contaste (puede ser 0).")]
         [Range(0, ServicioInventario.CantidadMaxima, ErrorMessage = "Lo contado debe estar entre 0 y 1.000.000.")]
         public int? Contado { get; set; }

@@ -35,7 +35,7 @@ public sealed class TransferenciaModel(BodegaDbContext db, ServicioInventario in
 
         var productoId = Datos.ProductoId!.Value;
         var origenId = Datos.OrigenId!.Value;
-        return await RegistrarAsync(productoId, origenId, $"Moviste {Formato.Numero(Datos.Cantidad!.Value)} unidades. El origen y el destino ya están actualizados.", () =>
+        return await RegistrarAsync(productoId, origenId, "traslado", $"Moviste {Formato.Numero(Datos.Cantidad!.Value)} unidades. El origen y el destino ya están actualizados.", () =>
             inventario.RegistrarTransferenciaAsync(
                 new SolicitudTransferencia(productoId, origenId, Datos.DestinoId!.Value, Datos.Cantidad!.Value, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);

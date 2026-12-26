@@ -39,10 +39,13 @@ public sealed class ServicioUsuarios(
         return usuario;
     }
 
-    /// <summary>Entra sin clave con una cuenta de demo. Solo se llama desde un espacio privado o el modo compartido.</summary>
-    public async Task<Usuario?> EntrarDemoAsync(string correo, CancellationToken ct = default)
+    /// <summary>
+    /// Entra sin clave con una cuenta de demo. Solo se llama desde un espacio privado,
+    /// y la cuenta debe conservar el <paramref name="rol"/> pedido.
+    /// </summary>
+    public async Task<Usuario?> EntrarDemoAsync(string correo, string rol, CancellationToken ct = default)
     {
-        var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Correo == correo && u.Activo, ct);
+        var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Correo == correo && u.Activo && u.Rol == rol, ct);
         if (usuario is not null)
         {
             await AnotarAccesoAsync(usuario, $"Entró a la demo con el perfil {usuario.Rol}.", ct);

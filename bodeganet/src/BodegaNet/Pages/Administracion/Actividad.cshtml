@@ -26,11 +26,11 @@
     </div>
     <div class="acciones">
         <button type="submit" class="boton boton-secundario">Filtrar</button>
-        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
+        <button type="submit" class="boton-texto" data-exportar name="handler" value="Csv">Exportar CSV</button>
     </div>
 </form>
 <section class="bloque">
-    <p class="tenue">@Formato.Numero(Model.Paginas.Total) registros. No se pueden editar ni borrar desde la app.</p>
+    <p class="tenue">@(Model.Paginas.Total == 1 ? "1 registro" : Formato.Numero(Model.Paginas.Total) + " registros"). No se pueden editar ni borrar desde la app.</p>
     <partial name="/Pages/Administracion/_Actividades.cshtml" model="Model.Filas" />
     <partial name="_Paginas" model="Model.Paginas" />
 </section>

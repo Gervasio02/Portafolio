@@ -11,7 +11,7 @@ else
             <li>
                 <time datetime="@a.Fecha.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture)">@Formato.Fecha(a.Fecha)</time>
                 <p><strong>@a.Usuario</strong> @a.Detalle</p>
-                <span class="etiqueta">@a.Categoria</span>
+                <span class="tipo">@a.Categoria</span>
             </li>
         }
     </ol>

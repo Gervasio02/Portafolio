@@ -22,7 +22,7 @@ if (abrir) {
 // Un envío por clic. El servidor también descarta los repetidos.
 document.addEventListener("submit", (e) => {
     const formulario = e.target;
-    if (formulario.method !== "post") return;
+    if (formulario.method !== "post" || e.defaultPrevented) return;
     if (formulario.dataset.enviando) {
         e.preventDefault();
         return;
@@ -36,5 +36,12 @@ window.addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
 });
 
-// Tras un error, el foco va al primer campo por corregir.
-document.querySelector("main [aria-invalid='true']")?.focus();
+// Tras un error, el foco va al primer campo por corregir o, si es de toda la hoja, a su mensaje.
+const invalido = document.querySelector("main [aria-invalid='true']");
+const mensaje = document.querySelector("main .validation-summary-errors");
+if (invalido) {
+    invalido.focus();
+} else if (mensaje) {
+    mensaje.tabIndex = -1;
+    mensaje.focus();
+}

@@ -29,11 +29,18 @@ public sealed class AdministracionPruebas(FabricaEmpresa fabrica) : IClassFixtur
     public async Task EnModoEmpresaNoHayInvitadoNiCuentasDeDemo()
     {
         var n = Navegador.Nuevo(fabrica);
-        Assert.DoesNotContain("Entrar como invitado", await n.HtmlAsync("/Login"));
+        var ingreso = await n.HtmlAsync("/Login");
+        Assert.DoesNotContain("Entrar como", ingreso);
+        Assert.DoesNotContain("Demo2026", ingreso);
         Assert.Equal(HttpStatusCode.Unauthorized, (await n.EntrarAsync("admin@bodeganet.test", "Admin.Demo2026")).StatusCode);
 
         await n.InvitadoAsync();
         Assert.Equal(HttpStatusCode.Redirect, (await n.VerAsync("/")).StatusCode);
+        foreach (var rol in Roles.Todos)
+        {
+            await n.EnviarAsync("/Login", "/Login?handler=Invitado", ("rol", rol));
+            Assert.Equal(HttpStatusCode.Redirect, (await n.VerAsync("/")).StatusCode);
+        }
     }
 
     [Theory]

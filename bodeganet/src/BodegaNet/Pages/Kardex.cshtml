@@ -1,12 +1,12 @@
 @page
 @model KardexModel
 @{
-    ViewData["Title"] = "Historial por producto";
+    ViewData["Title"] = "Kardex";
     var ultimo = Model.Filas.LastOrDefault();
     var seMueve = Model.Producto?.Activo == true && Model.Bodega?.Activa == true && User.PuedeMover();
 }
 <div class="titulo-pagina">
-    <h1>Historial por producto</h1>
+    <h1>Kardex</h1>
 </div>
 <form method="get" class="filtros">
     <div class="campo">
@@ -18,103 +18,129 @@
         <select asp-for="BodegaId" asp-items="Model.OpcionesBodegas"><option value="">La primera con stock</option></select>
     </div>
     <div class="acciones">
-        <button type="submit" class="boton boton-secundario">Ver historial</button>
+        <button type="submit" class="boton boton-secundario">Ver kardex</button>
     </div>
 </form>
 
 @if (Model.Producto is null)
 {
     <section class="vacio">
-        <h2>@(Model.ProductoId is null ? "Elige un producto" : "Ese producto no existe")</h2>
-        <p>Verás cada entrada y salida, con el saldo y el costo que quedaron.</p>
+        <partial name="_Vacio" />
+        <h2>@(Model.ProductoId is null ? "Elige un producto para abrir su tarjeta" : "Ese producto no existe")</h2>
+        <p>Verás cada entrada y cada salida, con el saldo y el costo que fueron quedando.</p>
     </section>
 }
 else
 {
-    <header class="ficha-producto">
-        <h2><span class="sku">@Model.Producto.Sku</span> @Model.Producto.Nombre</h2>
+    <article class="tarjeta-kardex" aria-labelledby="kardex-producto">
+        <header class="kardex-cabeza">
+            <h2 id="kardex-producto" class="etiqueta-rack">@Dibujo.Barras(Model.Producto.Sku)<b>@Model.Producto.Sku</b> <span>@Model.Producto.Nombre</span></h2>
+            <dl>
+                <div><dt>Bodega</dt><dd>@(Model.Bodega?.Nombre ?? "Sin movimientos")</dd></div>
+                <div><dt>Unidad</dt><dd>@Model.Producto.Unidad</dd></div>
+                <div><dt>Mínimo entre todas</dt><dd>@Formato.Numero(Model.Producto.StockMinimo)</dd></div>
+                @if (ultimo is not null)
+                {
+                    <div class="kardex-saldo"><dt>Saldo aquí</dt><dd>@Formato.Numero(ultimo.SaldoCantidad) <small>valen @Formato.Pesos(ultimo.SaldoValor)</small></dd></div>
+                }
+            </dl>
+        </header>
         @if (!Model.Producto.Activo)
         {
-            <p class="tenue">Producto inactivo: conserva su historial, pero no acepta movimientos.</p>
+            <p class="tenue">Producto inactivo: conserva su kardex, pero no acepta movimientos.</p>
         }
         @if (Model.Saldos.Count > 0)
         {
-            <nav class="pestanas" aria-label="Bodegas con este producto">
+            <nav class="letreros" aria-label="Bodegas con este producto">
                 @foreach (var s in Model.Saldos)
                 {
-                    <a href="/Kardex?productoId=@s.ProductoId&amp;bodegaId=@s.BodegaId" aria-current="@(s.BodegaId == Model.Bodega?.Id ? "page" : null)">@s.Bodega <strong>@Formato.Numero(s.Cantidad)</strong></a>
+                    <a href="/Kardex?productoId=@s.ProductoId&amp;bodegaId=@s.BodegaId" aria-current="@(s.BodegaId == Model.Bodega?.Id ? "page" : null)">@s.Bodega <b>@Formato.Numero(s.Cantidad)</b></a>
                 }
             </nav>
         }
-    </header>
-    @if (Model.Bodega is null)
-    {
-        <section class="vacio">
-            <h2>Todavía no hay movimientos de este producto</h2>
-            @if (Model.Producto.Activo && User.PuedeMover())
-            {
-                <p><a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id">Recibir la primera entrega</a></p>
-            }
-        </section>
-    }
-    else
-    {
-        <dl class="resumen">
-            <div><dt>Saldo en @Model.Bodega.Nombre</dt><dd>@Formato.Numero(ultimo?.SaldoCantidad ?? 0) <small>@Model.Producto.Unidad</small></dd></div>
-            <div><dt>Costo promedio</dt><dd>@Formato.Costo(ultimo?.SaldoCostoPromedio ?? 0)</dd></div>
-            <div><dt>Valor del saldo</dt><dd>@Formato.Pesos(ultimo?.SaldoValor ?? 0)</dd></div>
-            <div><dt>Entró y salió</dt><dd>@Formato.Numero(Model.TotalEntradas) <small>y</small> @Formato.Numero(Model.TotalSalidas)</dd></div>
-        </dl>
-        <div class="acciones">
-            @if (seMueve)
-            {
-                <a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Recibir</a>
-                <a class="boton boton-secundario" asp-page="/Movimientos/Salida" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Entregar</a>
-                <a class="boton boton-secundario" asp-page="/Movimientos/Transferencia" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Mover</a>
-                <a class="boton boton-secundario" asp-page="/Movimientos/Ajuste" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Corregir conteo</a>
-            }
-            <a class="boton boton-fantasma" asp-page="/Kardex" asp-page-handler="Csv" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Exportar CSV</a>
-        </div>
-        @if (Model.Filas.Count == 0)
+        @if (Model.Bodega is null)
         {
-            <section class="vacio">
-                <h2>Sin movimientos en @Model.Bodega.Nombre</h2>
-                <p>Este producto nunca ha pasado por esta bodega.</p>
-            </section>
+            <div class="vacio">
+                <h3>Todavía no hay movimientos de este producto</h3>
+                @if (Model.Producto.Activo && User.PuedeMover())
+                {
+                    <p><a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id">Recibir la primera entrega</a></p>
+                }
+            </div>
         }
         else
         {
-            <table class="apilable">
-                <thead>
-                    <tr>
-                        <th scope="col">Fecha</th>
-                        <th scope="col">Detalle</th>
-                        <th scope="col" class="num">Entrada</th>
-                        <th scope="col" class="num">Salida</th>
-                        <th scope="col" class="num">Costo unitario</th>
-                        <th scope="col" class="num">Saldo</th>
-                        <th scope="col" class="num">Costo promedio</th>
-                        <th scope="col" class="num">Valor del saldo</th>
-                        <th scope="col">Registró</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var f in Model.Filas)
-                    {
+            <div class="acciones">
+                @if (seMueve)
+                {
+                    <a class="boton" asp-page="/Movimientos/Entrada" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Recibir</a>
+                    <a class="boton boton-secundario" asp-page="/Movimientos/Salida" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Entregar</a>
+                    <a class="boton boton-secundario" data-faena="mover" asp-page="/Movimientos/Transferencia" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Mover</a>
+                    <a class="boton boton-secundario" data-faena="conteo" asp-page="/Movimientos/Ajuste" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Corregir conteo</a>
+                }
+                <a class="boton @(seMueve ? "boton-texto" : "boton-secundario")" data-exportar asp-page="/Kardex" asp-page-handler="Csv" asp-route-productoId="@Model.Producto.Id" asp-route-bodegaId="@Model.Bodega.Id">Exportar CSV</a>
+            </div>
+            @if (Model.Filas.Count == 0)
+            {
+                <div class="vacio">
+                    <h3>Sin movimientos en @Model.Bodega.Nombre</h3>
+                    <p>Este producto nunca ha pasado por esta bodega.</p>
+                </div>
+            }
+            else
+            {
+                <table class="kardex">
+                    <thead>
                         <tr>
-                            <td class="nowrap" data-t="Fecha">@Formato.Fecha(f.Fecha)</td>
-                            <td class="principal"><span class="etiqueta tipo-@f.Tipo.ToString().ToLowerInvariant()">@Formato.Tipo(f.Tipo)</span> @f.Referencia</td>
-                            <td class="num positivo" data-t="Entrada">@(f.Entrada > 0 ? Formato.Numero(f.Entrada) : "")</td>
-                            <td class="num negativo" data-t="Salida">@(f.Salida > 0 ? Formato.Numero(f.Salida) : "")</td>
-                            <td class="num" data-t="Costo unitario">@Formato.Costo(f.CostoUnitario)</td>
-                            <td class="num" data-t="Saldo"><strong>@Formato.Numero(f.SaldoCantidad)</strong></td>
-                            <td class="num" data-t="Costo promedio">@Formato.Costo(f.SaldoCostoPromedio)</td>
-                            <td class="num" data-t="Valor del saldo">@Formato.Pesos(f.SaldoValor)</td>
-                            <td data-t="Registró">@f.Usuario</td>
+                            <th scope="col" rowspan="2">Fecha</th>
+                            <th scope="col" rowspan="2">Detalle</th>
+                            <th scope="colgroup" colspan="3" class="grupo">Entradas</th>
+                            <th scope="colgroup" colspan="3" class="grupo">Salidas</th>
+                            <th scope="colgroup" colspan="3" class="grupo grupo-saldo">Saldo</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                        <tr>
+                            <th scope="col" class="num grupo">Cantidad</th><th scope="col" class="num">Costo</th><th scope="col" class="num">Total</th>
+                            <th scope="col" class="num grupo">Cantidad</th><th scope="col" class="num">Costo</th><th scope="col" class="num">Total</th>
+                            <th scope="col" class="num grupo grupo-saldo">Cantidad</th><th scope="col" class="num grupo-saldo">Promedio</th><th scope="col" class="num grupo-saldo">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.Filas)
+                        {
+                            <tr>
+                                <td class="fecha">@Formato.Fecha(f.Fecha)</td>
+                                <td class="principal"><strong>@Formato.Tipo(f.Tipo)</strong> @f.Referencia <small>@f.Usuario</small></td>
+                                @foreach (var (nombre, unidades) in new[] { ("Entra", f.Entrada), ("Sale", f.Salida) })
+                                {
+                                    if (unidades > 0)
+                                    {
+                                        <td class="num grupo" data-t="@nombre">@Formato.Numero(unidades)</td>
+                                        <td class="num" data-t="Costo">@Formato.Costo(f.CostoUnitario)</td>
+                                        <td class="num" data-t="Total">@Formato.Pesos(unidades * f.CostoUnitario)</td>
+                                    }
+                                    else
+                                    {
+                                        <td class="num grupo nada"></td>
+                                        <td class="nada"></td>
+                                        <td class="nada"></td>
+                                    }
+                                }
+                                <td class="num grupo grupo-saldo" data-t="Saldo"><strong>@Formato.Numero(f.SaldoCantidad)</strong></td>
+                                <td class="num grupo-saldo" data-t="Promedio">@Formato.Costo(f.SaldoCostoPromedio)</td>
+                                <td class="num grupo-saldo" data-t="Valor">@Formato.Pesos(f.SaldoValor)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">Sumas</td>
+                            <td class="num grupo" data-t="Entró">@Formato.Numero(Model.TotalEntradas)</td><td class="nada" colspan="2"></td>
+                            <td class="num grupo" data-t="Salió">@Formato.Numero(Model.TotalSalidas)</td><td class="nada" colspan="2"></td>
+                            <td class="num grupo grupo-saldo" data-t="Queda"><strong>@Formato.Numero(ultimo!.SaldoCantidad)</strong></td><td class="nada grupo-saldo" colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            }
         }
-    }
+    </article>
 }

@@ -41,7 +41,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task SoloSaludSePuedeLeerDesdeOtroOrigenYSinCredenciales()
     {
-        var cliente = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "consulta@empresa.test", FabricaBodegaNet.ClaveComun);
         cliente.DefaultRequestHeaders.Add("Origin", "https://portal.example");
 
         var salud = await cliente.GetAsync("/health");
@@ -70,21 +70,6 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     }
 
     [Fact]
-    public async Task ElInvitadoEntraConUnClicYVeElPanel()
-    {
-        var cliente = Cliente();
-        var token = await TokenAsync(cliente, "/Login");
-
-        var respuesta = await cliente.PostAsync("/Login?handler=Invitado",
-            new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }));
-        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-
-        var panel = await cliente.GetStringAsync("/");
-        Assert.Contains("Valor del inventario", panel);
-        Assert.Contains("Invitado", panel);
-    }
-
-    [Fact]
     public async Task LoginSinTokenAntiforgerySeRechaza()
     {
         var respuesta = await Cliente().PostAsync("/Login?handler=Invitado", new FormUrlEncodedContent([]));
@@ -100,7 +85,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
         var respuesta = await cliente.PostAsync("/Login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token,
-            ["Datos.Correo"] = "admin@bodeganet.test",
+            ["Datos.Correo"] = "admin@empresa.test",
             ["Datos.Clave"] = "no-es-la-clave",
         }));
 
@@ -111,7 +96,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task ElFormularioDeSalidaMuestraElErrorDeStockEnEspanol()
     {
-        var cliente = await ConSesionAsync(Cliente(), "bodega@bodeganet.test", "Bodega.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "bodega@empresa.test", FabricaBodegaNet.ClaveComun);
         var token = await TokenAsync(cliente, "/Movimientos/Salida");
 
         var respuesta = await cliente.PostAsync("/Movimientos/Salida", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -129,7 +114,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task LaDemoTraeAlertasYValorDeInventario()
     {
-        var cliente = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "consulta@empresa.test", FabricaBodegaNet.ClaveComun);
 
         var alertas = await cliente.GetFromJsonAsync<JsonElement>("/api/alertas");
         var skus = alertas.EnumerateArray().Select(a => a.GetProperty("sku").GetString()).ToList();
@@ -144,7 +129,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task ElRolConsultaNoPuedeRegistrarMovimientos()
     {
-        var cliente = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "consulta@empresa.test", FabricaBodegaNet.ClaveComun);
 
         var respuesta = await cliente.PostAsJsonAsync("/api/movimientos/salida",
             new { productoId = 1, bodegaId = 1, cantidad = 1 });
@@ -155,7 +140,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task SalidasSimultaneasPorLaApiNuncaDejanStockNegativo()
     {
-        var admin = await ConSesionAsync(Cliente(), "admin@bodeganet.test", "Admin.Demo2026");
+        var admin = await ConSesionAsync(Cliente(), "admin@empresa.test", FabricaBodegaNet.ClaveComun);
         var creado = await admin.PostAsJsonAsync("/api/productos",
             new { sku = "CON-001", nombre = "Producto para concurrencia", unidad = "un", stockMinimo = 0 });
         Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
@@ -180,7 +165,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task ElKardexSeExportaACsv()
     {
-        var cliente = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "consulta@empresa.test", FabricaBodegaNet.ClaveComun);
 
         var respuesta = await cliente.GetAsync("/api/kardex.csv?productoId=1&bodegaId=1");
 
@@ -194,7 +179,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task LasPaginasPrincipalesCargan()
     {
-        var cliente = await ConSesionAsync(Cliente(), "admin@bodeganet.test", "Admin.Demo2026");
+        var cliente = await ConSesionAsync(Cliente(), "admin@empresa.test", FabricaBodegaNet.ClaveComun);
 
         foreach (var ruta in new[]
         {
@@ -212,7 +197,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     [Fact]
     public async Task ElDocumentoOpenApiSoloEstaDisponibleEnDesarrollo()
     {
-        var publicado = await ConSesionAsync(Cliente(), "consulta@bodeganet.test", "Consulta.Demo2026");
+        var publicado = await ConSesionAsync(Cliente(), "consulta@empresa.test", FabricaBodegaNet.ClaveComun);
         Assert.Equal(HttpStatusCode.NotFound, (await publicado.GetAsync("/Api")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await publicado.GetAsync("/openapi/v1.json")).StatusCode);
 
@@ -226,7 +211,7 @@ public sealed partial class AppPruebas(FabricaBodegaNet fabrica) : IClassFixture
     public async Task LaSalidaMuestraLasUnidadesDeLaBodegaSeleccionada()
     {
         const string ruta = "/Movimientos/Salida?handler=Disponibilidad&productoId=1&bodegaId=1";
-        using var cliente = await ConSesionAsync(Cliente(), "bodega@bodeganet.test", "Bodega.Demo2026");
+        using var cliente = await ConSesionAsync(Cliente(), "bodega@empresa.test", FabricaBodegaNet.ClaveComun);
         var respuesta = await cliente.GetAsync(ruta);
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.True(respuesta.Headers.CacheControl!.NoStore);

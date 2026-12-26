@@ -24,6 +24,9 @@ public abstract class FormularioMovimiento : PageModel
     [BindProperty]
     public Guid OperacionId { get; set; } = Guid.NewGuid();
 
+    /// <summary>Fecha de hoy en Chile, como la escribiría quien llena la hoja.</summary>
+    public string Hoy { get; } = Formato.HoraChile(DateTime.UtcNow).ToString("dd-MM-yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Saldos actuales para mostrar junto al formulario.</summary>
     public List<FilaExistencia> Saldos { get; private set; } = [];
 
@@ -71,10 +74,11 @@ public abstract class FormularioMovimiento : PageModel
 
     /// <summary>
     /// Ejecuta el registro; si una regla de negocio lo impide, vuelve a mostrar
-    /// el formulario con el mensaje. Si funciona, lleva al kardex.
+    /// el formulario con el mensaje. Si funciona, lleva al kardex y deja en
+    /// <paramref name="hecho"/> qué faena se completó, para que avance la guía.
     /// </summary>
     protected async Task<IActionResult> RegistrarAsync(
-        int productoId, int bodegaId, string aviso, Func<Task> registrar, CancellationToken ct)
+        int productoId, int bodegaId, string hecho, string aviso, Func<Task> registrar, CancellationToken ct)
     {
         try
         {
@@ -94,6 +98,7 @@ public abstract class FormularioMovimiento : PageModel
         }
 
         TempData["Aviso"] = aviso;
+        TempData["Hecho"] = hecho;
         return RedirectToPage("/Kardex", new { productoId, bodegaId });
     }
 }
