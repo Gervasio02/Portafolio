@@ -3,7 +3,7 @@
 Toma el módulo que calcula las cuotas de un crédito en OpenCBS Desktop (C#, .NET Framework 4.0) para
 llevarlo a .NET 10 y demostrar, caso por caso, que da los mismos resultados.
 
-Estado: **etapa 1, prueba de factibilidad**. Todavía no hay módulo nuevo ni página web. El plan
+Estado: **etapa 1, prueba de factibilidad, terminada**. Todavía no hay módulo nuevo ni página web. El plan
 completo está en [docs/modernizador/propuesta.md](../docs/modernizador/propuesta.md) y el resultado de
 esta etapa, en [docs/modernizador/etapa-1.md](../docs/modernizador/etapa-1.md).
 

@@ -1,7 +1,7 @@
 # Etapa 1: prueba de factibilidad
 
-Fecha: 26 de diciembre de 2026. **Resultado en Windows: el mismo DLL antiguo da exactamente lo mismo en
-.NET Framework y en .NET 10. Falta repetirlo en Linux**, que es lo que cierra la etapa.
+Fecha: 26 de diciembre de 2026. **Etapa cerrada: el mismo DLL antiguo da exactamente lo mismo en .NET
+Framework sobre Windows y en .NET 10 sobre Linux.** No hace falta el plan B.
 
 ## Qué se probó
 
@@ -14,9 +14,11 @@ Fecha: 26 de diciembre de 2026. **Resultado en Windows: el mismo DLL antiguo da 
 | --- | --- | --- | --- | --- |
 | .NET Framework 4.8 en Windows 10 | 20.736 | 6.912 | 107.136 | 367 s |
 | .NET 10.0.16 en Windows 10 | 20.736 | 6.912 | 107.136 | 132 s |
+| .NET 10.0.16 en Ubuntu 26.04 (GitHub Actions) | 20.736 | 6.912 | 107.136 | 24 s |
 
-Diferencias: **cero**. Los rechazados son los créditos con tantas cuotas de gracia como cuotas, que el
-sistema no permite: ambos entornos los rechazan igual.
+Diferencias: **cero**. Los tres archivos tienen la misma huella SHA-256 (`cabed285…`). Los tiempos no se
+comparan entre sí: son equipos distintos. Los rechazados son los créditos con tantas cuotas de gracia como cuotas, que el
+sistema no permite: todos los entornos los rechazan igual.
 
 La malla combina cuatro créditos (fin de mes, primera cuota corrida, año bisiesto y tasa cero) con los
 tres tipos de crédito, cuatro bases de días, tres períodos, ajuste al inicio o al final, con y sin
@@ -47,11 +49,12 @@ Son comportamientos para el diagnóstico de la etapa 2. No se corrige ninguno si
 - La fábrica de políticas se crea una sola vez, como en la aplicación original. Crearla en cada crédito
   bajaba la velocidad a unos 8 créditos por segundo.
 
-## Qué falta
+## La prueba en Linux
 
-Este PC no tiene Docker ni WSL, así que Linux se prueba en GitHub Actions. El flujo
-`.github/workflows/modernizador.yml` está escrito, pero **no se ha ejecutado**: graba en Windows, pasa los
-mismos DLL a Ubuntu y compara sin tolerancia. Para correrlo hay que subir la rama.
+El flujo `.github/workflows/modernizador.yml` compila y graba en Windows con .NET Framework, pasa los mismos
+DLL a Ubuntu, calcula con .NET 10 y compara sin tolerancia. La
+[primera ejecución](https://github.com/Gervasio02/Portafolio/actions/runs/51962561397) pasó sin diferencias, y
+se repite en cada cambio de `modernizador/`.
 
-El mayor riesgo es `Math.Pow`, que usa la cuota fija y depende de la biblioteca matemática de cada sistema. Si
-Linux diera distinto, se aplica el plan B: comparar contra los resultados grabados en Windows.
+La mayor duda era `Math.Pow`, que usa la cuota fija y depende de la biblioteca matemática de cada sistema. En
+estos casos no produjo ninguna diferencia; los que se agreguen en la etapa 3 pasan por la misma comparación.
