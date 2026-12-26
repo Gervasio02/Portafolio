@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { DatabaseSync } = require('node:sqlite');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'flota.db');
+const RUTA = process.env.DB_PATH || path.join(DATA_DIR, 'flota.db');
 
 const CATEGORIAS = ['Combustible', 'Mantenimiento', 'Reparaciones', 'Neumáticos', 'Seguros y permisos', 'Otros'];
 const TIPOS = ['Auto', 'Camioneta', 'Furgón', 'Camión', 'Moto'];
@@ -27,14 +27,14 @@ function agregarColumnas(db, tabla, defs) {
   for (const [col, def] of defs) if (!existentes.includes(col)) db.exec(`ALTER TABLE ${tabla} ADD COLUMN ${col} ${def}`);
 }
 
-function open(ruta = DB_PATH) {
-  if (ruta !== ':memory:') {
-    fs.mkdirSync(path.dirname(ruta), { recursive: true, mode: 0o700 });
-    const fd = fs.openSync(ruta, 'a', 0o600);
+function open(DB_PATH = RUTA) {
+  if (DB_PATH !== ':memory:') {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true, mode: 0o700 });
+    const fd = fs.openSync(DB_PATH, 'a', 0o600);
     try { if (process.platform !== 'win32') fs.fchmodSync(fd, 0o600); }
     finally { fs.closeSync(fd); }
   }
-  const db = new DatabaseSync(ruta);
+  const db = new DatabaseSync(DB_PATH);
   db.exec(`
     PRAGMA busy_timeout = 5000;
     PRAGMA journal_mode = WAL;
@@ -134,4 +134,4 @@ function open(ruta = DB_PATH) {
   return db;
 }
 
-module.exports = { open, DB_PATH, CATEGORIAS, TIPOS, COMBUSTIBLES, ESTADOS, PROPIEDAD, TIPOS_INCIDENTE, LICENCIAS, DOCUMENTOS };
+module.exports = { open, DB_PATH: RUTA, CATEGORIAS, TIPOS, COMBUSTIBLES, ESTADOS, PROPIEDAD, TIPOS_INCIDENTE, LICENCIAS, DOCUMENTOS };

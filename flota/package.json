@@ -1,16 +1,21 @@
 {
-  "name": "flota-control",
-  "version": "1.1.0",
-  "description": "Portal para administración de vehículos y control de flota",
+  "name": "rentacar",
+  "version": "2.0.0",
+  "description": "Rentacar, catálogo chileno de arriendo y venta de vehículos",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
+    "demo": "node scripts/demo.cjs",
+    "qa": "node scripts/qa-local.cjs",
+    "seed": "node scripts/qa-local.cjs --nueva",
     "admin:crear": "node src/bootstrap-admin.js",
     "correo:verificar": "node -e \"require('./src/mail').verify().then(()=>console.log('SMTP conectado')).catch(e=>{console.error(e.code || e.message);process.exitCode=1})\"",
     "respaldo": "node src/backup.js",
-    "test:seguridad": "node --test tests/seguridad.test.js",
-    "test": "node --test \"tests/*.test.js\""
+    "demo:cargar": "node src/market-seed.js",
+    "test": "node --test tests/seguridad.test.js tests/portal-unificado.test.js tests/temporadas.test.js tests/soporte-bandeja.test.js tests/respaldo.test.js tests/catalogo.test.js tests/mercado.test.js tests/empresas.test.js tests/asistente.test.js tests/smtp.test.js tests/pasarelas-plazos.test.js tests/notificaciones.test.js tests/soporte-salud.test.js tests/sitio-publico.test.js tests/demo.test.js tests/guia.test.js",
+    "test:mercado": "node --test tests/mercado.test.js",
+    "test:seguridad": "node --test tests/seguridad.test.js"
   },
   "engines": {
     "node": ">=24.0.0"

@@ -1,9 +1,10 @@
-name: Control de Flota
+name: Rentacar
 
-# Prueba la app (Node.js 24, SQLite integrado) y, al llegar a main, la publica
-# en Azure Container Apps como flota-gervasio-std en modo demostración: flota
-# ficticia, tres perfiles sin cuenta y una copia privada en memoria por visitante.
-# La primera vez el script crea la Container App copiando el entorno de Snake.
+# Rentacar vive en flota/ y conserva la Container App flota-gervasio-std y su URL.
+# Prueba la app (Node.js 24, SQLite integrado) y, al llegar a main, la publica en
+# modo muestra: autos, precios y cuentas de ejemplo, con una copia privada en memoria
+# por visitante. Por eso necesita una sola réplica y 512 MB, los valores que fija
+# scripts/azure-desplegar-app.sh. APP_URL debe ser la dirección pública exacta.
 
 on:
   workflow_dispatch:
@@ -61,5 +62,5 @@ jobs:
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
         run: |
           scripts/azure-desplegar-app.sh flota flota /salud 3000 \
-            NODE_ENV=production FLOTA_DEMO=1 EMAIL_ENABLED=0 TRUST_PROXY=1 \
+            NODE_ENV=production RENTACAR_DEMO=1 EMAIL_ENABLED=0 TRUST_PROXY=1 \
             APP_URL=https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io

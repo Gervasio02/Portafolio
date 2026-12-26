@@ -1,0 +1,147 @@
+/* Playfair Display auto-alojada (licencia OFL) para los títulos de portada */
+@font-face {
+  font-family: "Playfair Display"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/fuentes/playfair-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Playfair Display"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("/fuentes/playfair-600-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* Identidad del portal público. La cabecera y el buscador conservan el contraste en ambos temas. */
+@media screen {
+:root body:is(.market-page,.access){
+ --gold:#e5c893;--metal:linear-gradient(110deg,#f1d9ae,#d8b373);
+ --market-ink:#faf6ed;--market-muted:#cec6b9;--market-blue:#e5c893;--market-paper:#10100f;
+ --market-white:#191917;--market-tint:#22211e;--market-line:#49443c;--market-focus:#f0cd8d;
+ --market-danger:#ffb8ae;--market-positive:#a9deb6;--market-radius:8px;--market-shadow:0 10px 30px #0002;
+ --market-amber:#e5c893;--market-amber-hover:#f8dfb4;
+ --bg:var(--market-paper);--surface:var(--market-white);--surface-2:var(--market-tint);--surface-3:var(--market-line);
+ --text:var(--market-ink);--muted:var(--market-muted);--text-2:var(--muted);--border:var(--market-line);
+ --border-strong:var(--market-line);--accent:var(--market-blue);--accent-ink:var(--market-blue);
+ --accent-hover:var(--market-blue);--accent-soft:var(--market-tint);--on-accent:var(--market-paper);
+ --focus:var(--market-focus);--bad:var(--market-danger);--good:var(--market-positive);
+ --display:"Playfair Display",Georgia,serif;--texto:"Libre Franklin","Segoe UI",system-ui,sans-serif;--font-ui:var(--texto);
+ background:var(--market-paper);color:var(--market-ink);font-family:var(--texto);
+}
+:root[data-theme="light"] body:is(.market-page,.access){
+ --market-paper:#f8f6f1;--market-white:#fffefa;--market-tint:#f1eee6;--market-line:#d4ccbc;
+ --market-blue:#7a541e;--market-focus:#855813;--market-muted:#5d574e;--market-ink:#211f1c;
+ --market-danger:#982f22;--market-positive:#136239;
+}
+.market-header,.site-header{background:#0d0d0c;color:#faf7ef;border-bottom:1px solid #e5c89333;position:relative;z-index:5}
+.header-row,.access .site-header .bar{min-height:68px;gap:12px}
+.market-header .top-nav a,.site-header .support-link{font-size:14px;color:inherit;font-weight:500}
+.market-header .top-nav a:hover,.site-header .support-link:hover{color:var(--gold)}
+.market-brand,.site-header .brand-lockup{
+ display:inline-flex;align-items:center;gap:.22em;font:600 22px/1.25 var(--display);letter-spacing:-.045em;
+ border:1px solid #d9bb8180;color:#fcf9f1;padding:7px 13px;border-radius:2px 14px 2px 14px;
+ text-decoration:none;white-space:nowrap;background:linear-gradient(130deg,#dfb77012,transparent)
+}
+.market-brand b,.brand-lockup b{font-weight:600;color:var(--gold)}
+.market-footer .market-brand{background:#13120f}
+.header-actions .account-link,.header-actions .theme-control select,.site-header .theme-picker select,#navToggle{
+ color:#efdbb7;min-height:40px;background-color:#181713;border:1px solid #e5c89347;border-radius:4px;font-size:14px;font-weight:500;padding:.5rem .75rem;color-scheme:dark}
+.header-actions .theme-control select,.site-header .theme-picker select{color:#fff;background-image:none;appearance:auto}
+.site-header .theme-picker{color:#f7edda}
+#navToggle{display:none}
+.market-page :is(h1,h2,h3),.access h1{font-family:var(--display);font-weight:600;letter-spacing:-.035em;line-height:1.13}
+.market-page h3{letter-spacing:-.02em}
+.showroom{isolation:isolate;position:relative;overflow:hidden;background:#0f0e0c;color:#fffaf0;padding-bottom:30px}
+.market-hero{position:static;background:none;overflow:visible}
+.hero-media{inset:0 0 58px;aspect-ratio:auto;background:none;z-index:-1}
+.hero-media img{object-position:45% 30%;filter:sepia(.3) saturate(.78)}
+.hero-media::after{background:linear-gradient(90deg,#090805f5,#0d0c09ac 31%,transparent 68%),linear-gradient(0deg,#0f0e0c,transparent 42%)}
+#goldLight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.hero-grid{width:min(88%,1400px)}
+.hero-grid{min-height:0}
+.hero-copy{max-width:100%;padding:clamp(28px,5.6vh,76px) 0 clamp(30px,7vh,98px)}
+.search-wrap{margin:0 auto}
+.calendar-trigger:after{content:"";float:right;display:inline-block;width:15px;height:14px;margin:3px 2px 0 0;border:1px solid currentColor;border-radius:2px;background:linear-gradient(transparent 3px,currentColor 3px 4px, transparent 4px)}
+.btn-primary,.btn-amber,.access .primary,.assistant-form button,.step-mark{
+ background:#e5c893;color:#1c170f;border-color:#d4b275}
+.btn-primary:hover,.btn-amber:hover,.access .primary:hover,.assistant-form button:hover{background:#f2dcb6;color:#231904}
+.btn,.button{border-radius:4px}
+.fleet-intro,.account-banner{background:linear-gradient(90deg,#0f0e0cf7 10%,#0f0e0cb8 50%,#0f0e0c40),url('/mercado/cordillera.webp') center 42%/cover;color:#faf7ef}
+.account-banner p{color:#f4eddf}
+.catalog.section-space{padding-top:36px}
+.section-heading h2{font-size:clamp(32px,4vw,54px)}
+.photo-label,.dialog-head,.assistant-head{background:#161511;color:var(--gold);border:1px solid #d6b67955}
+.dialog-head .icon-button{color:var(--gold)}
+.dialog-head h2{color:#fff9ea}
+.market-dialog::backdrop,.login-progress::backdrop{background:#090807a6;backdrop-filter:blur(5px)}
+.checkout-provider input{accent-color:var(--market-blue)}
+.assistant-head p{color:#ede5d6}
+.assistant-panel h2{font-family:var(--texto);font-size:17px}
+.assistant-panel .assistant-message{color:var(--market-ink)}
+.assistant-panel .assistant-user{background:#353024;color:#fff}
+.access .login-progress{background:var(--surface);color:var(--text)}
+@media(max-width:1050px){
+ .hero-media{right:-18%}
+ .header-actions{gap:6px}
+ .header-row .top-nav{display:none}
+ #navToggle{display:inline-grid;place-items:center;min-width:44px;font-size:14px}
+ .header-row .top-nav.expanded{display:grid;position:absolute;top:100%;inset-inline:0;padding:12px 5%;background:#12110f;gap:0;border-top:1px solid #e5c89344}
+ .header-row .top-nav.expanded a{display:block;padding:12px 0}
+}
+@media(max-width:800px){
+ .header-row,.access .site-header .bar{min-height:60px;gap:5px}
+ .market-brand,.site-header .brand-lockup{font-size:18px;padding:6px 9px}
+ .header-actions .account-link,.header-actions .theme-control select,.site-header .theme-picker select{font-size:12px;padding:5px}
+ .showroom{display:flex;flex-direction:column;padding-bottom:0}
+ .market-hero:not([hidden]){display:contents}
+ .hero-media{position:relative;inset:auto;height:clamp(160px,47vw,270px);order:3;margin-top:12px}
+ .hero-media img{object-position:58% center}
+ .hero-media::after{background:linear-gradient(0deg,#0f0e0c,transparent 18%,transparent 78%,#0f0e0c)}
+}
+@media(max-width:380px){
+ .header-actions .theme-control select{max-width:66px}
+ .header-actions{gap:3px}
+ .market-brand,.site-header .brand-lockup{font-size:16px;padding:6px}
+ .calendar-trigger:after{display:none}
+}
+}
+
+@media screen {
+ .market-page .card-media img{object-position:center}
+ .market-page .catalog-toolbar select{max-width:100%}
+ .account-banner-row .btn-outline{background:#191812;color:var(--gold)}
+ .search-panel .calendar-trigger:hover{border-color:var(--gold)}
+}
+@media(max-width:380px){
+ .catalog-toolbar label{flex-basis:100%}
+ .header-actions .theme-control select{max-width:80px;padding-inline:1px}
+ .header-actions .account-link{padding-inline:4px}
+}
+
+/* Paisaje fijo de la zona pública. Los formularios y las tarjetas conservan su superficie. */
+.road-scenery { display:none }
+@media screen and (forced-colors:none) {
+  :root body:is(.market-page,.access) { isolation:isolate }
+  .road-scenery {
+    --mesh:#e7cca008;
+    position:fixed; inset:0; z-index:-1; display:block; overflow:hidden; pointer-events:none;
+    background:
+      radial-gradient(ellipse at 100% 12%,#cc943c17,transparent 55%),
+      radial-gradient(ellipse at 0 5%,#ccba9910,transparent 60%),
+      repeating-linear-gradient(45deg,var(--mesh) 0 1px,transparent 1px 7px),
+      repeating-linear-gradient(-45deg,var(--mesh) 0 1px,transparent 1px 7px);
+  }
+  .road-art {
+    position:absolute; right:0; bottom:0; width:max(100%,min(135vh,76rem)); aspect-ratio:1480/830;
+  }
+  .road-art::before,.road-art canvas {
+    content:""; position:absolute; inset:0; width:100%; height:100%;
+  }
+  .road-art::before {
+    background:url('/mercado/fondo-carretera.webp') center/100% 100% no-repeat;
+    filter:grayscale(1) sepia(1) brightness(1.45); opacity:.84;
+  }
+  :root[data-theme="light"] .road-scenery { --mesh:#765d300a }
+  :root[data-theme="light"] .road-art::before { filter:grayscale(1) sepia(1) brightness(.7);opacity:.86 }
+  @media(max-width:48rem) {
+    .road-art {width:clamp(40rem,240vw,66rem);bottom:3.5rem;right:-1%}
+  }
+}

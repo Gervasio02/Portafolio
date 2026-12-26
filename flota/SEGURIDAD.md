@@ -1,4 +1,4 @@
-# Seguridad de Control de Flota
+# Seguridad de Rentacar
 
 ## Configurar Cloudflare Turnstile
 
@@ -7,7 +7,7 @@
 3. En el dominio real por HTTPS, pruebe el inicio de sesión, el enrolamiento, la definición de contraseña y la aprobación. Con SMTP habilitado, compruebe además el correo de registro y recuperación. Si cambia el dominio, actualice el widget y `APP_URL`.
 4. Si el servidor no puede llegar al servicio Siteverify o el navegador bloquea el widget, la acción falla con un mensaje en español. Compruebe la conectividad y que `challenges.cloudflare.com` esté permitido antes de volver a intentarlo.
 
-El formulario muestra el widget oficial de Cloudflare durante la verificación. El servidor valida el token, la acción y el nombre de host y guarda temporalmente el hash del token para impedir que se reutilice. Los enlaces de alta privada vencen en 24 horas, se usan una sola vez y solo se almacena su hash. Todas las cuentas nuevas de Operador y Consulta necesitan aprobación, incluso si un administrador generó el enlace. Los administradores se crean por consola.
+El formulario muestra el widget oficial de Cloudflare durante la verificación. El servidor valida el token, la acción y el nombre de host y guarda temporalmente el hash del token para impedir que se reutilice. Los enlaces de alta privada vencen en 24 horas, se usan una sola vez y solo se almacena su hash. Las cuentas que crea un administrador necesitan aprobación; quien se registra por su cuenta entra solo como Cliente, después de verificar su correo. Los administradores se crean por consola.
 
 [Configuración de widgets](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/) · [Validación en el servidor](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) · [Pruebas con claves oficiales](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
@@ -15,31 +15,25 @@ El formulario muestra el widget oficial de Cloudflare durante la verificación. 
 
 - El servidor entrega al público solo la portada, el acceso y sus recursos autorizados. Los archivos del panel requieren una sesión. Cada operación de la API comprueba permisos de forma independiente.
 - La política del navegador bloquea scripts en línea. Las páginas de acceso y del panel pueden cargar el script y el marco del desafío. Las respuestas de la API y los recursos privados no deben quedar en una caché compartida.
-- Las contraseñas se verifican con scrypt y sal individual, fuera del hilo principal y de a dos; con 16 en espera, responde 503. Un usuario inexistente cuesta el mismo cálculo. Las cuentas con el formato anterior se migran al iniciar sesión. Solo se guardan hashes de los identificadores de sesión y los enlaces sensibles.
+- Las contraseñas se verifican con scrypt y sal individual. Las cuentas con el formato anterior se migran al iniciar sesión. Solo se guardan hashes de los identificadores de sesión y los enlaces sensibles.
 - Las sesiones de producción usan una cookie `__Host-sid` segura, de solo HTTP y restringida al host. Caducan tras 45 minutos de inactividad o 12 horas absolutas. Al actualizar desde la versión anterior se debe iniciar sesión de nuevo.
-- Los respaldos de producción se cifran con AES-256-GCM. Genere una clave aleatoria única de 32 bytes codificada en base64, configúrela como `BACKUP_ENCRYPTION_KEY` y guarde otra copia en un gestor de secretos separado de los archivos. Desencripte a un archivo nuevo con el comando documentado en [HOSTINGER.md](HOSTINGER.md).
+- Los respaldos de producción se cifran con AES-256-GCM. Genere una clave aleatoria única de 32 bytes codificada en base64, configúrela como `BACKUP_ENCRYPTION_KEY` y guarde otra copia en un gestor de secretos separado de los archivos. La restauración se hace siempre sobre un archivo nuevo (`node src/backup.js --restaurar <respaldo.db.enc> <copia-nueva.db>`).
 
 Toda aplicación web entrega HTML, CSS y JavaScript al navegador. Un usuario autenticado puede inspeccionar los recursos de interfaz y las respuestas autorizadas para su rol. HTTPS cifra el tránsito. SQLite necesita leer y escribir datos en el disco y durante un respaldo se usa un archivo temporal privado. Para cifrar la base activa y esos temporales en reposo, monte el volumen en almacenamiento cifrado y mantenga las copias fuera del servidor con la clave por separado.
 
-Con `TRUST_PROXY=1` los límites usan la primera dirección pública de `X-Forwarded-For`, leída desde la derecha, y agrupan IPv6 por /64. Para activar `TRUST_PROXY=1` el puerto de Node debe permanecer privado y toda petición pública debe pasar por un proxy que reemplace o sanee `X-Forwarded-For`. El Compose incluido publica solo Caddy. Si añade Cloudflare como proxy delante de Caddy, configure la cadena de IP de confianza con los rangos documentados por los proveedores antes de usar una IP reenviada para limitar solicitudes.
-
-## Ruta de salud
-
-`GET /salud` es la única ruta con `Access-Control-Allow-Origin: *`, sin credenciales, también cuando falla. Solo responde `{"ok":true}` o un error genérico: el portafolio la usa para saber si la app está en línea.
-
-## Modo demostración
-
-`FLOTA_DEMO=1` permite entrar sin contraseña, así que nunca debe activarse en una instalación con datos reales. Aun así, las sesiones de invitado no llegan a la base del archivo:
-
-- Cada visitante trabaja en una base SQLite en memoria, ligada al hash de su cookie. El perfil Administrador solo administra esa copia.
-- Hay un máximo de 40 copias y de 6 por conexión. Para dejar lugar solo se cierra una copia con 5 minutos sin uso; si todas están en uso, la demo pide volver más tarde. Cada copia tiene un tope de tamaño y la importación acepta hasta 300 KB.
-- Las cuentas de los perfiles tienen una contraseña aleatoria que nadie conoce y que no se puede cambiar. No se envían correos.
-- Como no hay Turnstile, se permiten 15 intentos de clave por conexión cada 15 minutos (75 fuera de la demo).
-- Los límites de intentos se guardan en la base del archivo: reiniciar la copia no los evita.
-- La cuenta compartida `invitado` de versiones anteriores se desactiva al arrancar.
+Para activar `TRUST_PROXY=1` el puerto de Node debe permanecer privado y toda petición pública debe pasar por un proxy que reemplace o sanee `X-Forwarded-For`. Se toma la primera dirección pública desde la derecha, porque el proxy del alojamiento agrega la suya al final.
 
 ## Pruebas y puesta en marcha
 
 - `npm ci` y `npm run test:seguridad` ejecutan pruebas locales con un Siteverify simulado. Incluyen token ausente, incorrecto, vencido y reutilizado, fallas del proveedor, cookies, restricciones de origen, permisos, recursos privados y restauración de una copia cifrada.
 - Las claves de prueba oficiales de Cloudflare se admiten en desarrollo para probar el widget. Configure ambas en un entorno local aislado. El entorno de producción rechaza esas claves y también rechaza arrancar sin configurar Turnstile.
-- Antes del primer uso real, compruebe HTTPS desde fuera del VPS, pruebe las claves reales del widget y restaure un respaldo en un volumen separado. Verifique el correo si lo habilita. Mantenga Node, la imagen del sistema y Nodemailer actualizados.
+- Antes del primer uso real, compruebe HTTPS desde fuera del servidor, pruebe las claves reales del widget y restaure un respaldo en un volumen separado. Verifique el correo si lo habilita. Mantenga Node, la imagen del sistema y Nodemailer actualizados.
+
+## Muestra de portafolio
+
+- `RENTACAR_DEMO=1` usa solo memoria e ignora `DB_PATH`, credenciales SMTP, de pasarelas y de Turnstile, aunque existan en el entorno.
+- Las claves de las cuentas de ejemplo son públicas. Cada visitante trabaja en una copia propia, identificada por una cookie `HttpOnly` cuyo valor solo se guarda como hash.
+- Hay un máximo de 30 copias y 6 por red (dirección IPv4 o /48 de IPv6), con unos 3 MB de crecimiento por copia. Asigne al menos 512 MB de memoria al contenedor.
+- Los límites de creación de copias y de intentos de clave se llevan por red, fuera de las copias: reiniciar la muestra no los pone en cero.
+- El despliegue debe definir `TRUST_PROXY=1` detrás del proxy. Sin ella, todos los visitantes comparten el límite de una sola red y el servidor lo avisa al iniciar.
+- Sin `RENTACAR_DEMO=1`, producción sigue exigiendo Turnstile y rechazando pagos simulados.

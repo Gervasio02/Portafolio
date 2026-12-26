@@ -6,3 +6,12 @@ backups
 *.db*
 *.zip
 .git
+# Carpetas locales del VPS o del equipo de desarrollo: nunca entran al contexto de build
+# (los respaldos cifrados pesaban ~680 MB y se copiaban en cada compilación).
+respaldos
+datos-de-referencia
+historico
+herramientas
+.claude
+.github
+tests

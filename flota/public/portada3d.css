@@ -1,0 +1,88 @@
+/* Portada 3D de la página de inicio (public/js/portada3d.js).
+   En el inicio (html.inicio3d, lo marca tema.js) la escena queda fija de fondo y acompaña toda la página;
+   las secciones son oscuras y translúcidas para que el auto se vea al bajar.
+   Mientras la escena se prepara se ve la foto de portada; si no hay WebGL, la foto se queda. */
+
+/* ---------- Capa 3D fija ---------- */
+.portada3d{display:none}
+.inicio3d .portada3d{display:block;position:fixed;inset:0;z-index:-2;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.portada3d canvas{display:block;width:100%;height:100%}
+.portada3d-lista .portada3d{opacity:1}
+.inicio3d.portada3d-lista .road-scenery{display:none}
+.inicio3d.portada3d-lista #heroImage,.inicio3d.portada3d-lista #goldLight{opacity:0;transition:opacity .9s ease}
+/* Viñeta: oscurece los bordes para que el texto siempre contraste sobre la escena */
+.inicio3d.portada3d-lista body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 90% at 60% 45%,transparent 55%,#0d0d0cd9 100%),linear-gradient(180deg,#0d0d0c8c 0%,transparent 18%,transparent 78%,#0d0d0cb3 100%)}
+
+/* ---------- Portada ---------- */
+.con-3d .market-hero:not([hidden]){position:relative;display:block}
+.con-3d .hero-media{inset:0}
+.con-3d .hero-grid{min-height:clamp(560px,78vh,860px);align-items:center}
+.con-3d .hero-copy{position:relative;z-index:2}
+.inicio3d.portada3d-lista .showroom{background:transparent}
+.inicio3d.portada3d-lista .con-3d .hero-media::after{background:linear-gradient(90deg,#0d0d0ccc,#0d0d0c66 28%,transparent 52%)}
+.inicio3d.portada3d-lista .con-3d .market-hero{cursor:grab;touch-action:pan-y}
+.con-3d.arrastrando3d .market-hero{cursor:grabbing}
+
+/* ---------- Secciones del inicio: oscuras y translúcidas ---------- */
+.inicio3d.portada3d-lista body.market-page{background:#0d0d0c}
+.inicio3d.portada3d-lista #marketHome :is(.papeles-intro,.faq-section>h2){text-shadow:0 2px 18px #000,0 0 2px #0009}
+
+/* ---------- Selector de modelo y personalización del auto ---------- */
+.estudio3d{
+  --p3-linea:rgba(229,200,147,.18);--p3-vidrio:rgba(18,17,15,.62);--p3-tenue:#cec6b9;
+  position:absolute;z-index:3;right:max(6%,calc((100% - 1400px)/2));bottom:28px;
+  display:grid;gap:10px;justify-items:end;color:#faf6ed;font:14px/1.4 var(--texto);cursor:auto
+}
+.estudio3d[hidden]{display:none}
+.estudio3d button{font-family:inherit;color:inherit}
+.selector3d{display:flex;gap:4px;padding:5px;border-radius:8px;background:var(--p3-vidrio);border:1px solid var(--p3-linea);backdrop-filter:blur(14px)}
+.selector3d button{border:0;background:transparent;cursor:pointer;border-radius:5px;padding:7px 16px;text-align:center;line-height:1.15;transition:background .25s,color .25s}
+.selector3d button b{display:block;font-size:14px;font-weight:650;white-space:nowrap}
+.selector3d button span{font-size:12px;color:var(--p3-tenue)}
+.selector3d button:hover{background:rgba(127,140,160,.14)}
+.selector3d button[aria-pressed="true"]{background:var(--metal);color:#1c170f;box-shadow:0 6px 22px rgba(229,200,147,.22)}
+.selector3d button[aria-pressed="true"] span{color:rgba(28,23,15,.72)}
+
+.selectores3d{display:grid;gap:7px;padding:12px 14px;border-radius:10px;background:var(--p3-vidrio);border:1px solid var(--p3-linea);backdrop-filter:blur(14px);max-width:min(560px,94vw)}
+.selectores3d small{font-size:13px;color:var(--p3-tenue)}
+.selectores3d .sel-cab{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--p3-linea);padding-bottom:6px}
+.selectores3d .titulo{color:var(--gold);font-weight:600}
+.selectores3d .sel-cuerpo{display:grid;gap:6px}
+.selectores3d .sel-cuerpo[hidden]{display:none}
+.selectores3d .sel-fila{display:grid;grid-template-columns:132px 1fr;align-items:center;gap:10px}
+.selectores3d .muestras,.selectores3d .chips{display:flex;gap:7px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}
+.selectores3d .muestra{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;outline:1px solid var(--p3-linea);outline-offset:1px;padding:0;
+  box-shadow:inset 0 -6px 10px rgba(0,0,0,.35),inset 0 4px 8px rgba(255,255,255,.25);transition:transform .2s}
+.selectores3d .muestra:hover{transform:scale(1.12)}
+.selectores3d .muestra[aria-pressed="true"]{border-color:#faf6ed}
+.selectores3d .disenio{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid transparent;background:none;padding:0;cursor:pointer;transition:transform .2s}
+.selectores3d .disenio svg{width:100%;height:100%;display:block}
+.selectores3d .disenio:hover{transform:scale(1.08)}
+.selectores3d .disenio[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px rgba(229,200,147,.25)}
+.selectores3d .chip{font:600 12px var(--texto);background:transparent;border:1px solid var(--p3-linea);padding:4px 9px;border-radius:5px;cursor:pointer}
+.selectores3d .chip:hover{background:rgba(127,140,160,.14)}
+.selectores3d .chip[aria-pressed="true"],.selectores3d .chip[aria-expanded="true"]{background:rgba(229,200,147,.22);border-color:rgba(229,200,147,.5)}
+.selectores3d .plegar{border-color:transparent;padding:2px 9px;font-size:14px;line-height:1}
+.selectores3d .pista{text-align:right;font-size:12px;color:var(--p3-tenue)}
+.estudio3d :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+@media(max-width:800px){
+  /* En el teléfono: título, hoja de cotización y después el auto con sus opciones */
+  .con-3d .market-hero:not([hidden]){display:contents}
+  .con-3d .hero-grid{min-height:0;order:0}
+  .con-3d .hero-media{position:relative;inset:auto;order:1;height:clamp(250px,70vw,420px);margin-top:4px}
+  .con-3d .estudio3d{position:relative;order:2;right:auto;bottom:auto;width:90%;margin:4px auto 14px;justify-items:stretch}
+  .inicio3d.portada3d-lista .con-3d .hero-media::after{background:none}
+  .selector3d{justify-content:center}
+  .selector3d button{flex:1;padding:6px 8px}
+  .selector3d button span{display:none}
+  .selectores3d{max-width:none;padding:9px 10px;gap:5px}
+  .selectores3d .sel-fila{grid-template-columns:84px 1fr;gap:6px}
+  .selectores3d .sel-fila small{font-size:12px}
+  .selectores3d .muestra{width:22px;height:22px}
+  .selectores3d .disenio{width:30px;height:30px}
+}
+@media(prefers-reduced-motion:reduce){
+  .portada3d,.inicio3d.portada3d-lista #heroImage,.selectores3d .muestra,.selectores3d .disenio{transition:none}
+}

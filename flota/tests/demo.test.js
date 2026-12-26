@@ -1,178 +1,331 @@
-// Modo demostración (FLOTA_DEMO=1): flota ficticia, tres perfiles y una copia privada por visitante.
+// Muestra de portafolio (RENTACAR_DEMO=1): datos ficticios, cuentas visibles y una copia privada por visitante.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { DatabaseSync } = require('node:sqlite');
+const { spawn, spawnSync } = require('node:child_process');
+const { once } = require('node:events');
+const http = require('node:http');
+const net = require('node:net');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { iniciar, visitante } = require('./apoyo');
+const { CUENTAS } = require('../src/demo-datos');
 
-let app;
-before(async () => { app = await iniciar({ FLOTA_DEMO: '1' }); }, { timeout: 60000 });
-after(() => app?.cerrar());
+const root = path.resolve(__dirname, '..');
+const origin = 'https://rentacar-muestra.example';
+const API = '/api/mercado';
+let base, servidor, vacia, errores = '';
 
-const vehiculos = async (v) => (await v.pedir('GET', '/api/vehiculos?limit=100')).datos;
-
-test('la flota es ficticia y se entra sin cuenta', async () => {
-  assert.equal((await visitante(app).pedir('GET', '/api/publico')).datos.demo, true);
-  assert.equal((await visitante(app).pedir('GET', '/salud')).cabeceras.get('cross-origin-resource-policy'), 'cross-origin');
-  const ana = visitante(app);
-  assert.equal((await ana.entrar()).status, 200);
-  const yo = (await ana.pedir('GET', '/api/me')).datos;
-  assert.equal(yo.rol, 'editor', 'sin elegir perfil se entra como Operador');
-  assert.equal(yo.demo, true);
-  const lista = await vehiculos(ana);
-  assert.equal(lista.total, 10);
-  assert.ok(lista.rows.every((v) => v.patente.startsWith('DEMO')), 'todas las patentes son ficticias');
-});
-
-test('solo la ruta de salud se puede leer desde otro origen, también si falla', { timeout: 60000 }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flota-salud-'));
-  const falla = path.join(dir, 'falla'), simulacro = path.join(dir, 'simulacro.cjs');
-  fs.writeFileSync(simulacro, `const { DatabaseSync } = require('node:sqlite'), prepare = DatabaseSync.prototype.prepare;
-    DatabaseSync.prototype.prepare = function (sql) {
-      if (sql === 'SELECT 1' && require('node:fs').existsSync(process.env.FALLA_SALUD)) throw new Error('detalle interno');
-      return prepare.call(this, sql);
-    };`);
-  const otra = await iniciar({ FLOTA_DEMO: '1', FALLA_SALUD: falla }, ['--require', simulacro]);
-  try {
-    const v = visitante(otra), externo = { Origin: 'https://gervasio.sbs' };
-    const salud = await v.pedir('GET', '/salud', undefined, externo);
-    assert.equal(salud.status, 200);
-    assert.deepEqual(salud.datos, { ok: true });
-    assert.equal(salud.cabeceras.get('access-control-allow-origin'), '*');
-    assert.equal(salud.cabeceras.get('access-control-allow-credentials'), null);
-    await v.entrar({ perfil: 'admin' });
-    for (const ruta of ['/', '/acceso', '/app', '/api/publico', '/api/me', '/api/panel', '/exportar/gastos.csv', '/no-existe', '/salud/otra'])
-      assert.equal((await v.pedir('GET', ruta, undefined, externo)).cabeceras.get('access-control-allow-origin'), null, ruta);
-    fs.writeFileSync(falla, '');
-    const caida = await v.pedir('GET', '/salud', undefined, externo);
-    assert.equal(caida.status, 500);
-    assert.equal(caida.cabeceras.get('access-control-allow-origin'), '*');
-    assert.doesNotMatch(JSON.stringify(caida.datos), /detalle interno/);
-  } finally { await otra.cerrar(); fs.rmSync(dir, { recursive: true, force: true }); }
-});
-
-test('el servidor aplica los permisos de cada perfil', async () => {
-  // [método, ruta, cuerpo, Administrador, Operador, Consulta]
-  const casos = [
-    ['GET', '/api/panel', undefined, 200, 200, 200],
-    ['GET', '/exportar/gastos.csv', undefined, 200, 200, 200],
-    ['GET', '/exportar/plantilla.csv', undefined, 200, 200, 403],
-    ['POST', '/api/gastos', { vehiculo_id: 1, categoria: 'Otros', monto: 1000 }, 200, 200, 403],
-    ['POST', '/api/km/lote', { items: [] }, null, null, 403],
-    ['POST', '/api/importar/vehiculos', 'patente\nDEMO90', 200, 200, 403],
-    ['DELETE', '/api/gastos/1', undefined, 200, 403, 403],
-    ['DELETE', '/api/vehiculos/2', undefined, 200, 403, 403],
-    ['DELETE', '/api/conductores/9', undefined, 200, 403, 403],
-    ['DELETE', '/api/incidentes/1', undefined, 200, 403, 403],
-    ['GET', '/api/usuarios', undefined, 200, 403, 403],
-    ['GET', '/api/actividad', undefined, 200, 403, 403],
-    ['PUT', '/api/usuarios/1', { rol: 'admin' }, null, 403, 403],
-  ];
-  for (const [i, perfil] of ['admin', 'editor', 'lector'].entries()) {
-    const v = visitante(app);
-    await v.entrar({ perfil });
-    assert.equal((await v.pedir('GET', '/api/me')).datos.rol, perfil);
-    for (const [metodo, ruta, cuerpo, ...esperados] of casos) {
-      const r = await v.pedir(metodo, ruta, cuerpo);
-      if (esperados[i] === null) assert.notEqual(r.status, 403, `${perfil} ${metodo} ${ruta}`);
-      else assert.equal(r.status, esperados[i], `${perfil} ${metodo} ${ruta}: ${JSON.stringify(r.datos).slice(0, 200)}`);
-    }
+before(async () => {
+  const escucha = net.createServer().listen(0, '127.0.0.1');
+  await once(escucha, 'listening');
+  const { port } = escucha.address();
+  await new Promise((r) => escucha.close(r));
+  vacia = fs.mkdtempSync(path.join(os.tmpdir(), 'rentacar-muestra-'));
+  // Aunque existan credenciales en el entorno, la muestra no debe usarlas.
+  servidor = spawn(process.execPath, [path.join(root, 'server.js')], { cwd: vacia, stdio: ['ignore', 'ignore', 'pipe'],
+    env: { ...process.env, RENTACAR_DEMO: '1', NODE_ENV: 'production', APP_URL: origin, PORT: String(port), HOST: '127.0.0.1', TRUST_PROXY: '1',
+      DB_PATH: path.join(vacia, 'no-debe-crearse.db'), PAYMENT_MODE: 'live', MERCADOPAGO_ACCESS_TOKEN: 'APP_USR-prueba', MERCADOPAGO_WEBHOOK_SECRET: 'x',
+      SMTP_HOST: 'smtp.invalid', SMTP_USER: 'x', SMTP_PASS: 'x', SMTP_FROM: 'x@example.com', EMAIL_ENABLED: '1', CONTACT_EMAIL: 'real@example.com',
+      TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' } });
+  servidor.stderr.on('data', (d) => { errores += d; });
+  base = 'http://127.0.0.1:' + port;
+  for (let i = 0; i < 200; i++) {
+    try { if ((await fetch(base + '/salud')).ok) return; } catch { /* aún no escucha */ }
+    await new Promise((r) => setTimeout(r, 100));
   }
+  throw new Error('El servidor no respondió: ' + errores);
+}, { timeout: 30000 });
+after(async () => { servidor.kill(); await once(servidor, 'close'); fs.rmSync(vacia, { recursive: true, force: true, maxRetries: 3 }); });
+
+let siguiente = 0;
+function visitante(ip = '200.1.0.' + ++siguiente) {
+  const cookies = new Map();
+  async function pedir(metodo, ruta, cuerpo, cabeceras = {}) {
+    const res = await fetch(base + ruta, { method: metodo, redirect: 'manual', body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      headers: { 'X-Forwarded-For': ip, ...(metodo !== 'GET' && { Origin: origin, 'Content-Type': 'application/json' }),
+        ...(cookies.size && { cookie: [...cookies].map((c) => c.join('=')).join('; ') }), ...cabeceras } });
+    for (const c of res.headers.getSetCookie()) { const [n, v] = c.split(';')[0].split('='); if (v) cookies.set(n, v); else cookies.delete(n); }
+    const texto = await res.text();
+    let datos = texto;
+    try { datos = JSON.parse(texto); } catch { /* HTML o CSV */ }
+    return { status: res.status, datos, cabeceras: res.headers };
+  }
+  const entrar = (usuario) => pedir('POST', '/api/login', { usuario, password: CUENTAS.find((c) => c.usuario === usuario).clave });
+  return { pedir, entrar, cookies };
+}
+const dia = (n) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Santiago' }).format(Date.now() + n * 86400000);
+
+test('el catálogo se ve sin cuenta y ninguna visita crea una copia', async () => {
+  const v = visitante();
+  const { datos } = await v.pedir('GET', API + '/catalogo?tipo=arriendo');
+  assert.ok(datos.vehiculos.length >= 12);
+  assert.equal(datos.modo, 'demo');
+  for (const auto of datos.vehiculos) {
+    const foto = await v.pedir('GET', auto.foto);
+    assert.equal(foto.status, 200, auto.modelo);
+    assert.ok(auto.foto_credito, auto.modelo);
+  }
+  assert.equal((await v.pedir('GET', '/api/demo')).datos.copia, false);
+  assert.equal(v.cookies.size, 0);
+  assert.equal(fs.readdirSync(vacia).length, 0, 'no se crea ninguna base en disco');
 });
 
-test('lo que hace un visitante no lo ve otro ni llega al archivo', async () => {
-  const ana = visitante(app), beto = visitante(app);
-  await ana.entrar({ perfil: 'admin' });
-  await beto.entrar({ perfil: 'admin' });
-  for (const v of (await vehiculos(ana)).rows) assert.equal((await ana.pedir('DELETE', '/api/vehiculos/' + v.id)).status, 200);
-  assert.equal((await vehiculos(ana)).total, 0);
-  assert.equal((await vehiculos(beto)).total, 10);
-  assert.ok(!(await beto.pedir('GET', '/api/actividad')).datos.some((a) => a.accion === 'Eliminó vehículo'));
-  const archivo = new DatabaseSync(path.join(app.dir, 'flota.db'), { readOnly: true });
-  try {
-    assert.equal(archivo.prepare('SELECT COUNT(*) n FROM sesiones').get().n, 0);
-    assert.equal(archivo.prepare('SELECT COUNT(*) n FROM usuarios').get().n, 0);
-  } finally { archivo.close(); }
+test('las cuentas publicadas entran y cada una ve lo que le corresponde', async () => {
+  const publicadas = (await visitante().pedir('GET', '/api/demo')).datos.cuentas;
+  assert.deepEqual(publicadas.map((c) => c.usuario), ['administrador', 'cliente', 'cliente.nuevo']);
+  const admin = visitante();
+  const entrada = await admin.entrar('administrador');
+  assert.equal(entrada.status, 200);
+  assert.ok(admin.cookies.has('__Host-sid') && admin.cookies.has('__Host-muestra'), 'conserva la cookie de sesión y la de la copia');
+  assert.equal((await admin.pedir('GET', '/app')).status, 200);
+  for (const ruta of ['/api/panel', '/api/vehiculos', '/api/conductores', '/api/gastos', '/api/incidentes', '/api/alertas', '/api/usuarios', '/api/actividad', '/api/admin/soporte',
+    '/api/admin/temporada', API + '/mis-publicaciones', API + '/empresas', API + '/pedidos', API + '/solicitudes', API + '/operaciones', '/exportar/vehiculos.csv'])
+    assert.equal((await admin.pedir('GET', ruta)).status, 200, ruta);
+  assert.ok((await admin.pedir('GET', API + '/operaciones')).datos.length >= 4);
+
+  const cliente = visitante();
+  await cliente.entrar('cliente');
+  assert.equal((await cliente.pedir('GET', '/app')).cabeceras.get('location'), '/mi-cuenta');
+  for (const ruta of ['/api/panel', '/api/usuarios', '/api/admin/soporte', API + '/mis-publicaciones', API + '/empresas', '/exportar/gastos.csv'])
+    assert.equal((await cliente.pedir('GET', ruta)).status, 403, ruta);
+  const pedidos = (await cliente.pedir('GET', API + '/pedidos')).datos;
+  assert.ok(pedidos.length >= 3 && pedidos.every((p) => p.comprador === 'Camila Rojas'), 'solo ve sus pedidos');
+  const nuevo = visitante();
+  await nuevo.entrar('cliente.nuevo');
+  assert.deepEqual((await nuevo.pedir('GET', API + '/pedidos')).datos, []);
 });
 
-test('cambiar de perfil conserva los datos y reiniciar los repone', async () => {
-  const ana = visitante(app);
-  await ana.entrar({ perfil: 'admin' });
-  await ana.pedir('DELETE', '/api/vehiculos/1');
-  await ana.entrar({ perfil: 'lector' });
-  assert.equal((await ana.pedir('GET', '/api/me')).datos.rol, 'lector');
-  assert.equal((await vehiculos(ana)).total, 9);
-  assert.equal((await ana.pedir('DELETE', '/api/vehiculos/2')).status, 403);
-  await ana.entrar({ perfil: 'lector', reiniciar: true });
-  assert.equal((await vehiculos(ana)).total, 10);
-});
-
-test('límites propios de la demostración', async () => {
-  const ana = visitante(app);
-  for (const perfil of ['superadmin', '__proto__', 7]) assert.equal((await ana.entrar({ perfil })).status, 400);
-  await ana.entrar({ perfil: 'admin' });
-  const clave = await ana.pedir('POST', '/api/me/password', { actual: 'x', nueva: 'Una frase larga de prueba', repetir: 'Una frase larga de prueba' });
-  assert.equal(clave.status, 403);
-  assert.equal(clave.datos.codigo, 'SOLO_DEMO');
-  assert.equal((await ana.pedir('POST', '/api/importar/vehiculos', 'patente\n' + 'X'.repeat(310_000))).status, 413);
-  assert.equal((await ana.pedir('POST', '/api/logout')).status, 200);
+test('lo que cambia un visitante no llega a otro ni a la plantilla', async () => {
+  const ana = visitante(), leo = visitante(), curioso = visitante();
+  await ana.entrar('administrador');
+  await leo.entrar('administrador');
+  const [auto] = (await ana.pedir('GET', API + '/mis-publicaciones')).datos;
+  assert.equal((await ana.pedir('PUT', API + '/vehiculos/' + auto.id, { ...auto, tarifa: 77777, renta: true, publicado: true })).status, 200);
+  const tarifa = async (v) => (await v.pedir('GET', API + '/mis-publicaciones')).datos.find((x) => x.id === auto.id).tarifa;
+  assert.equal(await tarifa(ana), 77777);
+  assert.equal(await tarifa(leo), auto.tarifa);
+  assert.ok(!JSON.stringify((await curioso.pedir('GET', API + '/catalogo')).datos).includes('77777'));
+  // La sesión de una copia no sirve con la copia de otra persona.
+  const mezcla = await curioso.pedir('GET', '/api/me', undefined, { cookie: `__Host-sid=${ana.cookies.get('__Host-sid')}; __Host-muestra=${leo.cookies.get('__Host-muestra')}` });
+  assert.equal(mezcla.status, 401);
+  assert.equal((await ana.pedir('POST', '/api/demo/reiniciar', {})).status, 200);
   assert.equal((await ana.pedir('GET', '/api/me')).status, 401);
 });
 
-test('una conexión con todas sus copias en uso no le cierra la suya a nadie', async () => {
-  const red = '200.9.9.9', visitantes = [];
-  for (let i = 0; i < 7; i++) { const v = visitante(app, red); visitantes.push([v, await v.entrar()]); }
-  assert.ok(visitantes.slice(0, 6).every(([, r]) => r.status === 200));
-  const [, septima] = visitantes[6];
-  assert.equal(septima.status, 503);
-  assert.equal(septima.datos.codigo, 'DEMO_LLENA');
-  assert.match(septima.datos.error, /misma red/);
-  assert.equal((await visitantes[0][0].pedir('GET', '/api/me')).status, 200, 'la primera copia sigue abierta');
-  assert.equal((await visitante(app).entrar()).status, 200, 'otra conexión sí puede entrar');
+test('un visitante sin cuenta cotiza, abre el correo simulado, paga y ve su comprobante', async () => {
+  const v = visitante();
+  const { vehiculos } = (await v.pedir('GET', API + '/catalogo?tipo=arriendo')).datos;
+  const auto = vehiculos.find((x) => x.modelo.startsWith('Niro'));
+  const cotizacion = await v.pedir('POST', API + '/cotizar-invitado', { publicacion_id: auto.id, tipo: 'arriendo', comuna: 'Ñuñoa', tipo_entrega: 'entrega_domicilio',
+    calle: 'Calle de Prueba', numero: '123', desde: dia(40), hasta: dia(43), email: 'visita@example.com' });
+  assert.deepEqual([cotizacion.status, cotizacion.datos.correo_enviado], [200, true]);
+  const [aviso] = (await v.pedir('GET', '/api/demo')).datos.correos;
+  assert.equal(aviso.para, 'visita@example.com');
+  const correo = await v.pedir('GET', '/demo/correo/' + aviso.id);
+  assert.match(correo.cabeceras.get('content-security-policy'), /default-src 'none'/);
+  assert.doesNotMatch(correo.cabeceras.get('content-security-policy'), /script-src/);
+  assert.equal((await visitante().pedir('GET', '/demo/correo/' + aviso.id)).status, 404, 'otro visitante no lee ese correo');
+  const token = correo.datos.match(/#cotizacion=(SA-[a-f0-9]{24}\.[\w-]{43})/)[1];
+  const oferta = (await v.pedir('POST', API + '/oferta-invitado', { token })).datos;
+  assert.equal(oferta.oferta.total, auto.tarifa * 3 + 50000);
+  const pedido = (await v.pedir('POST', API + '/confirmar-invitado', { token, nombre: 'Persona de Prueba', telefono: '+56900000009' })).datos;
+  assert.equal(pedido.estado, 'reservada');
+  assert.equal((await v.pedir('POST', `${API}/pedidos/${pedido.id}/pago`, { proveedor: 'mercadopago' })).datos.simulado, true);
+  assert.equal((await v.pedir('POST', `${API}/pedidos/${pedido.id}/simular`, { resultado: 'approved' })).datos.estado, 'pagada');
+  assert.match((await v.pedir('GET', `${API}/pedidos/${pedido.id}/comprobante`)).datos.folio, /^R-/);
+  // El administrador de esa misma copia lo encuentra en sus entregas.
+  await v.entrar('administrador');
+  assert.ok((await v.pedir('GET', API + '/operaciones')).datos.some((p) => p.id === pedido.id));
 });
 
-test('los intentos de clave se limitan por conexión y no frenan a los demás', async () => {
-  const intento = (v, ip) => v.pedir('POST', '/api/login', { usuario: 'nadie' + ip, password: 'clave equivocada' });
-  const atacante = visitante(app, '200.8.8.8');
+test('crear una cuenta y recuperar la clave funciona con los correos simulados', async () => {
+  const v = visitante();
+  const enlace = async (tipo) => {
+    for (let i = 0; i < 40; i++) {
+      const aviso = (await v.pedir('GET', '/api/demo')).datos.correos.find((c) => c.tipo === tipo);
+      if (aviso) return (await v.pedir('GET', '/demo/correo/' + aviso.id)).datos.match(new RegExp(`/acceso#${tipo}=([\\w-]{43})`))[1];
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    throw new Error('No llegó el correo de ' + tipo);
+  };
+  assert.equal((await v.pedir('POST', '/api/cuenta/registro', { email: 'nueva@example.com' })).status, 202);
+  const clave = 'Una-clave-de-prueba-1';
+  assert.equal((await v.pedir('POST', '/api/cuenta/confirmar', { tipo: 'registro', token: await enlace('registro'), nombre: 'Persona Nueva', nueva: clave, repetir: clave })).status, 200);
+  assert.equal((await v.pedir('POST', '/api/login', { usuario: 'nueva@example.com', password: clave })).datos.rol, 'lector');
+  assert.equal((await v.pedir('POST', '/api/cuenta/recuperar', { email: 'nueva@example.com' })).status, 200);
+  assert.equal((await v.pedir('POST', '/api/cuenta/confirmar', { tipo: 'recuperar', token: await enlace('recuperar'), nueva: clave + 'b', repetir: clave + 'b' })).status, 200);
+});
+
+test('una petición de otro sitio no crea copias y cada red tiene un límite', async () => {
+  const ajeno = visitante();
+  const r = await ajeno.pedir('POST', '/api/login', { usuario: 'administrador', password: 'x' }, { Origin: 'https://otro.example' });
+  assert.equal(r.status, 403);
+  assert.equal(ajeno.cookies.size, 0);
   const estados = [];
-  // Cambiar lo que va antes de la dirección real no evita el límite.
-  for (let i = 0; i < 16; i++) estados.push((await atacante.pedir('POST', '/api/login', { usuario: 'nadie' + i, password: 'x' }, { 'X-Forwarded-For': `190.0.0.${i}, 200.8.8.8` })).status);
-  assert.deepEqual(estados, [...Array(15).fill(401), 429]);
-  assert.equal((await intento(visitante(app), 1)).status, 401);
+  const crear = (v) => v.pedir('POST', API + '/oferta-invitado', { token: 'x' });
+  for (let i = 0; i < 7; i++) estados.push((await crear(visitante('200.9.9.9'))).datos.codigo === 'MUESTRA_LLENA');
+  assert.deepEqual(estados, [false, false, false, false, false, false, true]);
+  // Un /48 de IPv6 cuenta como una sola red y no deja sin cupo a los demás.
+  let rechazos = 0;
+  for (let i = 0; i < 40; i++) if ((await crear(visitante(`2800:300:1:${i.toString(16)}::5`))).datos.codigo === 'MUESTRA_LLENA') rechazos++;
+  assert.equal(rechazos, 34);
+  assert.equal((await visitante().entrar('cliente')).status, 200);
+  const salida = visitante();
+  assert.equal((await salida.pedir('POST', '/api/logout', {})).status, 200);
+  assert.equal(salida.cookies.size, 0, 'cerrar sesión no crea una copia');
 });
 
-test('el límite para enrolar usuarios no se comparte entre copias', async () => {
-  const ana = visitante(app), beto = visitante(app);
-  await ana.entrar({ perfil: 'admin' });
-  await beto.entrar({ perfil: 'admin' });
-  let ultimo;
-  for (let i = 0; i < 26; i++) ultimo = await ana.pedir('POST', '/api/usuarios', {});
-  assert.equal(ultimo.status, 429);
-  assert.equal((await beto.pedir('POST', '/api/usuarios', {})).status, 400);
+test('reiniciar la muestra no pone en cero los límites de intentos', async () => {
+  const v = visitante('200.7.7.7');
+  let bloqueado = 0;
+  for (let i = 0; i < 25; i++) {
+    const r = await v.pedir('POST', '/api/login', { usuario: 'administrador', password: 'incorrecta' });
+    if (r.status === 429) bloqueado++;
+    await v.pedir('POST', '/api/demo/reiniciar', {});
+  }
+  assert.ok(bloqueado >= 4, 'hubo ' + bloqueado + ' rechazos');
+  assert.equal((await visitante().entrar('administrador')).status, 200, 'otra red sigue entrando');
 });
 
-test('una cuenta creada en la demo define su clave y entra', async () => {
-  const ana = visitante(app);
-  await ana.entrar({ perfil: 'admin' });
-  const { datos } = await ana.pedir('POST', '/api/usuarios', { usuario: 'nueva.cuenta', nombre: 'Cuenta de prueba', rol: 'lector' });
-  const clave = 'Una frase larga de prueba', token = datos.enlace.split('#alta=')[1];
-  const definir = () => ana.pedir('POST', '/api/cuenta/confirmar', { tipo: 'alta_manual', token, nueva: clave, repetir: clave });
-  const dobles = await Promise.all([definir(), definir()]);
-  assert.deepEqual(dobles.map((r) => r.status).sort(), [200, 400], 'el enlace sirve una sola vez aunque llegue dos veces a la par');
-  assert.equal((await ana.pedir('POST', `/api/usuarios/${datos.id}/aprobar`, { rol: 'lector' })).status, 200);
-  assert.equal((await ana.pedir('POST', '/api/login', { usuario: 'nueva.cuenta', password: 'otra clave' })).status, 401);
-  assert.equal((await ana.pedir('POST', '/api/login', { usuario: 'nueva.cuenta', password: clave })).status, 200);
-  assert.equal((await ana.pedir('GET', '/api/me')).datos.usuario, 'nueva.cuenta');
+// fetch normaliza la dirección antes de enviarla; aquí se manda tal como está escrita.
+const crudo = (ruta, cuerpo, ip, cookie = '') => new Promise((listo, falla) => {
+  const { hostname, port } = new URL(base);
+  const req = http.request({ hostname, port, path: ruta, method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': ip, cookie } }, (res) => {
+    let texto = '';
+    res.setEncoding('utf8').on('data', (d) => { texto += d; }).on('end', () => listo({ status: res.statusCode, texto, cookies: res.headers['set-cookie'] || [] }));
+  });
+  req.on('error', falla).end(JSON.stringify(cuerpo));
 });
 
-test('sin FLOTA_DEMO no existe la entrada de invitado', { timeout: 60000 }, async () => {
-  const normal = await iniciar({ FLOTA_DEMO: '', NODE_ENV: 'development' });
-  try {
-    const v = visitante(normal);
-    assert.equal((await v.pedir('GET', '/api/publico')).datos.demo, false);
-    assert.notEqual((await v.entrar({ perfil: 'admin' })).status, 200);
-    assert.equal((await v.pedir('GET', '/api/me')).status, 401);
-  } finally { await normal.cerrar(); }
+test('escribir la ruta de otra forma no evita los límites por red', async () => {
+  // Todas las formas gastan el mismo cupo de 40 intentos por red.
+  const formas = ['/./api/login', '/api/demo/../login', '/api/demo/%2e%2e/login', '//otro.example/api/login'];
+  let cookie = '', porRed = 0;
+  for (let n = 0; n < 44; n++) {
+    // Cada intento usa otro usuario: así no actúa antes el límite por cuenta.
+    const r = await crudo(formas[n % 4], { usuario: 'nadie' + n, password: 'incorrecta' }, '200.6.6.1', cookie);
+    if (!n) { cookie = r.cookies.map((c) => c.split(';')[0]).join('; '); assert.match(cookie, /muestra=/, 'se trata como escritura'); }
+    if (r.status === 429 && r.texto.includes('desde su red')) porRed++;
+  }
+  assert.equal(porRed, 4);
+  assert.equal((await crudo('http://', {}, '200.6.6.9')).status, 400);
+});
+
+test('un CSV hostil se rechaza sin agotar la memoria', async () => {
+  const v = visitante();
+  await v.entrar('administrador');
+  const importar = async (texto) => {
+    const res = await fetch(base + '/api/importar/vehiculos', { method: 'POST', body: texto, headers: { Origin: origin, 'Content-Type': 'text/csv', 'X-Forwarded-For': '200.6.7.1',
+      cookie: [...v.cookies].map((c) => c.join('=')).join('; ') } });
+    return { status: res.status, datos: await res.json() };
+  };
+  const vacias = await importar('patente;marca\n' + '\n'.repeat(200_000));
+  assert.equal(vacias.status, 400);
+  assert.match(vacias.datos.error, /2\.000 vehículos/);
+  const columnas = await importar('patente' + ';'.repeat(200_000));
+  assert.equal(columnas.status, 400);
+  assert.match(columnas.datos.error, /más de 60 columnas/);
+  assert.equal((await importar('\n'.repeat(300_000))).status, 413);
+  const buena = await importar('patente;marca;modelo;año\r\nDEMO90;Toyota;"Hilux ""4x4"""; 2020\r\n');
+  assert.equal(buena.status, 200, JSON.stringify(buena.datos));
+  assert.equal(buena.datos.creados, 1, JSON.stringify(buena.datos));
+  // 2.000 filas de datos caben; una más, no.
+  const filas = (n) => 'patente\n' + 'x\n'.repeat(n);
+  assert.equal((await importar(filas(2000))).status, 200);
+  assert.equal((await importar(filas(2001))).status, 400);
+  let limite = 0;
+  for (let i = 0; i < 20; i++) if ((await importar('patente')).status === 429) limite++;
+  assert.ok(limite > 0, 'la importación tiene límite de usos');
+});
+
+test('cerrar la copia mientras se prepara un correo no detiene el servidor', () => {
+  // La recuperación sigue trabajando después de responder; la copia puede cerrarse justo en ese intervalo.
+  const r = spawnSync(process.execPath, ['-e', `
+    const db = require('./src/db').open(':memory:');
+    require('./src/auth').initAuth(db); require('./src/accounts').init(db);
+    require('./src/accounts').requestReset(db, { email: 'nadie@example.com' });
+    db.close();
+    setTimeout(() => console.log('sigue en pie'), 100);`], { cwd: root, encoding: 'utf8', timeout: 20000, env: { ...process.env, RENTACAR_DEMO: '1', NODE_ENV: 'development', APP_URL: 'http://localhost:3103' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /sigue en pie/);
+});
+
+test('la muestra no publica datos ni servicios de la empresa original', async () => {
+  const v = visitante();
+  await v.entrar('administrador');
+  // DATOS_PROHIBIDOS: expresión con los nombres que no deben aparecer. No se escribe en el repositorio.
+  const prohibido = new RegExp(['real@example\\.com', process.env.DATOS_PROHIBIDOS].filter(Boolean).join('|'), 'i');
+  for (const ruta of ['/', '/acceso', '/app', '/api/publico', API + '/catalogo', API + '/empresas', '/api/usuarios', '/api/conductores', '/js/mercado.js', '/js/comercial.js',
+    '/js/asistente-guia.js', '/js/portada3d.js', '/js/soporte.js', '/js/views.js', '/js/core.js'])
+    assert.doesNotMatch(JSON.stringify((await v.pedir('GET', ruta)).datos), prohibido, ruta);
+  for (const u of (await v.pedir('GET', '/api/usuarios')).datos.filter((x) => x.email)) assert.match(u.email, /@rentacar\.example$/);
+  assert.match((await v.pedir('GET', '/')).cabeceras.get('content-security-policy'), /script-src 'self';/);
+  assert.equal(errores, '');
+});
+
+test('sin la variable de muestra, producción mantiene sus exigencias', () => {
+  const correr = (extra) => spawnSync(process.execPath, ['-e', "require('./src/turnstile').init?.({exec(){},prepare(){return{run(){},get(){},all(){return[]}}}});require('./src/market-payments')"],
+    { cwd: root, encoding: 'utf8', timeout: 20000, env: { ...process.env, NODE_ENV: 'production', APP_URL: origin, RENTACAR_DEMO: '', PAYMENT_MODE: '', TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '', ...extra } });
+  assert.notEqual(correr({}).status, 0, 'falta Turnstile');
+  const pagos = spawnSync(process.execPath, ['-e', "require('./src/market-payments')"], { cwd: root, encoding: 'utf8', timeout: 20000,
+    env: { ...process.env, NODE_ENV: 'production', APP_URL: origin, RENTACAR_DEMO: '', PAYMENT_MODE: 'demo' } });
+  assert.notEqual(pagos.status, 0, 'pagos simulados');
+});
+
+// La guía avanza con estas mismas respuestas: si una ruta o un campo cambia, el recorrido se cortaría.
+async function recorrer(id, v, acciones) {
+  const { recorridos, estado } = require('../public/js/guia');
+  const pasos = recorridos[id].pasos;
+  for (const [indice, metodo, ruta, cuerpo] of acciones) {
+    const url = typeof ruta === 'function' ? ruta() : ruta;
+    const r = await v.pedir(metodo, API + url, cuerpo);
+    const accion = { metodo, ruta: API + url, ok: r.status < 400, datos: r.datos, cuerpo };
+    assert.ok(pasos[indice].al(accion), `${id}, paso ${indice + 1}: ${metodo} ${url} respondió ${r.status}`);
+    assert.ok(!pasos[indice].al({ ...accion, ok: false }), 'un error no hace avanzar la guía');
+    if (cuerpo?.accion === 'entregar') estado.entregado = r.datos.id;
+  }
+}
+
+test('la guía del cliente nuevo se completa: cotiza, confirma desde el correo, paga y ve su comprobante', async () => {
+  const v = visitante();
+  assert.equal((await v.entrar('cliente.nuevo')).status, 200);
+  const auto = (await v.pedir('GET', API + `/catalogo?tipo=arriendo&desde=${dia(20)}&hasta=${dia(23)}`)).datos.vehiculos.find((x) => x.tarifa && !x.arrendado);
+  await recorrer('nuevo', v, [[2, 'POST', '/cotizar-invitado', { publicacion_id: auto.id, tipo: 'arriendo', desde: dia(20), hasta: dia(23), tipo_entrega: 'retiro_sucursal', comuna: 'Macul', email: 'matias.herrera@rentacar.example', intento: 'a'.repeat(32) }]]);
+  const correo = (await v.pedir('GET', '/api/demo')).datos.correos.find((c) => c.tipo === 'cotizacion');
+  assert.ok(correo, 'la guía ofrece el correo de la cotización');
+  const html = (await v.pedir('GET', '/demo/correo/' + correo.id)).datos;
+  assert.match(html, /Volver a Rentacar/);
+  assert.match(html, /href="https:\/\/gervasio\.sbs\/casos\/flota\/"/);
+  assert.match(html, /Revisar y confirmar/, 'el botón que nombra el paso 4');
+  const token = html.match(/#cotizacion=(SA-[a-f0-9]{24}\.[\w-]{43})/)[1];
+  const pedido = (await v.pedir('POST', API + '/confirmar-invitado', { token, nombre: 'Matías Herrera', telefono: '+56900000002' })).datos;
+  assert.match(pedido.id, /^CF-/);
+  await v.pedir('POST', API + `/pedidos/${pedido.id}/pago`, { proveedor: 'mercadopago' });
+  await recorrer('nuevo', v, [[5, 'POST', `/pedidos/${pedido.id}/simular`, { resultado: 'approved' }], [6, 'GET', `/pedidos/${pedido.id}/comprobante`]]);
+});
+
+test('la guía del administrador se completa: revisa, entrega un auto y recibe otro', async () => {
+  const v = visitante();
+  assert.equal((await v.entrar('administrador')).status, 200);
+  const cotizacion = (await v.pedir('GET', API + '/solicitudes')).datos[0];
+  const operaciones = (await v.pedir('GET', API + '/operaciones')).datos;
+  const sale = operaciones.find((o) => o.entrega === 'pendiente' && o.desde <= dia(0)), vuelve = operaciones.find((o) => o.entrega === 'entregado' && o.hasta <= dia(0));
+  assert.ok(sale && vuelve, 'la muestra siempre trae una entrega y una devolución para hoy');
+  await recorrer('administrador', v, [[0, 'GET', '/solicitudes/' + cotizacion.id], [2, 'POST', `/pedidos/${sale.id}/entrega`, { accion: 'entregar' }]]);
+  const { pasos } = require('../public/js/guia').recorridos.administrador;
+  const mismo = await v.pedir('GET', API + '/pedidos/' + sale.id);
+  assert.ok(!pasos[3].al({ metodo: 'GET', ruta: API + '/pedidos/' + sale.id, ok: true, datos: mismo.datos }), 'el auto recién entregado no es el que vuelve');
+  await recorrer('administrador', v, [[3, 'GET', '/pedidos/' + vuelve.id], [4, 'POST', `/pedidos/${vuelve.id}/entrega`, { accion: 'devolver' }], [5, 'GET', `/pedidos/${vuelve.id}/comprobante`]]);
+});
+
+test('todas las pantallas de la muestra cargan la franja y la guía', async () => {
+  const v = visitante();
+  for (const ruta of ['/', '/acceso']) {
+    const { datos } = await v.pedir('GET', ruta);
+    assert.match(datos, /\/js\/demo\.js/, ruta);
+    assert.match(datos, /\/js\/guia\.js/, ruta);
+  }
+  assert.match((await v.pedir('GET', '/js/demo.js')).datos, /https:\/\/gervasio\.sbs\/casos\/flota\//);
+  const error = await v.pedir('GET', '/no-existe', undefined, { Accept: 'text/html' });
+  assert.match(error.datos, /https:\/\/gervasio\.sbs\/casos\/flota\//, 'la página de error también vuelve al portafolio');
 });

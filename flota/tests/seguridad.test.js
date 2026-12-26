@@ -12,7 +12,7 @@ const origin='https://flota.example';
 const password='Frase segura para estas pruebas';
 const root=path.resolve(__dirname,'..');
 
-test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, async()=>{
+test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:35000}, async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flota-seguridad-'));
   let server, closed;
   try {
@@ -26,13 +26,13 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, 
       SMTP_FROM:'portal@flota.example',CONTACT_EMAIL:'contacto@flota.example',TRUST_PROXY:'0',
       TURNSTILE_SITE_KEY:'local-sitekey-fixture',TURNSTILE_SECRET_KEY:'local-secret-fixture',
       BACKUP_ENCRYPTION_KEY:randomBytes(32).toString('base64'),MAIL_FIXTURE:path.join(dir,'correo.jsonl')};
-    const node=(args,overrides={})=>spawnSync(process.execPath,args,{cwd:root,env:{...env,...overrides},encoding:'utf8',timeout:45000});
+    const node=(args,overrides={})=>spawnSync(process.execPath,args,{cwd:root,env:{...env,...overrides},encoding:'utf8',timeout:6000});
     for (const [sitekey,secret] of [['',''],['1x00000000000000000000BB','1x0000000000000000000000000000000AA']]) {
       const result=node(['server.js'],{TURNSTILE_SITE_KEY:sitekey,TURNSTILE_SECRET_KEY:secret});
       assert.notEqual(result.status,0);
       assert.match(result.stderr,/TURNSTILE_SITE_KEY/);
     }
-    const seeded=node(['-e', "const db=require('./src/db').open(),a=require('./src/auth');a.initAuth(db);require('./src/accounts').init(db);a.hashPassword(process.argv[1]).then(h=>{for(const [name,role] of [['admin','admin'],['consulta','lector']])db.prepare('INSERT INTO usuarios(usuario,nombre,rol,password_hash,email,email_verificado) VALUES (?,?,?,?,?,1)').run(name,name,role,h,name+'@flota.example');db.close()})",password]);
+    const seeded=node(['-e', "const db=require('./src/db').open(),a=require('./src/auth');a.initAuth(db);require('./src/accounts').init(db);const h=a.hashPassword(process.argv[1]);for(const [name,role] of [['admin','admin'],['consulta','lector']])db.prepare('INSERT INTO usuarios(usuario,nombre,rol,password_hash,email,email_verificado) VALUES (?,?,?,?,?,1)').run(name,name,role,h,name+'@flota.example');db.close()",password]);
     assert.equal(seeded.status,0,seeded.stderr);
     const mock=path.join(dir,'siteverify-fixture.cjs');
     function fixture(){
@@ -73,11 +73,13 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, 
     for(const url of ['/src/auth.js','/server.js','/.env','/data/flota.db','/js/humano.js.map']) await call(url,404);
     await call('/api/panel',401);
     assert.deepEqual(await (await call('/api/publico',200)).json(),
-      {contacto:env.CONTACT_EMAIL,turnstileSiteKey:env.TURNSTILE_SITE_KEY,correo_habilitado:true,demo:false});
+      {contacto:env.CONTACT_EMAIL,turnstileSiteKey:env.TURNSTILE_SITE_KEY,correo_habilitado:true});
     const policy=(await call('/acceso',200)).headers.get('content-security-policy');
     assert.match(policy,/frame-src https:\/\/challenges\.cloudflare\.com/);
     assert.doesNotMatch(policy,/unsafe-inline/);
     assert.doesNotMatch((await call('/',200)).headers.get('content-security-policy'),/challenges.cloudflare.com/);
+    assert.match((await call('/?seccion=flota',200)).headers.get('content-security-policy'),/frame-src https:\/\/challenges\.cloudflare\.com/);
+    await call('/api/mercado/cotizar-invitado',403,{body:{email:'cliente@flota.example',turnstileToken:'entrar-no-es-cotizacion'}});
     for(const [challenge,status] of [[undefined,403],['x'.repeat(2049),403],['vencido',403],['entrar-externo',403],['invitar-1',403],['falla-proveedor',503],['respuesta-malformada',503]]) {
       assert.equal((await call('/api/login',status,{body:login(challenge)})).headers.get('cache-control'),'no-store');
     }
@@ -123,18 +125,15 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, 
     await call('/api/cuenta/confirmar',403,{body:{...confirmation,turnstileToken:'registro-confundir'}});
     await call('/api/cuenta/confirmar',200,{body:{...confirmation,turnstileToken:'confirmar_registro-confirmar'}});
     await call('/api/cuenta/confirmar',400,{body:{...confirmation,turnstileToken:'confirmar_registro-repetir'}});
-    const pending=await call('/api/login',403,{body:login('entrar-pendiente',publicEmail)});
-    assert.equal(pending.headers.has('set-cookie'),false);
+    const verified=(await call('/api/login',200,{body:login('entrar-verificado',publicEmail)})).headers.get('set-cookie').split(';')[0];
     const users=await (await call('/api/usuarios',200,{cookie:admin})).json();
     const application=users.find(u=>u.email===publicEmail);
-    assert.ok(application.registro_pendiente && application.email_verificado);
+    assert.ok(!application.registro_pendiente && application.email_verificado);
     assert.equal(application.rol,'lector');
     const approval='/api/usuarios/'+application.id+'/aprobar';
     await call(approval,403,{cookie:reader,body:{rol:'editor'}});
     await call(approval,400,{cookie:admin,body:{rol:'admin'}});
-    assert.equal((await (await call(approval,200,{cookie:admin,body:{rol:'editor'}})).json()).correo_enviado,true);
-    const approved=(await call('/api/login',200,{body:login('entrar-aprobado',publicEmail)})).headers.get('set-cookie').split(';')[0];
-    assert.equal((await (await call('/api/me',200,{cookie:approved})).json()).rol,'editor');
+    assert.equal((await (await call('/api/me',200,{cookie:verified})).json()).rol,'lector');
     await call(approval,409,{cookie:admin,body:{rol:'lector'}});
     const invitedEmail='invitado@flota.example';
     const invited=await (await call('/api/usuarios',200,{cookie:admin,body:{usuario:'invitado',nombre:'Usuario invitado',rol:'lector',email:invitedEmail,turnstileToken:'invitar-correo'}})).json();
@@ -184,7 +183,7 @@ test('Turnstile, controles HTTP, roles y respaldos cifrados', {timeout:180000}, 
   }
 });
 
-test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 180000 }, async () => {
+test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 25000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flota-sin-smtp-'));
   let server, closed;
   try {
@@ -198,7 +197,7 @@ test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 180000 }
       TURNSTILE_SITE_KEY:'local-sitekey-fixture', TURNSTILE_SECRET_KEY:'local-secret-fixture' };
     const bootstrap = (usuario, ...args) => spawnSync(process.execPath, ['src/bootstrap-admin.js', ...args], {
       cwd: root, env: { ...env, ADMIN_USER: usuario, ADMIN_NAME: 'Equipo de administración', ADMIN_EMAIL: '' },
-      encoding: 'utf8', timeout: 45000,
+      encoding: 'utf8', timeout: 6000,
     });
     const adminSetup = bootstrap('admin');
     assert.equal(adminSetup.status, 0, adminSetup.stderr);
@@ -261,6 +260,12 @@ test('Alta desde consola y aprobación de cuentas sin SMTP', { timeout: 180000 }
       assert.equal((await call('me/password',200,cambiar,reopened)).data.cambiado,true);
       await call('me',401,undefined,reopened);
     }
+    // Dos cambios a la vez con la misma clave: solo uno vale, y el otro no pisa el resultado.
+    const base='Clave final para operador', {cookie:doble}=await call('login',200,login('operador','doble',base));
+    const cambios=await Promise.all(['Primera frase nueva 1','Segunda frase nueva 2'].map(async nueva=>({nueva,estado:(await fetch('http://127.0.0.1:'+port+'/api/me/password',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,Cookie:doble},body:JSON.stringify({actual:base,nueva,repetir:nueva})})).status})));
+    assert.deepEqual(cambios.map(c=>c.estado).sort(),[200,409]);
+    await call('login',200,login('operador','gana',cambios.find(c=>c.estado===200).nueva));
+    await call('login',401,login('operador','pierde',cambios.find(c=>c.estado===409).nueva));
   } finally {
     if (server) { server.kill(); await closed; }
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
