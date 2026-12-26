@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { api, messageOf, useLoad, type User } from "./api";
 import type { Mode } from "./engine";
+import { practiceSeen, skipPractice } from "./Practice";
 import { MODE_LABEL } from "./progress";
+import { FLAGS, turnOf, type Turn } from "./revision";
 
 type Summary = {
   players: number;
@@ -10,18 +18,19 @@ type Summary = {
   hidden: number;
   blocked: number;
 };
+/** En la demostración faltan los datos que permitirían reconocer a alguien. */
 type AdminGame = {
-  id: string;
-  mode: Mode;
-  score: number;
-  ticks: number;
+  id: string | null;
+  mode: Mode | null;
+  score: number | null;
+  ticks: number | null;
   flags: string[];
   timed: boolean;
   daily: string | null;
   reviewedAt: string | null;
   hiddenAt: string | null;
   hiddenReason: string | null;
-  createdAt: string;
+  createdAt: string | null;
   player: {
     id: string | null;
     name: string;
@@ -30,13 +39,13 @@ type AdminGame = {
   };
 };
 type AdminPlayer = {
-  id: string;
+  id: string | null;
   name: string;
   alias: string | null;
   blockedAt: string | null;
-  createdAt: string;
-  played: number;
-  best: number;
+  createdAt: string | null;
+  played: number | null;
+  best: number | null;
 };
 type LogRow = {
   id: string;
@@ -55,10 +64,28 @@ type Pending = {
   needsReason: boolean;
 };
 
-const FLAGS: Record<string, string> = {
-  ruta_casi_perfecta: "Fue casi siempre por el camino más corto",
-  puntaje_extraordinario: "Puntaje fuera de lo común",
-};
+type Tab = "por_revisar" | "ocultas" | "todas" | "players" | "log";
+
+const GROUPS: { turn: Turn; title: string; detail: string }[] = [
+  {
+    turn: "primero",
+    title: "Mira estas primero",
+    detail:
+      "Van casi siempre derecho a la fruta. Es la señal más clara de un programa.",
+  },
+  {
+    turn: "despues",
+    title: "Después, estas",
+    detail:
+      "Tienen un puntaje fuera de lo común, pero puede ser alguien que juega muy bien.",
+  },
+  { turn: "sin_senales", title: "Sin señales", detail: "Pueden esperar." },
+  {
+    turn: "resueltas",
+    title: "Ya resueltas",
+    detail: "Alguien las revisó o están fuera del ranking.",
+  },
+];
 const ACTIONS: Record<string, string> = {
   "game.hide": "Ocultó una partida",
   "game.restore": "Devolvió una partida al ranking",
@@ -79,11 +106,14 @@ const when = (value: string) =>
 export function Moderation({
   user,
   onWatch,
+  onGuide,
 }: {
   user: User;
   onWatch: (id: string) => Promise<void>;
+  onGuide: () => void;
 }) {
-  const [tab, setTab] = useState<"games" | "players" | "log">("games");
+  const [tab, setTab] = useState<Tab>("por_revisar");
+  const [offer, setOffer] = useState(() => !practiceSeen());
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState("");
@@ -96,48 +126,62 @@ export function Moderation({
       <h1>Moderación</h1>
       {readOnly ? (
         <p className="notice">
-          Estás mirando el panel real en modo de solo lectura. Los nombres
-          ocultos y los motivos no se muestran, y los botones que modifican
-          están desactivados.
+          Estás mirando el panel real en modo de solo lectura. Para no exponer a
+          nadie, las partidas que siguen en el ranking aparecen sin nombre,
+          puntaje ni repetición; las retiradas, solo sin nombre.
         </p>
       ) : (
         <p className="lead">
           Ocultar no borra: todo se puede devolver y queda en la bitácora.
         </p>
       )}
+      {offer && (
+        <div className="offer">
+          <p>
+            <b>¿Primera vez aquí?</b> Practica con un caso inventado: toma unos
+            dos minutos y no toca el ranking.
+          </p>
+          <button className="button small" onClick={onGuide}>
+            Hacer la ronda de práctica
+          </button>
+          <button
+            className="link"
+            onClick={() => {
+              skipPractice();
+              setOffer(false);
+            }}
+          >
+            Ahora no
+          </button>
+        </div>
+      )}
       {total && (
-        <dl className="stats">
-          <div>
-            <dt>Por revisar</dt>
-            <dd>{total.toReview}</dd>
-          </div>
-          <div>
-            <dt>Partidas</dt>
-            <dd>{total.games}</dd>
-          </div>
-          <div>
-            <dt>Ocultas</dt>
-            <dd>{total.hidden}</dd>
-          </div>
-          <div>
-            <dt>Cuentas</dt>
-            <dd>{total.players}</dd>
-          </div>
-          <div>
-            <dt>Fuera del ranking</dt>
-            <dd>{total.blocked}</dd>
-          </div>
-        </dl>
+        <p className="round">
+          <strong>
+            {total.toReview === 0
+              ? "No queda nada por revisar."
+              : total.toReview === 1
+                ? "Hay 1 partida por revisar."
+                : `Hay ${total.toReview} partidas por revisar.`}
+          </strong>{" "}
+          {total.blocked === 0
+            ? "Ninguna cuenta está fuera del ranking."
+            : total.blocked === 1
+              ? "Hay 1 cuenta fuera del ranking."
+              : `Hay ${total.blocked} cuentas fuera del ranking.`}
+        </p>
       )}
       <fieldset className="tabs">
         <legend className="sr">Sección</legend>
         {(
           [
-            ["games", "Partidas"],
-            ["players", "Cuentas"],
-            ["log", "Bitácora"],
-          ] as const
-        ).map(([id, label]) => (
+            ["por_revisar", "Por revisar", total?.toReview],
+            ["ocultas", "Ocultas", total?.hidden],
+            ["todas", "Todas las partidas", total?.games],
+            ["players", "Cuentas", total?.players],
+            ["log", "Bitácora", undefined],
+          ] as [Tab, string, number | undefined][]
+        ).map(([id, label, count]) => (
           <label key={id}>
             <input
               type="radio"
@@ -145,14 +189,25 @@ export function Moderation({
               checked={tab === id}
               onChange={() => setTab(id)}
             />
-            <span>{label}</span>
+            <span>
+              {label}
+              {count !== undefined && ` (${count})`}
+            </span>
           </label>
         ))}
       </fieldset>
       <p className="sr" role="status">
         {notice}
       </p>
-      {tab === "games" && <Games {...shared} onWatch={onWatch} />}
+      {tab !== "players" && tab !== "log" && (
+        <Games
+          key={tab}
+          {...shared}
+          filter={tab}
+          onAll={() => setTab("todas")}
+          onWatch={onWatch}
+        />
+      )}
       {tab === "players" && <Players {...shared} />}
       {tab === "log" && <Log version={version} />}
       {pending && (
@@ -180,9 +235,14 @@ function Games({
   version,
   readOnly,
   ask,
+  filter,
+  onAll,
   onWatch,
-}: SectionProps & { onWatch: (id: string) => Promise<void> }) {
-  const [filter, setFilter] = useState(readOnly ? "todas" : "por_revisar");
+}: SectionProps & {
+  filter: "por_revisar" | "ocultas" | "todas";
+  onAll: () => void;
+  onWatch: (id: string) => Promise<void>;
+}) {
   const [page, setPage] = useState(1);
   const list = useLoad(
     () =>
@@ -191,125 +251,172 @@ function Games({
       ),
     [filter, page, version],
   );
+  const games = list.data?.games ?? [];
   return (
     <section>
-      <label className="filter">
-        Mostrar
-        <select
-          value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="por_revisar">Por revisar</option>
-          <option value="ocultas">Ocultas</option>
-          <option value="todas">Todas</option>
-        </select>
-      </label>
       <Result
         list={list}
         count={list.data?.games.length}
         empty={
-          filter === "por_revisar"
-            ? "No queda nada por revisar."
-            : filter === "ocultas"
-              ? "No hay partidas ocultas."
-              : "Todavía no hay partidas guardadas."
+          filter === "por_revisar" ? (
+            <>
+              No queda nada por revisar.{" "}
+              <button className="link" onClick={onAll}>
+                Ver todas las partidas
+              </button>
+            </>
+          ) : filter === "ocultas" ? (
+            "No hay partidas ocultas."
+          ) : (
+            "Todavía no hay partidas guardadas."
+          )
         }
       >
-        <ul className="records">
-          {list.data?.games.map((game) => (
-            <li key={game.id}>
-              <strong>{game.score}</strong>
-              <div>
-                <b>{game.player.name}</b>
-                {game.player.alias && game.player.alias !== game.player.name
-                  ? ` (se ve como ${game.player.alias})`
-                  : ""}
-                <small>
-                  {MODE_LABEL[game.mode]}
-                  {game.daily && ", desafío diario"}, {game.ticks} pasos,{" "}
-                  {when(game.createdAt)}
-                </small>
-                {game.flags.map((flag) => (
-                  <small className="flag" key={flag}>
-                    {FLAGS[flag] ?? flag}
-                  </small>
-                ))}
-                {!game.timed && (
-                  <small>Anterior al control de tiempo del servidor</small>
-                )}
-                {game.hiddenAt && (
-                  <small className="flag">
-                    Oculta{game.hiddenReason && `: ${game.hiddenReason}`}
-                  </small>
-                )}
-                {game.player.blocked && (
-                  <small className="flag">Cuenta fuera del ranking</small>
-                )}
-              </div>
-              <div className="row-actions">
-                <button
-                  className="button small"
-                  onClick={() => void onWatch(game.id)}
-                >
-                  Ver partida
-                </button>
-                {!game.hiddenAt &&
-                  game.flags.length > 0 &&
-                  !game.reviewedAt && (
-                    <button
-                      className="button small quiet"
-                      disabled={readOnly}
-                      onClick={() =>
-                        ask({
-                          title: "¿Dar por buena esta partida?",
-                          detail: `${game.score} puntos de ${game.player.name}. Sigue en el ranking y sale de la lista por revisar.`,
-                          confirm: "Dar por buena",
-                          path: `/admin/games/${game.id}`,
-                          action: "approve",
-                          needsReason: false,
-                        })
-                      }
-                    >
-                      Está bien
-                    </button>
-                  )}
-                <button
-                  className="button small quiet"
-                  disabled={readOnly}
-                  onClick={() =>
-                    ask(
-                      game.hiddenAt
-                        ? {
-                            title: "¿Devolver esta partida al ranking?",
-                            detail: `${game.score} puntos de ${game.player.name}.`,
-                            confirm: "Devolver al ranking",
-                            path: `/admin/games/${game.id}`,
-                            action: "restore",
-                            needsReason: false,
-                          }
-                        : {
-                            title: "¿Ocultar esta partida?",
-                            detail: `${game.score} puntos de ${game.player.name}. Deja de contar en el ranking; la persona la sigue viendo en su cuenta.`,
-                            confirm: "Ocultar partida",
-                            path: `/admin/games/${game.id}`,
-                            action: "hide",
-                            needsReason: true,
-                          },
-                    )
-                  }
-                >
-                  {game.hiddenAt ? "Devolver" : "Ocultar"}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map(({ turn, title, detail }) => {
+          const group = games.filter((game) => turnOf(game) === turn);
+          if (group.length === 0) return null;
+          // En la demostración, las que siguen en el ranking llegan sin datos:
+          // se resumen en una línea en vez de repetir filas idénticas.
+          const shown = group.filter((game) => game.id);
+          const withheld = group.length - shown.length;
+          return (
+            <section className={`turn turn-${turn}`} key={turn}>
+              <h2>{title}</h2>
+              <p>{detail}</p>
+              {shown.length > 0 && (
+                <ul className="records">
+                  {shown.map((game) => (
+                    <GameRow
+                      key={game.id}
+                      game={game}
+                      readOnly={readOnly}
+                      ask={ask}
+                      onWatch={onWatch}
+                    />
+                  ))}
+                </ul>
+              )}
+              {withheld > 0 && (
+                <p className="withheld">
+                  <strong>{withheld}</strong>{" "}
+                  {withheld === 1
+                    ? "partida sigue en el ranking: sus datos están reservados en la demostración."
+                    : "partidas siguen en el ranking: sus datos están reservados en la demostración."}
+                </p>
+              )}
+            </section>
+          );
+        })}
         <Pages page={page} pages={list.data?.pages ?? 1} onPage={setPage} />
       </Result>
     </section>
+  );
+}
+
+function GameRow({
+  game,
+  readOnly,
+  ask,
+  onWatch,
+}: {
+  game: AdminGame;
+  readOnly: boolean;
+  ask: (pending: Pending) => void;
+  onWatch: (id: string) => Promise<void>;
+}) {
+  return (
+    <li>
+      <strong>{game.score ?? "–"}</strong>
+      <div>
+        <b>{game.player.name}</b>
+        {game.player.alias && game.player.alias !== game.player.name
+          ? ` (se ve como ${game.player.alias})`
+          : ""}
+        <small>
+          {game.mode && game.createdAt ? (
+            <>
+              {MODE_LABEL[game.mode]}
+              {game.daily && ", desafío diario"}, {game.ticks} pasos,{" "}
+              {when(game.createdAt)}
+            </>
+          ) : (
+            "Sigue en el ranking"
+          )}
+        </small>
+        {game.flags.map((flag) => (
+          <small className="flag" key={flag}>
+            {FLAGS[flag] ?? flag}
+          </small>
+        ))}
+        {!game.timed && (
+          <small>Anterior al control de tiempo del servidor</small>
+        )}
+        {game.hiddenAt && (
+          <small className="flag">
+            Oculta{game.hiddenReason && `: ${game.hiddenReason}`}
+          </small>
+        )}
+        {game.player.blocked && (
+          <small className="flag">Cuenta fuera del ranking</small>
+        )}
+      </div>
+      <div className="row-actions">
+        <button
+          className="button small"
+          disabled={!game.id}
+          onClick={() => game.id && void onWatch(game.id)}
+        >
+          Ver partida
+        </button>
+        {!game.hiddenAt &&
+          game.flags.length > 0 &&
+          !game.reviewedAt && (
+            <button
+              className="button small quiet"
+              disabled={readOnly}
+              onClick={() =>
+                ask({
+                  title: "¿Dar por buena esta partida?",
+                  detail: `${game.score} puntos de ${game.player.name}. Sigue en el ranking y sale de la lista por revisar.`,
+                  confirm: "Dar por buena",
+                  path: `/admin/games/${game.id}`,
+                  action: "approve",
+                  needsReason: false,
+                })
+              }
+            >
+              Está bien
+            </button>
+          )}
+        <button
+          className="button small quiet"
+          disabled={readOnly}
+          onClick={() =>
+            ask(
+              game.hiddenAt
+                ? {
+                    title: "¿Devolver esta partida al ranking?",
+                    detail: `${game.score} puntos de ${game.player.name}.`,
+                    confirm: "Devolver al ranking",
+                    path: `/admin/games/${game.id}`,
+                    action: "restore",
+                    needsReason: false,
+                  }
+                : {
+                    title: "¿Ocultar esta partida?",
+                    detail: `${game.score} puntos de ${game.player.name}. Deja de contar en el ranking; la persona la sigue viendo en su cuenta.`,
+                    confirm: "Ocultar partida",
+                    path: `/admin/games/${game.id}`,
+                    action: "hide",
+                    needsReason: true,
+                  },
+            )
+          }
+        >
+          {game.hiddenAt ? "Devolver" : "Ocultar"}
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -352,19 +459,21 @@ function Players({ version, readOnly, ask }: SectionProps) {
         }
       >
         <ul className="records">
-          {list.data?.players.map((player) => {
+          {list.data?.players.map((player, index) => {
             const path = `/admin/players/${player.id}`;
             return (
-              <li key={player.id}>
-                <strong>{player.best}</strong>
+              <li key={player.id ?? index}>
+                <strong>{player.best ?? "–"}</strong>
                 <div>
                   <b>{player.name}</b>
-                  <small>
-                    {player.played === 1
-                      ? "1 partida"
-                      : `${player.played} partidas`}
-                    , cuenta creada el {when(player.createdAt)}
-                  </small>
+                  {player.createdAt && (
+                    <small>
+                      {player.played === 1
+                        ? "1 partida"
+                        : `${player.played} partidas`}
+                      , cuenta creada el {when(player.createdAt)}
+                    </small>
+                  )}
                   {player.alias && (
                     <small className="flag">
                       Nombre oculto. Se ve como {player.alias}
@@ -453,7 +562,7 @@ function Log({ version }: { version: number }) {
       count={list.data?.length}
       empty="Nadie ha moderado nada todavía."
     >
-      <ul className="history">
+      <ul className="history notebook">
         {list.data?.map((row) => (
           <li key={row.id}>
             <span>
@@ -479,8 +588,8 @@ function Result({
 }: {
   list: { error: string; loading: boolean; reload: () => void };
   count: number | undefined;
-  empty: string;
-  children: React.ReactNode;
+  empty: ReactNode;
+  children: ReactNode;
 }) {
   if (list.error)
     return (

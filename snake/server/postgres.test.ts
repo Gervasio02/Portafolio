@@ -193,6 +193,9 @@ describe.skipIf(!url)("API con PostgreSQL", () => {
   });
 
   it("modera partidas y nombres dejando registro", async () => {
+    // El desafío del día también cuenta en el ranking de su modo: los días en
+    // que toca Contrarreloj, la partida de otra prueba aparecería aquí.
+    await prisma.game.deleteMany();
     const player = await register("Nombre_Feo");
     const game = await play("timed", 0);
     const saved = await submit(player.auth, game);
@@ -246,7 +249,7 @@ describe.skipIf(!url)("API con PostgreSQL", () => {
     expect((await replay()).status).toBe(404);
     expect((await replay(player.auth)).status).toBe(200);
     expect((await replay(boss)).body.player).toBe("Nombre_Feo");
-    expect((await replay(demo)).body.player).toBe("Nombre reservado");
+    expect((await replay(demo)).status).toBe(404);
     const reserved = await request(app)
       .get("/api/admin/games?filter=ocultas")
       .set(demo);
@@ -284,6 +287,104 @@ describe.skipIf(!url)("API con PostgreSQL", () => {
       .post("/api/auth/register")
       .send({ name: "nombre_feo", password });
     expect(back.status).toBe(409);
+  });
+
+  it("la demostración no permite saber a quién se revisa", async () => {
+    await prisma.game.deleteMany();
+    const boss = await enter("Guardaparque", "clave-larga-de-prueba");
+    const visit = async () => ({
+      Authorization: `Bearer ${(await request(app).post("/api/auth/demo")).body.accessToken}`,
+    });
+    const demo = await visit();
+    const get = async (path: string, auth: Record<string, string> = {}) =>
+      (await request(app).get(path).set(auth)).body;
+    const ids: string[] = [];
+    for (const [name, goal] of [["Bajo_Lupa", 90], ["Sin_Marca", 60]] as const) {
+      const saved = await submit((await register(name)).auth, await play("wrap", goal));
+      expect(saved.status).toBe(201);
+      vi.restoreAllMocks();
+      ids.push(saved.body.id);
+    }
+    const [marked, clean] = ids;
+    await prisma.game.update({
+      where: { id: marked },
+      data: { flags: ["ruta_casi_perfecta"] },
+    });
+    await prisma.game.update({ where: { id: clean }, data: { flags: [] } });
+
+    // Nada de lo que publica el ranking o la repetición aparece en el panel.
+    const ranking = await get("/api/ranking?mode=wrap");
+    expect(ranking).toHaveLength(2);
+    const { games } = await get("/api/admin/games?filter=todas", demo);
+    expect(games).toHaveLength(2);
+    const text = JSON.stringify(games);
+    for (const row of ranking) {
+      const replay = await get(`/api/games/${row.id}/replay`);
+      for (const clue of [row.id, row.createdAt, row.user.name, replay.seed])
+        expect(text).not.toContain(String(clue));
+      // Pedirla con sesión de demostración no delata si está marcada.
+      expect(await get(`/api/games/${row.id}/replay`, demo)).toEqual(replay);
+    }
+    // Por descarte tampoco: la marcada y la otra solo difieren en la marca.
+    const bare = (row: object) => ({ ...row, flags: [] });
+    expect(bare(games[0])).toEqual(bare(games[1]));
+    expect(games[0]).toMatchObject({
+      id: null,
+      mode: null,
+      score: null,
+      ticks: null,
+      daily: null,
+      createdAt: null,
+    });
+    // La mejor marca por cuenta es la misma que ya muestra el ranking.
+    const players = async () =>
+      (await get("/api/admin/players", demo)).players as {
+        id: null;
+        name: string;
+        best: number;
+        played: number;
+      }[];
+    const lupa = async () =>
+      (await players()).find((row) => row.name === "Bajo_Lupa");
+    expect(await lupa()).toMatchObject({
+      id: null,
+      played: 1,
+      best: ranking.find((r: { id: string }) => r.id === marked).score,
+    });
+
+    // La administración conserva todo.
+    const full = await get("/api/admin/games?filter=por_revisar", boss);
+    expect(full.games[0]).toMatchObject({
+      id: marked,
+      mode: "wrap",
+      player: { name: "Bajo_Lupa" },
+    });
+    expect(full.games[0].score).toBeGreaterThan(0);
+
+    // Retirada: se puede mirar, pero solo con el id de esta sesión.
+    const act = (action: string) =>
+      request(app)
+        .patch(`/api/admin/games/${marked}`)
+        .set(boss)
+        .send({ action, reason: "Prueba de cruce" });
+    expect((await act("hide")).status).toBe(200);
+    expect(await lupa()).toMatchObject({ played: 0, best: 0 });
+    const hidden = await get("/api/admin/games?filter=ocultas", demo);
+    const sealed = hidden.games[0].id as string;
+    expect(JSON.stringify(hidden)).not.toContain(marked);
+    expect(JSON.stringify(hidden)).not.toContain("Bajo_Lupa");
+    const watch = (id: string, auth: Record<string, string> = {}) =>
+      request(app).get(`/api/games/${id}/replay`).set(auth);
+    const seen = await watch(sealed, demo);
+    expect(seen.status).toBe(200);
+    expect(seen.body.player).toBe("Nombre reservado");
+    expect((await watch(sealed)).status).toBe(404);
+    expect((await watch(sealed, await visit())).status).toBe(404);
+    expect((await watch(`v.${sealed.slice(3)}`, demo)).status).toBe(404);
+    expect((await watch(marked, demo)).status).toBe(404);
+    // Al volver al ranking, el id que quedó guardado deja de servir.
+    await act("restore");
+    expect((await watch(sealed, demo)).status).toBe(404);
   });
 
   it("no guarda partidas vacías ni con giros de relleno", async () => {

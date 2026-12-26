@@ -7,6 +7,8 @@ import {
   type Profile,
   type Session,
 } from "./api";
+import { DemoProfiles, isDemoModerator } from "./perfiles";
+import { Miniature, Tail } from "./Drawings";
 import { achievements, MODE_LABEL } from "./progress";
 
 export function Account({
@@ -14,23 +16,34 @@ export function Account({
   pendingScore,
   savedCount,
   onWatch,
+  onPlay,
+  onDemo,
 }: {
   session: Session;
   /** Puntaje de la partida que se guardará al entrar, si hay una esperando. */
   pendingScore: number | null;
   savedCount: number;
   onWatch: (id: string) => Promise<void>;
+  onPlay: () => void;
+  onDemo: () => Promise<void>;
 }) {
   const { user } = session;
   if (!user)
-    return <AccessForm session={session} pendingScore={pendingScore} />;
+    return (
+      <AccessForm
+        session={session}
+        pendingScore={pendingScore}
+        onPlay={onPlay}
+        onDemo={onDemo}
+      />
+    );
   if (user.role === "demo")
     return (
       <main className="page">
         <h1>Estás de visita</h1>
         <p className="lead">
-          Abriste el panel de moderación en modo de solo lectura. Para guardar
-          partidas necesitas una cuenta propia.
+          Entraste como moderador de demostración, que solo puede mirar. Para
+          guardar partidas necesitas una cuenta propia.
         </p>
         <button
           className="button"
@@ -53,17 +66,22 @@ export function Account({
 function AccessForm({
   session,
   pendingScore,
+  onPlay,
+  onDemo,
 }: {
   session: Session;
   pendingScore: number | null;
+  onPlay: () => void;
+  onDemo: () => Promise<void>;
 }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
-  const [error, setError] = useState<{ message: string; field?: string } | null>(
-    null,
-  );
+  const [error, setError] = useState<{
+    message: string;
+    field?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
@@ -95,10 +113,17 @@ function AccessForm({
       ?.querySelector<HTMLInputElement>(`[name="${problem.field ?? "name"}"]`)
       ?.focus();
   };
+  async function moderate() {
+    setError(null);
+    setBusy(true);
+    await onDemo();
+    setBusy(false);
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     const problem = check();
     if (problem) return fail(problem);
+    if (!creating && isDemoModerator(name, password)) return moderate();
     setBusy(true);
     setError(null);
     try {
@@ -124,98 +149,122 @@ function AccessForm({
       </span>
     ) : null;
 
+  // Con una partida esperando, lo primero es la cuenta.
+  const alone = creating || pendingScore !== null;
   return (
-    <main className="page narrow">
-      <h1>{creating ? "Crea tu cuenta" : "Entra a tu cuenta"}</h1>
-      <p className="lead">
-        {pendingScore !== null
-          ? `Tu partida de ${pendingScore} puntos está esperando: se guarda apenas entres.`
-          : "Con cuenta apareces en el ranking y guardas tus partidas y logros. Para jugar no hace falta."}
-      </p>
-      {session.notice && (
-        <p className="notice" role="status">
-          {session.notice}
+    <main className={`page entrance ${alone ? "book-first" : ""}`}>
+      <h1>{creating ? "Crea tu cuenta" : "Elige por dónde entrar"}</h1>
+      <section className="notebook book" aria-labelledby="libro">
+        <h2 id="libro">
+          {creating ? "Anótate en el libro" : "Con tu propia cuenta"}
+        </h2>
+        <p className="help">
+          {pendingScore !== null
+            ? `Tu partida de ${pendingScore} puntos está esperando: se guarda apenas entres.`
+            : "Con cuenta apareces en el ranking y guardas tus partidas y logros. Para jugar no hace falta."}
         </p>
-      )}
-      <form
-        ref={form}
-        className="access"
-        noValidate
-        onSubmit={(e) => void submit(e)}
-      >
-        <label htmlFor="name">Nombre</label>
-        <input
-          id="name"
-          name="name"
-          value={name}
-          maxLength={24}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-invalid={error?.field === "name"}
-          aria-describedby={
-            error?.field === "name" ? "name-error" : "name-help"
-          }
-          onChange={(e) => setName(e.target.value)}
-        />
-        {errorFor("name") ??
-          (creating && (
-            <span className="help" id="name-help">
-              Se muestra en el ranking. De 3 a 24 letras, números o guion bajo.
-            </span>
-          ))}
-        <label htmlFor="password">Contraseña</label>
-        <div className="password">
-          <input
-            id="password"
-            name="password"
-            type={visible ? "text" : "password"}
-            value={password}
-            maxLength={72}
-            autoComplete={creating ? "new-password" : "current-password"}
-            autoCapitalize="none"
-            aria-invalid={error?.field === "password"}
-            aria-describedby={
-              error?.field === "password" ? "password-error" : "password-help"
-            }
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button
-            type="button"
-            aria-pressed={visible}
-            onClick={() => setVisible(!visible)}
-          >
-            {visible ? "Ocultar" : "Mostrar"}
-          </button>
-        </div>
-        {errorFor("password") ??
-          (creating && (
-            <span className="help" id="password-help">
-              Al menos 8 caracteres. No pedimos correo, así que no se puede
-              recuperar: guárdala bien.
-            </span>
-          ))}
-        {error && !error.field && (
-          <p className="field-error" role="alert">
-            {error.message}
+        {session.notice && (
+          <p className="notice" role="status">
+            {session.notice}
           </p>
         )}
-        <button className="button go" disabled={busy}>
-          {busy ? "Un momento…" : creating ? "Crear cuenta" : "Entrar"}
-        </button>
-      </form>
-      <p>
-        {creating ? "¿Ya tienes una?" : "¿Primera vez aquí?"}{" "}
-        <button
-          className="link"
-          onClick={() => {
-            setCreating(!creating);
-            setError(null);
-          }}
+        <form
+          ref={form}
+          className="access"
+          noValidate
+          onSubmit={(e) => void submit(e)}
         >
-          {creating ? "Entrar a mi cuenta" : "Crear una cuenta"}
-        </button>
-      </p>
+          <label htmlFor="name">Nombre</label>
+          <input
+            id="name"
+            name="name"
+            value={name}
+            maxLength={24}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={error?.field === "name"}
+            aria-describedby={
+              error?.field === "name"
+                ? "name-error"
+                : creating
+                  ? "name-help"
+                  : undefined
+            }
+            onChange={(e) => setName(e.target.value)}
+          />
+          {errorFor("name") ??
+            (creating && (
+              <span className="help" id="name-help">
+                Se muestra en el ranking. De 3 a 24 letras, números o guion
+                bajo.
+              </span>
+            ))}
+          <label htmlFor="password">Contraseña</label>
+          <div className="password">
+            <input
+              id="password"
+              name="password"
+              type={visible ? "text" : "password"}
+              value={password}
+              maxLength={72}
+              autoComplete={creating ? "new-password" : "current-password"}
+              autoCapitalize="none"
+              aria-invalid={error?.field === "password"}
+              aria-describedby={
+                error?.field === "password"
+                  ? "password-error"
+                  : creating
+                    ? "password-help"
+                    : undefined
+              }
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              aria-pressed={visible}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? "Ocultar" : "Mostrar"}
+            </button>
+          </div>
+          {errorFor("password") ??
+            (creating && (
+              <span className="help" id="password-help">
+                Al menos 8 caracteres. No pedimos correo, así que no se puede
+                recuperar: guárdala bien.
+              </span>
+            ))}
+          {error && !error.field && (
+            <p className="field-error" role="alert">
+              {error.message}
+            </p>
+          )}
+          <button className="button go" disabled={busy}>
+            {busy ? "Un momento…" : creating ? "Crear cuenta" : "Entrar"}
+          </button>
+        </form>
+        <p>
+          {creating ? "¿Ya tienes una?" : "¿Primera vez aquí?"}{" "}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setCreating(!creating);
+              setError(null);
+            }}
+          >
+            {creating ? "Entrar a mi cuenta" : "Crear una cuenta"}
+          </button>
+        </p>
+      </section>
+      {!creating && (
+        <DemoProfiles
+          busy={busy}
+          onPlay={onPlay}
+          onModerate={() => void moderate()}
+        />
+      )}
     </main>
   );
 }
@@ -277,15 +326,23 @@ function ProfileView({
               <dt>Promedio</dt>
               <dd>{Math.round(data.stats.average)}</dd>
             </div>
-            {(["classic", "wrap", "timed"] as const).map((mode) => (
-              <div key={mode}>
-                <dt>Mejor en {MODE_LABEL[mode]}</dt>
-                <dd>
-                  {data.modes.find((item) => item.mode === mode)?.best ?? "–"}
-                </dd>
-              </div>
-            ))}
           </dl>
+          <ul className="bests" aria-label="Tu mejor partida en cada terreno">
+            {(["classic", "wrap", "timed"] as const).map((mode) => {
+              const best = data.modes.find((item) => item.mode === mode)?.best;
+              return (
+                <li key={mode}>
+                  <Miniature mode={mode} />
+                  <span>{MODE_LABEL[mode]}</span>
+                  {best === undefined ? (
+                    <small>Sin partidas</small>
+                  ) : (
+                    <strong>{best}</strong>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
           <div className="columns">
             <section>
               <h2>Últimas partidas</h2>
@@ -335,11 +392,7 @@ function ProfileView({
                   <li key={medal.id} className={medal.unlocked ? "won" : ""}>
                     <b>{medal.title}</b>
                     <span>{medal.description}</span>
-                    <progress
-                      max={medal.target}
-                      value={medal.progress}
-                      aria-label={medal.title}
-                    />
+                    <Tail ratio={medal.progress / medal.target} />
                     <small>
                       {medal.unlocked
                         ? "Conseguido"

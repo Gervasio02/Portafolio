@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "./db";
 import { asyncRoute, HttpError, limit } from "./http";
 import { checkPassword, hashPassword } from "./password";
-import { requireAdmin, requirePanel, type PublicUser } from "./session";
+import { requireAdmin, requirePanel, sealId } from "./session";
 
 const PAGE = 20;
 const page = z.coerce.number().int().min(1).max(10_000).default(1);
@@ -31,20 +31,19 @@ const needReason = (value: string | undefined) => {
   return value;
 };
 
-export const WITHHELD = "Nombre reservado";
 /**
- * La visita de demostración no ve los nombres que moderación ocultó ni los de
- * cuentas o partidas bajo sospecha: nadie debe quedar expuesto en público.
+ * Qué ve la visita de demostración. El ranking es público, así que cualquier
+ * dato que comparta con el panel (id, puntaje, fecha, modo, repetición) diría
+ * de quién es una partida marcada. Ocultarlo solo en las marcadas tampoco
+ * sirve: se deducen por descarte. Por eso:
+ *
+ * - Toda partida que sigue en el ranking, marcada o no, se muestra igual: sin
+ *   datos, solo con su estado de revisión y en un orden que no dice nada.
+ * - Las retiradas ya no están en el ranking: se muestran completas, sin nombre
+ *   y con un id que solo sirve en esa sesión.
+ * - Los totales por cuenta cuentan solo lo público.
  */
-const nameFor = (
-  viewer: PublicUser,
-  user: { name: string; alias: string | null; blockedAt: Date | null },
-  suspicious = false,
-) => {
-  if (viewer.role !== "demo") return user.name;
-  if (suspicious || user.blockedAt) return WITHHELD;
-  return user.alias ?? user.name;
-};
+export const WITHHELD = "Nombre reservado";
 
 export const admin = Router();
 admin.use(
@@ -69,7 +68,7 @@ admin.get(
 admin.get(
   "/games",
   asyncRoute(async (req, res) => {
-    const viewer = await requirePanel(req);
+    const demo = (await requirePanel(req)).role === "demo";
     const query = z
       .object({
         filter: z
@@ -83,8 +82,15 @@ admin.get(
       prisma.game.count({ where }),
       prisma.game.findMany({
         where,
-        orderBy:
-          query.filter === "por_revisar"
+        // El pase es aleatorio y nunca se publica: ordenar por puntaje o fecha
+        // permitiría ubicar una partida entre las del ranking.
+        orderBy: demo
+          ? [
+              { hiddenAt: { sort: "desc", nulls: "last" } },
+              { ticketId: "asc" },
+              { id: "asc" },
+            ]
+          : query.filter === "por_revisar"
             ? [{ score: "desc" }, { id: "asc" }]
             : [{ createdAt: "desc" }, { id: "asc" }],
         skip: (query.page - 1) * PAGE,
@@ -110,25 +116,38 @@ admin.get(
     res.json({
       total,
       pages: Math.max(1, Math.ceil(total / PAGE)),
-      games: rows.map(({ ticketId, user, hiddenReason, ...game }) => {
-        const name = nameFor(
-          viewer,
-          user,
-          game.hiddenAt !== null || game.flags.length > 0,
-        );
-        // Con el id o el alias bastaría para buscar a la persona en la otra lista.
-        const withheld = name === WITHHELD;
+      games: rows.map(({ ticketId, user, ...game }) => {
+        const blocked = user.blockedAt !== null;
+        // Las partidas anteriores a los pases no tienen control de tiempo.
+        const timed = ticketId !== null;
+        if (!demo)
+          return {
+            ...game,
+            timed,
+            player: { id: user.id, name: user.name, alias: user.alias, blocked },
+          };
+        const player = { id: null, name: WITHHELD, alias: null, blocked };
+        if (blocked || game.hiddenAt)
+          return {
+            ...game,
+            id: sealId(req, game.id),
+            hiddenReason: null,
+            timed,
+            player,
+          };
         return {
-          ...game,
-          hiddenReason: viewer.role === "demo" ? null : hiddenReason,
-          // Las partidas anteriores a los pases no tienen control de tiempo.
-          timed: ticketId !== null,
-          player: {
-            id: withheld ? null : user.id,
-            name,
-            alias: withheld ? null : user.alias,
-            blocked: user.blockedAt !== null,
-          },
+          id: null,
+          mode: null,
+          score: null,
+          ticks: null,
+          daily: null,
+          createdAt: null,
+          flags: game.flags,
+          reviewedAt: game.reviewedAt,
+          hiddenAt: null,
+          hiddenReason: null,
+          timed: true,
+          player,
         };
       }),
     });
@@ -178,7 +197,7 @@ admin.patch(
 admin.get(
   "/players",
   asyncRoute(async (req, res) => {
-    const viewer = await requirePanel(req);
+    const demo = (await requirePanel(req)).role === "demo";
     const query = z
       .object({ search: z.string().trim().max(24).default(""), page })
       .parse(req.query);
@@ -186,7 +205,7 @@ admin.get(
     const where: Prisma.UserWhereInput = {
       role: "player",
       ...(query.search
-        ? viewer.role === "demo"
+        ? demo
           ? // Buscar por el nombre original delataría lo que se ocultó.
             {
               blockedAt: null,
@@ -195,6 +214,8 @@ admin.get(
           : { OR: [{ alias: like }, { name: like }] }
         : {}),
     };
+    // Contar las ocultas delataría a quién se le retiró una partida.
+    const counted: Prisma.GameWhereInput = demo ? { hiddenAt: null } : {};
     const [total, rows] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
@@ -208,25 +229,38 @@ admin.get(
           alias: true,
           blockedAt: true,
           createdAt: true,
-          _count: { select: { games: true } },
+          _count: { select: { games: { where: counted } } },
         },
       }),
     ]);
     const best = await prisma.game.groupBy({
       by: ["userId"],
-      where: { userId: { in: rows.map((row) => row.id) } },
+      where: { userId: { in: rows.map((row) => row.id) }, ...counted },
       _max: { score: true },
     });
     const bestOf = new Map(best.map((row) => [row.userId, row._max.score]));
     res.json({
       total,
       pages: Math.max(1, Math.ceil(total / PAGE)),
-      players: rows.map(({ _count, ...user }) => ({
-        ...user,
-        name: nameFor(viewer, user),
-        played: _count.games,
-        best: bestOf.get(user.id) ?? 0,
-      })),
+      players: rows.map(({ _count, ...user }) => {
+        const row = {
+          ...user,
+          played: _count.games,
+          best: bestOf.get(user.id) ?? 0,
+        };
+        if (!demo) return row;
+        if (user.blockedAt)
+          return {
+            id: null,
+            name: WITHHELD,
+            alias: null,
+            blockedAt: user.blockedAt,
+            createdAt: null,
+            played: null,
+            best: null,
+          };
+        return { ...row, id: null, name: user.alias ?? user.name };
+      }),
     });
   }),
 );

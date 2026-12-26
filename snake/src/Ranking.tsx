@@ -5,6 +5,7 @@ import {
   type RankingRow,
   type User,
 } from "./api";
+import { Tail } from "./Drawings";
 import { MODE_LABEL, MODES } from "./progress";
 
 const BOARDS: { id: Board; label: string }[] = [
@@ -47,8 +48,8 @@ export function Ranking({
     <main className="page">
       <h1>Ranking</h1>
       <p className="lead">
-        La mejor partida de cada persona. El servidor las vuelve a jugar paso a
-        paso antes de aceptarlas.
+        Mientras más puntos, más larga la culebra. Es la mejor partida de cada
+        persona, y el servidor la vuelve a jugar paso a paso antes de aceptarla.
       </p>
       <fieldset className="tabs">
         <legend className="sr">Tabla</legend>
@@ -103,6 +104,7 @@ export function Ranking({
                     })}
                   </small>
                 </span>
+                <Tail ratio={row.score / Math.max(1, rows[0].score)} />
                 <strong>{row.score}</strong>
                 <button
                   className="button small"

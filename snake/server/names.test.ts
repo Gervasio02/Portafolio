@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nameProblem } from "./names";
 
 describe("nombres", () => {
-  it.each(["Admin", "4dmin", "gervasio_torres", "DEMO"])(
+  it.each(["Admin", "4dmin", "gervasio_torres", "DEMO", "Moderador", "m0derad0r"])(
     "reserva %s",
     (name) => expect(nameProblem(name)).toContain("reservado"),
   );
