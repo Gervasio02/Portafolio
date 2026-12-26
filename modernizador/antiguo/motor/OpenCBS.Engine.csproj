@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    El motor va en su propio DLL, como en el original: al partir revisa todas las clases de
+    su ensamblado, y en Linux no se pueden cargar las que usan ventanas de Windows.
+  -->
+  <ItemGroup>
+    <Compile Include="../original/OpenCBS.Engine/**/*.cs" Exclude="../original/**/AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../dominio/OpenCBS.CoreDomain.csproj" />
+    <Reference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+</Project>
