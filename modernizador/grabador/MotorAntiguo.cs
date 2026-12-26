@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenCBS.CoreDomain.Accounting;
 using OpenCBS.CoreDomain.Contracts.Loans;
 using OpenCBS.CoreDomain.Contracts.Loans.Installments;
@@ -19,6 +20,18 @@ namespace Modernizador.Grabador
     internal static class MotorAntiguo
     {
         public const string Clave = "modernizador";
+
+        // Calendario ficticio: feriados pegados a un fin de semana y, en 2029, tres seguidos.
+        public static readonly DateTime[] Feriados =
+        {
+            new DateTime(2026, 5, 1),
+            new DateTime(2026, 9, 18),
+            new DateTime(2026, 12, 25),
+            new DateTime(2027, 1, 1),
+            new DateTime(2029, 9, 17),
+            new DateTime(2029, 9, 18),
+            new DateTime(2029, 9, 19),
+        };
 
         // Una sola para todos los casos, igual que LoanServices en la aplicación original.
         private static readonly OctopusScheduleConfigurationFactory Fabrica = CrearFabrica();
@@ -67,20 +80,8 @@ namespace Modernizador.Grabador
             var calendario = NonWorkingDateSingleton.GetInstance(Clave);
             calendario.WeekEndDay1 = (int)DayOfWeek.Saturday;
             calendario.WeekEndDay2 = (int)DayOfWeek.Sunday;
-            calendario.PublicHolidays = Feriados();
+            calendario.PublicHolidays = Feriados.ToDictionary(fecha => fecha, fecha => "Feriado de prueba");
             return new OctopusScheduleConfigurationFactory(calendario, ApplicationSettings.GetInstance(Clave));
-        }
-
-        // Calendario ficticio: dos feriados pegados a un fin de semana y uno aislado.
-        private static Dictionary<DateTime, string> Feriados()
-        {
-            return new Dictionary<DateTime, string>
-            {
-                { new DateTime(2026, 5, 1), "Feriado de prueba 1" },
-                { new DateTime(2026, 9, 18), "Feriado de prueba 2" },
-                { new DateTime(2026, 12, 25), "Feriado de prueba 3" },
-                { new DateTime(2027, 1, 1), "Feriado de prueba 4" },
-            };
         }
     }
 }
