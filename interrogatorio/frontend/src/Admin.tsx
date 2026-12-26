@@ -1,5 +1,19 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ApiError, call, errorText, GameSummary, json, Level, LEVELS } from "./api";
+import {
+  ApiError,
+  call,
+  clearPanel,
+  errorText,
+  GameSummary,
+  json,
+  Level,
+  LEVELS,
+  readPanel,
+  savePanel,
+} from "./api";
+import { Retrato } from "./Objetos";
+import { avanzar, OBSERVADOR, pasoActual } from "./pasos";
+import { guiaObservador, Papel, Recado, useGuia, verGuia } from "./Recado";
 
 type Role = "admin" | "observador";
 type Session = { token: string; role: Role };
@@ -36,7 +50,12 @@ type Theme = {
 type User = { id: number; username: string; games: number };
 type Ctx = { s: Session; fail: (e: unknown) => string };
 
-const KEY = "interrogatorio_panel";
+const PIES: Record<string, string> = {
+  resumen: "Cómo va el turno",
+  partidas: "Quién ha jugado",
+  expedientes: "Las historias del hotel",
+  cuentas: "Quién tiene cuenta",
+};
 const TOPICS: Record<string, string> = {
   coartada: "dónde estaba",
   testigo: "qué vio",
@@ -47,12 +66,16 @@ const TOPICS: Record<string, string> = {
 };
 const date = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })
+    ? new Date(iso).toLocaleString("es-CL", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        hour12: false,
+      })
     : "Antes de registrar fechas";
 
 function stored(): Session | null {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) || "null");
+    return JSON.parse(readPanel() || "null");
   } catch {
     return null;
   }
@@ -63,7 +86,7 @@ export default function Admin() {
   const [tab, setTab] = useState("resumen");
   const [notice, setNotice] = useState("");
   const close = useCallback((message = "") => {
-    sessionStorage.removeItem(KEY);
+    clearPanel();
     setS(null);
     setTab("resumen");
     setNotice(message);
@@ -78,12 +101,29 @@ export default function Admin() {
     },
     [close],
   );
+  const { observador: guia } = useGuia();
+  const guided = s?.role === "observador" && guia.estado === "activa";
+  const step = pasoActual(OBSERVADOR, guia.hechos);
+  const mark = useCallback((id: string) => {
+    const { estado, hechos } = verGuia().observador;
+    if (estado !== "activa") return;
+    const now = avanzar(OBSERVADOR, hechos, id);
+    if (now === hechos) return;
+    guiaObservador({ hechos: now });
+  }, []);
+  const begin = () => {
+    guiaObservador({
+      estado: "activa",
+      ...(step === OBSERVADOR.length && { hechos: [] }),
+    });
+    if (step === OBSERVADOR.length || step === 0) setTab("resumen");
+  };
   if (!s)
     return (
       <Entrada
         notice={notice}
         open={(x) => {
-          sessionStorage.setItem(KEY, JSON.stringify(x));
+          savePanel(x);
           setNotice("");
           setS(x);
         }}
@@ -96,30 +136,91 @@ export default function Admin() {
     ...(s.role === "admin" ? { cuentas: "Cuentas" } : {}),
   };
   return (
-    <section className="hoja panel">
+    <section className="panel" data-paso={guided ? OBSERVADOR[step]?.id : undefined}>
       <div className="titular">
-        <h1>Administración</h1>
-        <button className="enlace" onClick={() => close()}>
-          Cerrar el panel
-        </button>
+        <h1>Libro del turno</h1>
+        <div>
+          {s.role === "observador" && (
+            <button className="enlace" onClick={begin}>
+              Guía
+            </button>
+          )}
+          <button className="enlace" onClick={() => close()}>
+            Cerrar el panel
+          </button>
+        </div>
       </div>
       {s.role === "observador" && (
-        <p className="aviso">
-          Miras como observador: los datos son reales, pero no puedes cambiarlos. Los
-          nombres de las cuentas y las soluciones de casos abiertos están ocultos.
+        <p className="permiso">
+          Lees como observador: las partidas son de otras personas y no puedes cambiarlas.
+          Los nombres de las cuentas y las soluciones de casos abiertos están ocultos.
         </p>
       )}
+      {s.role === "observador" && !guia.estado && (
+        <Papel titulo="¿Te muestro el libro?">
+          <p>
+            Son cinco pasos: cómo va el turno, qué partidas hay, qué se preguntó en una y
+            de dónde salen las historias.
+          </p>
+          <div className="recado-botones">
+            <button onClick={begin}>Empezar la guía</button>
+            <button
+              className="recado-cerrar"
+              onClick={() => guiaObservador({ estado: "pausada" })}
+            >
+              Ahora no
+            </button>
+          </div>
+        </Papel>
+      )}
+      {guided && step < OBSERVADOR.length && (
+        <Recado
+          pasos={OBSERVADOR}
+          indice={step}
+          listo={() => mark(OBSERVADOR[step].id)}
+          cerrar={() => guiaObservador({ estado: "pausada" })}
+        />
+      )}
+      {guided && step === OBSERVADOR.length && (
+        <Papel titulo="Ya conoces el libro">
+          <p>
+            Viste lo mismo que quien administra, sin los botones para borrar partidas ni
+            escribir expedientes.
+          </p>
+          <div className="recado-botones">
+            <button onClick={() => guiaObservador({ estado: "lista" })}>
+              Terminar la guía
+            </button>
+          </div>
+        </Papel>
+      )}
+      <p role="status" className="oculto">
+        {guided &&
+          OBSERVADOR[step] &&
+          `Guía, paso ${step + 1} de ${OBSERVADOR.length}: ${OBSERVADOR[step].titulo}`}
+      </p>
       <div className="pestanas" role="group" aria-label="Secciones del panel">
         {Object.entries(tabs).map(([k, v]) => (
-          <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>
+          <button
+            key={k}
+            data-pestana={k}
+            aria-pressed={tab === k}
+            onClick={() => {
+              setTab(k);
+              mark(k);
+            }}
+          >
             {v}
           </button>
         ))}
       </div>
-      {tab === "resumen" && <Resumen s={s} fail={fail} />}
-      {tab === "partidas" && <Partidas s={s} fail={fail} />}
-      {tab === "expedientes" && <Expedientes s={s} fail={fail} />}
-      {tab === "cuentas" && <Cuentas s={s} fail={fail} />}
+      <div className="libro">
+        <h2>{PIES[tab]}</h2>
+        {tab === "resumen" && <Resumen s={s} fail={fail} />}
+        {tab === "partidas" && <Partidas s={s} fail={fail} mark={mark} />}
+        {tab === "expedientes" && <Expedientes s={s} fail={fail} />}
+        {tab === "cuentas" && <Cuentas s={s} fail={fail} />}
+      </div>
     </section>
   );
 }
@@ -139,11 +240,12 @@ function Entrada(props: { notice: string; open: (s: Session) => void }) {
     }
   }
   return (
-    <section className="hoja angosta">
-      <h1>Administración</h1>
+    <section className="hoja angosta conserje">
+      <Retrato nombre="Samuel Ibáñez" />
+      <h1>Libro del turno</h1>
       <p>
-        Aquí se revisan las partidas y se escriben los expedientes del hotel. Puedes
-        recorrerlo sin clave: verás todo, sin poder modificar nada.
+        Aquí se administra el hotel: se revisan las partidas y se escriben los
+        expedientes. Como observador puedes leerlo sin clave, pero no modificarlo.
       </p>
       {(error || props.notice) && (
         <p className="error" role="alert">
@@ -209,7 +311,8 @@ const Estado = ({ error }: { error: string }) =>
 function Resumen(ctx: Ctx) {
   const { data: d, error } = useData<Summary>("/admin/summary", ctx);
   if (!d) return <Estado error={error} />;
-  const percent = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : "Sin datos");
+  const percent = (a: number, b: number) =>
+    b ? `${Math.round((a / b) * 100)} %` : "Sin datos";
   return (
     <>
       <p className="bajada">
@@ -233,7 +336,12 @@ function Resumen(ctx: Ctx) {
               <th scope="row">{LEVELS[r.difficulty]}</th>
               <td data-label="Abiertos">{r.games - r.closed}</td>
               <td data-label="Cerrados">{r.closed}</td>
-              <td data-label="Aciertos">{percent(r.solved, r.closed)}</td>
+              <td data-label="Aciertos">
+                {percent(r.solved, r.closed)}
+                {r.closed > 0 && (
+                  <progress max={r.closed} value={r.solved} aria-hidden="true" />
+                )}
+              </td>
               <td data-label="Preguntas por caso">
                 {r.avg?.toLocaleString("es-CL") ?? "Sin datos"}
               </td>
@@ -242,14 +350,16 @@ function Resumen(ctx: Ctx) {
         </tbody>
       </table>
       {ctx.s.role === "observador" && !d.admin_enabled && (
-        <p className="ayuda">Este servidor no tiene clave de administración configurada.</p>
+        <p className="ayuda">
+          Este servidor no tiene clave de administración configurada.
+        </p>
       )}
     </>
   );
 }
 
-function Partidas(ctx: Ctx) {
-  const { s, fail } = ctx;
+function Partidas(ctx: Ctx & { mark: (id: string) => void }) {
+  const { s, fail, mark } = ctx;
   const [status, setStatus] = useState("");
   const [level, setLevel] = useState("");
   const [page, setPage] = useState(1);
@@ -270,6 +380,7 @@ function Partidas(ctx: Ctx) {
     setError("");
     try {
       setDetail(await json<Detail>(`/admin/games/${id}`, s.token));
+      mark("detalle");
     } catch (e) {
       setError(fail(e));
     }
@@ -287,7 +398,9 @@ function Partidas(ctx: Ctx) {
   }
   async function purge() {
     if (
-      !confirm("¿Borrar las partidas de invitados con más de 30 días? No se puede deshacer.")
+      !confirm(
+        "¿Borrar las partidas de invitados con más de 30 días? No se puede deshacer.",
+      )
     )
       return;
     try {
@@ -315,9 +428,11 @@ function Partidas(ctx: Ctx) {
         <label>
           Estado
           <select
+            id="filtro-estado"
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
+              if (e.target.value === "cerrados") mark("filtro");
               setPage(1);
             }}
           >
@@ -352,9 +467,9 @@ function Partidas(ctx: Ctx) {
       <p role="status">{done}</p>
       {detail && (
         <section className="detalle" aria-label={`Partida ${detail.id}`}>
-          <h2>
+          <h3>
             Partida {detail.id}: {detail.title}
-          </h2>
+          </h3>
           <p>
             {detail.owner}. {date(detail.created_at)}.{" "}
             {detail.culprit
@@ -417,7 +532,11 @@ function Partidas(ctx: Ctx) {
                 <td data-label="Dificultad">{LEVELS[g.difficulty]}</td>
                 <td data-label="Preguntas">{g.questions}</td>
                 <td data-label="Resultado">
-                  {!g.finished ? "Abierta" : g.score ? `${g.score} puntos` : "No resuelta"}
+                  {!g.finished
+                    ? "Abierta"
+                    : g.score
+                      ? `${g.score} puntos`
+                      : "No resuelta"}
                 </td>
                 <td data-label="Inicio">{date(g.created_at)}</td>
               </tr>
@@ -453,17 +572,63 @@ function Partidas(ctx: Ctx) {
   );
 }
 
-const FIELDS: { key: keyof Omit<Theme, "active">; label: string; help: string; long?: boolean; min: number; max: number }[] = [
-  { key: "slug", label: "Identificador", help: "Minúsculas y números, sin espacios. No se puede cambiar después.", min: 3, max: 40 },
+const FIELDS: {
+  key: keyof Omit<Theme, "active">;
+  label: string;
+  help: string;
+  long?: boolean;
+  min: number;
+  max: number;
+}[] = [
+  {
+    key: "slug",
+    label: "Identificador",
+    help: "Minúsculas y números, sin espacios. No se puede cambiar después.",
+    min: 3,
+    max: 40,
+  },
   { key: "title", label: "Título", help: "", min: 3, max: 80 },
   { key: "victim", label: "Víctima", help: "Nombre y apellido.", min: 3, max: 60 },
-  { key: "scene", label: "Lugar del crimen", help: "Con artículo: «la biblioteca del Hotel Ónix».", min: 3, max: 80 },
-  { key: "object", label: "Objeto que falta", help: "Con artículo: «el informe de la auditoría».", min: 3, max: 80 },
-  { key: "summary", label: "Resumen", help: "Lo primero que lee quien juega. No reveles el motivo.", long: true, min: 20, max: 400 },
-  { key: "motive", label: "Motivo", help: "Se muestra al cerrar el caso. Sin punto final.", long: true, min: 10, max: 200 },
+  {
+    key: "scene",
+    label: "Lugar del crimen",
+    help: "Con artículo: «la biblioteca del Hotel Ónix».",
+    min: 3,
+    max: 80,
+  },
+  {
+    key: "object",
+    label: "Objeto que falta",
+    help: "Con artículo: «el informe de la auditoría».",
+    min: 3,
+    max: 80,
+  },
+  {
+    key: "summary",
+    label: "Resumen",
+    help: "Lo primero que lee quien juega. No reveles el motivo.",
+    long: true,
+    min: 20,
+    max: 400,
+  },
+  {
+    key: "motive",
+    label: "Motivo",
+    help: "Se muestra al cerrar el caso. Sin punto final.",
+    long: true,
+    min: 10,
+    max: 200,
+  },
 ];
 const BLANK: Theme = {
-  slug: "", title: "", victim: "", scene: "", object: "", summary: "", motive: "", active: true,
+  slug: "",
+  title: "",
+  victim: "",
+  scene: "",
+  object: "",
+  summary: "",
+  motive: "",
+  active: true,
 };
 
 function Expedientes(ctx: Ctx) {
@@ -513,7 +678,7 @@ function Expedientes(ctx: Ctx) {
   if (edit)
     return (
       <form onSubmit={save} className="formulario">
-        <h2>{isNew ? "Expediente nuevo" : `Editar «${edit.title}»`}</h2>
+        <h3>{isNew ? "Expediente nuevo" : `Editar «${edit.title}»`}</h3>
         <p className="ayuda">
           El juego reparte personas, pruebas y coartadas. Las partidas ya abiertas no
           cambian.
@@ -575,10 +740,10 @@ function Expedientes(ctx: Ctx) {
       <ul className="expedientes">
         {data.map((t) => (
           <li key={t.slug}>
-            <h2>
+            <h3>
               {t.title}
               {!t.active && <span className="sello">Retirado</span>}
-            </h2>
+            </h3>
             <p>{t.summary}</p>
             <p className="ayuda">
               Víctima: {t.victim}. Lugar: {t.scene}. Falta: {t.object}.
@@ -592,10 +757,12 @@ function Expedientes(ctx: Ctx) {
                   className="enlace"
                   disabled={busy}
                   onClick={() =>
-                    act(t.active ? "Expediente retirado." : "Expediente disponible.", () =>
-                      call(`/admin/cases/${t.slug}/active`, s.token, "PUT", {
-                        active: !t.active,
-                      }),
+                    act(
+                      t.active ? "Expediente retirado." : "Expediente disponible.",
+                      () =>
+                        call(`/admin/cases/${t.slug}/active`, s.token, "PUT", {
+                          active: !t.active,
+                        }),
                     )
                   }
                 >
@@ -614,7 +781,11 @@ function Cuentas(ctx: Ctx) {
   const { data, error, setError, reload } = useData<User[]>("/admin/users", ctx);
   const [done, setDone] = useState("");
   async function remove(u: User) {
-    if (!confirm(`¿Borrar la cuenta ${u.username} y sus ${u.games} partidas? No se puede deshacer.`))
+    if (
+      !confirm(
+        `¿Borrar la cuenta ${u.username} y sus ${u.games} partidas? No se puede deshacer.`,
+      )
+    )
       return;
     try {
       await call(`/admin/users/${u.id}`, ctx.s.token, "DELETE");

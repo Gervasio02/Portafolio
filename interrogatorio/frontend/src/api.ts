@@ -88,8 +88,11 @@ export const LEVELS: Record<Level, string> = {
   dificil: "Difícil",
 };
 
-// En producción la API está en el mismo dominio (VITE_API_URL vacío).
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// Compilada, la app llama a su mismo dominio; solo `npm run dev` busca la API en
+// el puerto 8000. VITE_API_URL cambia la dirección en ambos casos.
+const API =
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 export class ApiError extends Error {
   constructor(
@@ -153,3 +156,10 @@ export function accountName(token: string): string | null {
     return null;
   }
 }
+
+/** Sesión del panel de administración: dura lo que dura la pestaña. */
+const PANEL = "interrogatorio_panel";
+export const savePanel = (session: unknown) =>
+  sessionStorage.setItem(PANEL, JSON.stringify(session));
+export const readPanel = () => sessionStorage.getItem(PANEL);
+export const clearPanel = () => sessionStorage.removeItem(PANEL);

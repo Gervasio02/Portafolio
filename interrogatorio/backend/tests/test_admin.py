@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.modelos import Game, SessionLocal
@@ -79,6 +81,26 @@ def test_el_observador_no_puede_cambiar_nada(client, invitado, observador):
         assert r.status_code == 403, path
     with SessionLocal() as s:
         assert s.get(Game, game_id)
+
+
+@pytest.mark.parametrize("nombre", ["observador", "Observador"])
+def test_nadie_registra_el_usuario_de_demostracion(client, nombre):
+    datos = {"username": nombre, "password": "Observador.Demo2026"}
+    assert client.post("/auth/register", json=datos).status_code == 409
+
+
+def test_ninguna_ruta_que_escribe_acepta_al_observador(client, observador):
+    """Recorre el contrato: una ruta nueva sin protección también falla aquí."""
+    revisadas = 0
+    for path, methods in client.app.openapi()["paths"].items():
+        if path.startswith("/auth/") or path in ("/admin/session", "/admin/demo"):
+            continue
+        for method in methods.keys() - {"get"}:
+            url = re.sub(r"{\w+}", "1", path)
+            r = client.request(method, url, headers=observador)
+            assert r.status_code in (401, 403), (method, path)
+            revisadas += 1
+    assert revisadas >= 10
 
 
 def test_el_observador_no_ve_soluciones_ni_nombres(client, invitado, observador, admin):

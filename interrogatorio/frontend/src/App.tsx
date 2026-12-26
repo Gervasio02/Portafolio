@@ -1,7 +1,9 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { accountName, ApiError, call, errorText, Game, json } from "./api";
 import { Caso } from "./Caso";
+import { Ingresar } from "./Ingresar";
 import { Portada } from "./Portada";
+import { guiaJugador, olvidarJugador, useGuia } from "./Recado";
 import { Cuenta, Ranking, Recepcion } from "./Recepcion";
 import { Resolucion } from "./Resolucion";
 
@@ -19,6 +21,7 @@ export function App() {
   const [route, setRoute] = useState(readHash);
   const [notice, setNotice] = useState("");
   const main = useRef<HTMLElement>(null);
+  const { jugador } = useGuia();
   const first = useRef(true);
 
   useEffect(() => {
@@ -47,6 +50,7 @@ export function App() {
 
   const leave = useCallback((message = "") => {
     localStorage.removeItem(KEY);
+    olvidarJugador();
     setToken("");
     setNotice(message);
   }, []);
@@ -73,11 +77,12 @@ export function App() {
       </Suspense>
     );
   else if (section === "ranking") page = <Ranking />;
-  else if (!token) page = <Portada enter={enter} />;
+  else if (!token)
+    page =
+      section === "ingresar" ? <Ingresar enter={enter} /> : <Portada enter={enter} />;
   else if (section === "caso" && /^\d+$/.test(id ?? ""))
     page = <Partida key={id} id={id} token={token} fail={fail} />;
-  else if (section === "cuenta" && !user)
-    page = <Cuenta token={token} enter={enter} />;
+  else if (section === "cuenta" && !user) page = <Cuenta token={token} enter={enter} />;
   else page = <Recepcion token={token} user={user} fail={fail} />;
 
   const logout = () => {
@@ -90,6 +95,17 @@ export function App() {
       return;
     leave();
     go("");
+  };
+
+  /** «Guía» vuelve al caso de práctica pendiente o la ofrece otra vez. */
+  const guide = () => {
+    if (jugador.caso && jugador.estado !== "lista") {
+      guiaJugador({ estado: "activa" });
+      go(`caso/${jugador.caso}`);
+    } else {
+      guiaJugador({ estado: undefined, caso: undefined });
+      go("");
+    }
   };
 
   return (
@@ -109,14 +125,27 @@ export function App() {
           Interrogatorio
         </a>
         <nav aria-label="Principal">
-          {token && <a href="#/">Casos</a>}
+          {token && <a href="#/">Casillero</a>}
           <a href="#/ranking">Ranking</a>
+          {token && section !== "admin" && (
+            <button className="enlace" onClick={guide}>
+              Guía
+            </button>
+          )}
+          {!token && <a href="#/ingresar">Ingresar</a>}
           {token && !user && <a href="#/cuenta">Crear cuenta</a>}
           {token && (
             <button className="enlace" onClick={logout}>
               Salir{user && <span className="usuario"> ({user})</span>}
             </button>
           )}
+          <a
+            className="volver-portafolio"
+            href="https://gervasio.sbs/#interrogatorio"
+            title="Volver al portafolio de Gervasio Torres"
+          >
+            Portafolio
+          </a>
         </nav>
       </header>
       <main id="contenido" ref={main} tabIndex={-1}>
@@ -130,20 +159,16 @@ export function App() {
       <footer className="pie">
         <p>
           Una historia ficticia de{" "}
-          <a href="https://gervasio.sbs/interrogatorio/">Gervasio Torres</a>. Los
-          testimonios siguen reglas escritas a mano, sin inteligencia artificial.
+          <a href="https://gervasio.sbs/interrogatorio/">Gervasio Torres</a>. El hotel,
+          las personas y los hechos no existen.
         </p>
-        <a href="#/admin">Administración</a>
+        <a href="#/admin">Libro del turno (administración)</a>
       </footer>
     </>
   );
 }
 
-function Partida(props: {
-  id: string;
-  token: string;
-  fail: (e: unknown) => string;
-}) {
+function Partida(props: { id: string; token: string; fail: (e: unknown) => string }) {
   const { id, token, fail } = props;
   const [game, setGame] = useState<Game | null>(null);
   const [error, setError] = useState("");
@@ -173,7 +198,7 @@ function Partida(props: {
             Reintentar
           </button>
           <a className="boton suave" href="#/">
-            Volver a mis casos
+            Volver al casillero
           </a>
         </div>
       </section>
@@ -189,5 +214,7 @@ function Partida(props: {
 /** Abre un caso nuevo y lleva a su página. */
 export async function openCase(token: string, body: object) {
   const r = await call("/games", token, "POST", body);
-  go(`caso/${((await r.json()) as Game).id}`);
+  const { id } = (await r.json()) as Game;
+  go(`caso/${id}`);
+  return id;
 }
