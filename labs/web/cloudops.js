@@ -1,118 +1,178 @@
-import { api, cuenta, entrada, enviar, fecha, h, hacer, milisegundos, numero, tabla } from "./comun.js";
+// CloudOps: el libro de turno. A la izquierda la ronda por los puestos; a la
+// derecha las novedades, con hora, quién anotó y cómo se cerró.
+import { api, copiar, cuenta, enviar, fecha, h, hacer, milisegundos, numero, tabla } from "./comun.js";
+import { crearGuia } from "./guia.js";
 
 const NOMBRES = {
   portal: "Portafolio", taskflow: "TaskFlow", reservaya: "ReservaYa", tiendanova: "TiendaNova",
-  snake: "Snake", interrogatorio: "Interrogatorio", bodeganet: "BodegaNet", flota: "Control de Flota",
+  snake: "Snake", interrogatorio: "Interrogatorio", bodeganet: "BodegaNet", flota: "Rentacar",
 };
 const nombre = (s) => NOMBRES[s] || s;
 const FRIO = 4000;
 const clase = (m) => (!m.success ? "mal" : m.latency >= FRIO ? "lento" : "bien");
-const describir = (m) => (!m ? "Sin comprobar" : !m.success ? (m.code ? `Error ${m.code}` : "Sin respuesta") : m.latency >= FRIO ? "Despertó recién" : "En línea");
-const hace = (iso) => {
-  const min = Math.round((Date.now() - new Date(iso)) / 60000);
-  return min < 1 ? "hace un momento" : min < 60 ? `hace ${min} min` : min < 1440 ? `hace ${Math.round(min / 60)} h` : fecha(iso);
+const describir = (m) => (!m ? "Sin revisar" : !m.success ? "No responde" : m.latency >= FRIO ? "Partió lento" : "Sin novedad");
+const hora = (iso) => new Date(iso).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false });
+const hoy = (iso) => new Date(iso).toDateString() === new Date().toDateString();
+const cuando = (iso) => (hoy(iso) ? `las ${hora(iso)}` : `el ${new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "long" })} a las ${hora(iso)}`);
+const duracion = (desde, hasta) => {
+  const min = Math.max(1, Math.round((new Date(hasta || Date.now()) - new Date(desde)) / 60000));
+  return min < 60 ? cuenta(min, "minuto", "minutos") : cuenta(Math.round(min / 60), "hora", "horas");
 };
 
 export async function montar(vista) {
-  const tablero = h("ul", { class: "tablero", id: "servicios" });
-  const resumen = h("p", { id: "resumen", class: "bajada" });
+  const titulo = h("h1", { id: "resumen" });
+  const bajada = h("p", { class: "bajada" });
+  const sitioGuia = h("div");
+  const puestos = h("ol", { class: "puestos", id: "servicios" });
   const historial = h("div");
-  const incidentes = h("div", { id: "incidentes" });
+  const novedades = h("div", { id: "incidentes" });
+  const entrega = h("p", { id: "entrega" });
   const servicio = h("select", { id: "i-servicio" });
-  const descripcion = h("textarea", { id: "i-descripcion", rows: "3", required: true, minlength: "5", maxlength: "1000", placeholder: "Qué viste, desde cuándo y a quién afecta" });
-  const abiertas = new Set();
+  const descripcion = h("textarea", { id: "i-descripcion", rows: "2", required: true, minlength: "5", maxlength: "1000", placeholder: "Qué viste, desde cuándo y a quién afecta" });
+  const desplegados = new Set();
+  let casos = [];
+
+  const guia = crearGuia({
+    clave: "cloudops",
+    nombre: "Guía de CloudOps",
+    sitio: sitioGuia,
+    lista: true,
+    oferta: { titulo: "¿Primera vez de turno?", texto: "Estas son las consignas del puesto: haces una ronda, dejas un aviso, anotas una novedad y entregas el libro. Son cinco pasos." },
+    final: "Hiciste un turno completo. Quien reciba el libro sabe qué pasó sin tener que llamarte.",
+    pasos: [
+      { titulo: "Haz la ronda", hacer: "Presiona «Hacer la ronda». Puede tardar unos 25 segundos si alguna app estaba apagada.", porque: "Es mejor encontrar la caída en la ronda que enterarse por el reclamo de un cliente.", al: "ronda", ancla: "#comprobar", junto: ".libro" },
+      { titulo: "Deja un aviso en un puesto", hacer: "Abre «Dejar aviso» en cualquier app, marca la casilla y guarda.", porque: "Un fallo suelto puede ser casualidad. Dos seguidos ya merecen quedar escritos.", al: "aviso", ancla: ".puesto summary", junto: ".libro" },
+      { titulo: "Anota una novedad", hacer: "Elige el puesto, escribe qué viste y presiona «Anotar».", porque: "Lo que no se escribe se pierde en el cambio de turno.", al: "anotada", ancla: "#nuevo-incidente", junto: "#novedades" },
+      { titulo: "Cierra la novedad", hacer: "Presiona «Cerrar novedad» cuando el problema esté resuelto.", porque: "La hora de cierre dice cuánto duró de verdad.", al: "cerrada", ancla: "#incidentes .cerrar", junto: "#novedades", falta: "No queda ninguna novedad abierta. Anota otra o salta este paso." },
+      { titulo: "Entrega el turno", hacer: "Presiona «Copiar entrega».", porque: "Es el resumen que necesita la persona que viene, en dos líneas.", al: "entregada", ancla: "#copiar-entrega", junto: "#entregar" },
+    ],
+  });
 
   async function cargar() {
-    const [datos, reglas, casos] = await Promise.all([api("cloudops"), api("cloudops/alerts"), api("cloudops/incidents")]);
-    const ultimas = datos.summary.map((s) => datos.history.find((m) => m.service === s.service));
-    const medidos = ultimas.filter(Boolean);
-    const arriba = medidos.filter((m) => m.success).length;
-    resumen.textContent = medidos.length
-      ? `${arriba === medidos.length ? "Todo responde" : `${cuenta(medidos.length - arriba, "servicio no responde", "servicios no responden")}`}: ${arriba} de ${medidos.length} en línea, ${hace(datos.history[0].checked_at)}.`
-      : "Nadie ha comprobado los servicios desde que arrancó este servidor. Haz la primera comprobación.";
-    tablero.replaceChildren(...datos.summary.map((s, i) => fila(s, ultimas[i], datos, reglas.find((r) => r.service === s.service))));
+    const [datos, reglas, lista] = await Promise.all([api("cloudops"), api("cloudops/alerts"), api("cloudops/incidents")]);
+    casos = lista;
+    const filas = datos.summary.map((s) => {
+      const medidas = datos.history.filter((m) => m.service === s.service);
+      const ultima = medidas[0];
+      // Racha: desde cuándo está como está, según las rondas guardadas.
+      let racha = 0;
+      while (racha < medidas.length && medidas[racha].success === ultima.success) racha += 1;
+      return { s, medidas, ultima, desde: racha ? medidas[racha - 1].checked_at : null, racha, regla: reglas.find((r) => r.service === s.service) };
+    });
+    const medidos = filas.filter((f) => f.ultima);
+    const caidos = medidos.filter((f) => !f.ultima.success);
+    const abiertas = casos.filter((c) => !c.resolved_at);
+    titulo.className = caidos.length ? "mal" : "";
+    titulo.textContent = !medidos.length ? "El libro está en blanco"
+      : !caidos.length ? `Sin novedad en ${medidos.length === filas.length ? `los ${medidos.length} puestos` : `${medidos.length} de ${filas.length} puestos`}`
+        : caidos.length === 1 ? `${nombre(caidos[0].s.service)} no responde` : `${caidos.length} apps no responden`;
+    bajada.textContent = !medidos.length ? "Nadie ha hecho la ronda desde que se abrió este libro. Haz la primera."
+      : `Última ronda a ${cuando(datos.history[0].checked_at)}.${caidos.length ? ` ${caidos.map((f) => `${nombre(f.s.service)}, desde ${cuando(f.desde)}`).join(". ")}.` : ""}`;
+    puestos.replaceChildren(...filas.map(puesto));
     historial.replaceChildren(datos.history.length
-      ? h("details", {}, h("summary", {}, `Ver las últimas ${datos.history.length} mediciones`),
-        tabla("Historial de mediciones", [{ nombre: "Servicio" }, { nombre: "Cuándo" }, { nombre: "Resultado" }, { nombre: "Tiempo", num: true }],
-          datos.history.map((m) => [nombre(m.service), fecha(m.checked_at), describir(m), milisegundos(m.latency)])))
-      : "", h("p", { class: "suave chico" }, datos.note, " Las apps se apagan cuando nadie las usa, para no gastar: por eso la primera respuesta puede tardar unos 20 segundos."));
+      ? h("details", {}, h("summary", {}, `Ver las últimas ${datos.history.length} revisiones`),
+        tabla("Historial de revisiones", [{ nombre: "Puesto" }, { nombre: "Cuándo" }, { nombre: "Resultado" }, { nombre: "Tardó", num: true }],
+          datos.history.map((m) => [nombre(m.service), fecha(m.checked_at), `${describir(m)}${!m.success && m.code ? ` (error ${m.code})` : ""}`, milisegundos(m.latency)])))
+      : "", h("p", { class: "chico" }, datos.note, " Las apps se apagan cuando nadie las usa, para no gastar: por eso alguna parte lento, cerca de 20 segundos."));
     if (!servicio.children.length) servicio.append(...datos.summary.map((s) => h("option", { value: s.service }, nombre(s.service))));
-    incidentes.replaceChildren(...casos.map(incidente));
-    if (!casos.length) incidentes.append(h("p", { class: "vacio" }, "No hay incidentes. Registra uno a mano o activa una alerta en cualquier servicio."));
+    novedades.replaceChildren(...casos.map(novedad));
+    if (!casos.length) novedades.append(h("p", { class: "nada" }, "Todavía no hay nada anotado en este turno."));
+    entrega.textContent = [
+      !medidos.length ? "No se ha hecho la ronda." : caidos.length ? `No responden: ${caidos.map((f) => `${nombre(f.s.service)} (desde ${cuando(f.desde)})`).join(", ")}.` : `Responden ${medidos.length} de ${filas.length} apps.`,
+      abiertas.length ? `Quedan abiertas: ${abiertas.map((c) => `${nombre(c.service)}, ${c.description.replace(/\.+$/, "")}`).join("; ")}.` : "No quedan novedades abiertas.",
+    ].join(" ");
+    guia.colocar();
   }
 
-  function fila(s, ultima, datos, regla) {
-    const medidas = datos.history.filter((m) => m.service === s.service).slice(0, 25).reverse();
-    const pulso = h("div", { class: "pulso", role: "img", "aria-label": medidas.length ? `Últimas ${medidas.length} mediciones: ${medidas.filter((m) => m.success).length} correctas` : "Sin mediciones" },
-      medidas.map((m) => {
-        const barra = h("i", { class: clase(m), title: `${fecha(m.checked_at)}: ${describir(m)}, ${milisegundos(m.latency)}` });
-        // Escala logarítmica: 100 ms y 20 s caben en la misma línea.
-        barra.style.height = `${Math.min(100, Math.max(15, 28 * Math.log10(Math.max(10, m.latency)) - 28))}%`;
-        return barra;
-      }));
+  function puesto({ s, medidas, ultima, desde, racha, regla }) {
+    const serie = medidas.slice(0, 25).reverse();
+    const marcas = h("div", { class: "marcas", role: "img", "aria-label": serie.length ? `Últimas ${serie.length} rondas: ${serie.filter((m) => m.success).length} con respuesta` : "Sin rondas" },
+      serie.map((m) => h("i", { class: clase(m), title: `${fecha(m.checked_at)}: ${describir(m)}, ${milisegundos(m.latency)}` })));
     const activa = h("input", { type: "checkbox", checked: !!regla?.enabled });
     const fallos = h("input", { type: "number", min: "1", max: "10", required: true, value: regla?.consecutive_failures ?? 2 });
-    const guardar = h("button", {}, "Guardar alerta");
-    const detalle = h("details", { open: abiertas.has(s.service) },
-      h("summary", {}, regla?.enabled ? `Alerta activa: avisa tras ${cuenta(regla.consecutive_failures, "fallo", "fallos seguidos")}` : "Configurar alerta"),
+    const guardar = h("button", {}, "Guardar aviso");
+    const detalle = h("details", { open: desplegados.has(s.service) },
+      h("summary", {}, regla?.enabled ? `Aviso puesto: se anota tras ${cuenta(regla.consecutive_failures, "fallo", "fallos seguidos")}` : "Dejar aviso"),
       h("form", { class: "regla", onsubmit: (e) => {
         e.preventDefault();
         hacer(guardar, "Guardando…", async () => {
           await api(`cloudops/alerts/${encodeURIComponent(s.service)}`, enviar("PUT", { enabled: activa.checked, consecutive_failures: Number(fallos.value) }));
           await cargar();
-          return activa.checked ? `Si ${nombre(s.service)} falla ${cuenta(Number(fallos.value), "vez", "veces seguidas")}, se abrirá un incidente.` : `Alerta de ${nombre(s.service)} desactivada.`;
+          if (activa.checked) guia.hecho("aviso");
+          return activa.checked ? `Si ${nombre(s.service)} falla ${cuenta(Number(fallos.value), "vez", "veces seguidas")}, la próxima ronda lo anota sola.` : `Quité el aviso de ${nombre(s.service)}.`;
         });
-      } }, h("label", { class: "check" }, activa, "Abrir un incidente si falla"), h("label", {}, "Fallos seguidos", fallos), guardar));
-    detalle.addEventListener("toggle", () => abiertas[detalle.open ? "add" : "delete"](s.service));
-    return h("li", { class: "servicio", "data-servicio": s.service },
+      } }, h("label", { class: "check" }, activa, "Anotar una novedad si falla"), h("label", {}, "Fallos seguidos", fallos), guardar));
+    detalle.addEventListener("toggle", () => desplegados[detalle.open ? "add" : "delete"](s.service));
+    return h("li", { class: `puesto ${ultima ? clase(ultima) : "sin-ronda"}`, "data-servicio": s.service },
       h("h3", {}, nombre(s.service)),
-      h("span", { class: `estado ${ultima ? clase(ultima) : ""}` }, describir(ultima)),
-      pulso,
-      h("span", { class: "suave chico" }, s.sample_count ? `${numero(s.observed_success_percent)} % correcto · mediana ${milisegundos(s.median_latency_ms)}` : "–"),
-      detalle);
+      h("strong", { class: "estado" }, describir(ultima)),
+      h("p", { class: "desde" }, !ultima ? "Falta la primera ronda" : !ultima.success
+        ? `Desde ${cuando(desde)}, ${cuenta(racha, "ronda", "rondas seguidas")}${ultima.code ? `, error ${ultima.code}` : ""}`
+        : `Tardó ${milisegundos(ultima.latency)}. Responde el ${numero(Math.round(s.observed_success_percent))} % de las veces`),
+      marcas, detalle);
   }
 
-  function incidente(i) {
-    const abierto = !i.resolved_at;
-    const minutos = Math.max(1, Math.round((new Date(i.resolved_at || Date.now()) - new Date(i.created_at)) / 60000));
-    return h("article", { class: "incidente" },
-      h("h3", {}, nombre(i.service), " ", h("span", { class: `estado ${abierto ? "mal" : "bien"}` }, abierto ? "Abierto" : "Resuelto")),
-      h("p", {}, i.description),
-      h("p", { class: "suave chico" }, `${fecha(i.created_at)} · ${i.source === "alert" ? "lo abrió una alerta" : "registrado a mano"} · ${abierto ? "lleva" : "duró"} ${minutos < 60 ? cuenta(minutos, "minuto", "minutos") : cuenta(Math.round(minutos / 60), "hora", "horas")}`),
-      abierto && h("button", { type: "button", onclick: (e) => hacer(e.currentTarget, "Guardando…", async () => {
-        await api(`cloudops/incidents/${i.id}/resolve`, { method: "POST" });
-        await cargar();
-        return "Incidente resuelto.";
-      }) }, "Marcar como resuelto"));
+  function novedad(i) {
+    const abierta = !i.resolved_at;
+    return h("article", { class: `incidente ${abierta ? "abierta" : "cerrada"}` },
+      h("time", { datetime: i.created_at }, hora(i.created_at), !hoy(i.created_at) && h("small", {}, new Date(i.created_at).toLocaleDateString("es-CL", { day: "numeric", month: "short" }))),
+      h("div", {},
+        h("h3", {}, nombre(i.service)),
+        h("p", {}, i.description),
+        h("p", { class: "firma" }, `${i.source === "alert" ? "Lo anotó el aviso automático." : "Lo anotaste tú."} ${abierta ? `Abierta, lleva ${duracion(i.created_at)}.` : `Cerrada a ${cuando(i.resolved_at)}, duró ${duracion(i.created_at, i.resolved_at)}.`}`),
+        abierta && h("button", { type: "button", class: "cerrar", onclick: (e) => hacer(e.currentTarget, "Guardando…", async () => {
+          await api(`cloudops/incidents/${i.id}/resolve`, { method: "POST" });
+          await cargar();
+          guia.hecho("cerrada");
+          return "Novedad cerrada.";
+        }) }, "Cerrar novedad")));
   }
 
-  const registrar = h("button", { class: "principal" }, "Registrar incidente");
+  const registrar = h("button", { class: "principal" }, "Anotar");
   vista.append(
-    entrada("CloudOps", "Comprueba si las apps de este portafolio responden, cuánto tardan y qué ha fallado.",
-      "te enteras de que un sistema se cayó por un tablero y no por el reclamo de un cliente, y queda registro de cuánto duró."),
-    h("div", { class: "panel" },
-      h("div", { class: "fila" }, h("h2", {}, "Servicios"), h("button", { type: "button", id: "comprobar", class: "principal", onclick: (e) =>
-        hacer(e.currentTarget, "Consultando los servicios. Si alguno estaba apagado puede tardar hasta 25 segundos…", async () => {
+    h("div", { class: "encabezado" },
+      h("p", { class: "fecha-libro" }, `Libro de turno, ${new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`),
+      titulo, bajada,
+      h("button", { type: "button", id: "comprobar", class: "principal", onclick: (e) =>
+        hacer(e.currentTarget, "Pasando por cada app. Si alguna estaba apagada puede tardar hasta 25 segundos…", async () => {
           try {
             await api("cloudops/check", { method: "POST" });
           } catch (error) {
             await cargar();
+            // Otra persona acaba de hacer la ronda: el resultado es el mismo.
+            if (error.estado === 429) guia.hecho("ronda");
             throw error;
           }
           await cargar();
-          return "Comprobación terminada.";
-        }) }, "Comprobar ahora")),
-      resumen, tablero, historial),
-    h("section", { class: "dos" },
-      h("form", { id: "nuevo-incidente", class: "panel", onsubmit: (e) => {
-        e.preventDefault();
-        hacer(registrar, "Guardando…", async () => {
-          await api("cloudops/incidents", enviar("POST", { service: servicio.value, description: descripcion.value.trim() }));
-          descripcion.value = "";
-          await cargar();
-          return "Incidente registrado.";
-        });
-      } }, h("h2", {}, "Registrar un incidente"), h("label", {}, "Servicio", servicio), h("br"), h("label", {}, "Qué pasó", descripcion), h("p", {}, registrar)),
-      h("div", { class: "panel" }, h("h2", {}, "Incidentes"), h("p", { class: "suave chico" }, "Solo tú ves los tuyos. Las alertas se evalúan cuando compruebas los servicios y no envían correos."), incidentes)));
+          guia.hecho("ronda");
+          return "Ronda terminada.";
+        }) }, "Hacer la ronda")),
+    sitioGuia,
+    h("div", { class: "libro" },
+      h("section", { class: "pagina", id: "ronda" }, h("h2", {}, "Ronda por los puestos"), puestos, historial),
+      h("section", { class: "pagina", id: "novedades-pagina" },
+        h("h2", {}, "Novedades del turno"),
+        h("div", { id: "novedades" },
+          h("form", { id: "nuevo-incidente", onsubmit: (e) => {
+            e.preventDefault();
+            hacer(registrar, "Guardando…", async () => {
+              await api("cloudops/incidents", enviar("POST", { service: servicio.value, description: descripcion.value.trim() }));
+              descripcion.value = "";
+              await cargar();
+              guia.hecho("anotada");
+              return "Novedad anotada.";
+            });
+          } }, h("label", {}, "Puesto", servicio), h("label", {}, "Qué pasó", descripcion), registrar),
+          novedades),
+        h("div", { id: "entregar" }, h("h2", {}, "Entrega de turno"), entrega,
+          h("button", { type: "button", id: "copiar-entrega", onclick: (e) => hacer(e.currentTarget, "", async () => {
+            try {
+              await copiar(entrega.textContent);
+            } finally {
+              guia.hecho("entregada");
+            }
+            return "Entrega copiada. Pégala en el chat o el correo del equipo.";
+          }) }, "Copiar entrega")),
+        h("p", { class: "chico" }, "Solo tú ves tus novedades. Los avisos se revisan en cada ronda y no envían correos."))));
   await cargar();
 }

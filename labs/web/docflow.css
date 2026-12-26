@@ -1,0 +1,123 @@
+/* DocFlow: el escritorio de quien paga. Melamina haya, papel blanco, el
+   recuadro rojo de la factura chilena y el lápiz pasta azul con que se marca. */
+[data-vista="docflow"] {
+  --fondo: #dcb985; --panel: #fff; --panel-2: #f3e3c8; --linea: #b48d55; --texto: #2a1c0e; --suave: #54402a;
+  --lab: #1c3d94; --sobre-lab: #fff; --error: #8a0d1e; --ok: #14603b;
+  --papel: #fff; --tinta: #22252b; --rojo: #c8102e; --lapiz: #1c3d94; --guia: #1c3d94;
+  --letra: "Archivo Narrow", "Arial Narrow", sans-serif; --ancho: 90rem; font-size: 106%;
+}
+[data-vista="docflow"][data-tema="oscuro"] {
+  --fondo: #35271a; --panel: #46351f; --panel-2: #54412a; --linea: #80653f; --texto: #f8ecd9; --suave: #dcc7a5;
+  --lab: #b6c9ff; --sobre-lab: #14224a; --error: #ffab9f; --ok: #9adbb4; --papel: #f2efe9; --guia: #b6c9ff;
+}
+[data-vista="docflow"] .barra { border-bottom: 2px solid var(--linea); }
+[data-vista="docflow"] .bajada { color: var(--texto); font-size: 1.2rem; margin-top: .2rem; }
+
+.escritorio { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+.bandeja section { margin: 0 0 1.4rem; }
+.bandeja h2 { font-size: 1.1rem; margin-bottom: .4rem; }
+.bandeja ul { list-style: none; margin: 0; padding: 0; }
+.sobres { display: grid; gap: .5rem; }
+.sobres button { width: 100%; display: grid; justify-content: stretch; justify-items: start; text-align: left; gap: .1rem; background: var(--papel); color: var(--tinta); border: 0; border-left: 7px solid var(--rojo); border-radius: 0; box-shadow: 0 1px 3px rgb(60 35 5 / 35%); font-weight: 400; }
+.sobres button:hover:not(:disabled), .ficha-factura:hover { background: color-mix(in srgb, var(--papel) 90%, var(--lapiz)); }
+.sobres .tomada { box-shadow: none; border-left-color: var(--linea); background: transparent; color: var(--texto); }
+.pila { border-top: 2px solid var(--linea); padding-top: .5rem; }
+.pila ul { display: grid; gap: .3rem; }
+.pila h2 span { font-weight: 400; }
+.pila h2 span::before { content: "("; } .pila h2 span::after { content: ")"; }
+.ficha-factura { width: 100%; display: grid; justify-content: stretch; justify-items: start; text-align: left; border: 1px solid var(--linea); background: var(--panel-2); font-weight: 400; gap: 0; overflow-wrap: anywhere; }
+[data-tema="oscuro"] .ficha-factura:hover { background: var(--panel); }
+.ficha-factura[aria-current] { border: 2px solid var(--lab); }
+.ficha-factura em { font-style: normal; font-weight: 600; color: var(--lab); }
+.nada { margin: 0; color: var(--suave); }
+.entrega { margin-top: .5rem; }
+.entrega button { width: 100%; }
+[data-vista="docflow"] .soltar { background: var(--panel-2); }
+#pegar { display: grid; gap: .6rem; margin-bottom: .8rem; }
+.centro { min-width: 0; }
+#mesa { min-width: 0; scroll-margin: 1rem; }
+.en-blanco { opacity: .92; box-shadow: none; background: color-mix(in srgb, var(--papel) 55%, var(--fondo)); max-width: 48rem; }
+.en-blanco .aqui { font-size: 1.45rem; font-weight: 700; margin: 0; color: #22252b; }
+.en-blanco .recuadro p { text-align: left; }
+.lineas { grid-column: 1 / -1; min-height: 17rem; border: 1px solid #a9aeb8; background: repeating-linear-gradient(#0000 0 2.2rem, #a9aeb8 2.2rem calc(2.2rem + 1px)); }
+
+/* El papel */
+.factura { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.6rem; align-items: start; }
+.papel { position: relative; background: var(--papel); color: var(--tinta); padding: clamp(1rem, 3vw, 2.4rem); display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.6rem 2rem; box-shadow: 0 2px 7px rgb(60 35 5 / 42%); min-width: 0; }
+.papel :is(label, .rotulo) { font-size: .95rem; color: #4b505a; }
+.campo { position: relative; display: grid; gap: .1rem; min-width: 0; }
+.papel input { background: transparent; color: var(--tinta); border: 0; border-bottom: 1px dotted #6a707b; border-radius: 0; padding: .2rem .3rem; color-scheme: light; }
+.papel input:hover { background: #eef2fb; }
+.papel input:focus-visible { outline: 3px solid #1c3d94; }
+.papel .dato { min-height: 2rem; overflow-wrap: anywhere; }
+.membrete { display: grid; gap: 1rem; align-content: start; }
+.c-supplier :is(input, .dato) { font-size: 1.45rem; font-weight: 700; }
+.c-date { max-width: 13rem; }
+.papel .recuadro { border: 3px solid var(--rojo); padding: .7rem 1rem; color: var(--rojo); font-weight: 700; text-align: center; align-self: start; }
+.papel .recuadro > p { margin: .5rem 0; font-size: 1.25rem; }
+.papel .recuadro .campo { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem; }
+.papel .recuadro :is(label, .rotulo, input, .dato) { color: var(--rojo); font-weight: 700; font-size: 1.15rem; }
+.papel .recuadro input { border-bottom-color: var(--rojo); }
+.papel .recuadro .dato { min-height: 0; text-align: left; }
+.leido { grid-column: 1 / -1; border: 1px solid #a9aeb8; min-width: 0; }
+.leido p { margin: 0; padding: .3rem .7rem; border-bottom: 1px solid #a9aeb8; font-size: .95rem; }
+.leido pre { margin: 0; padding: .7rem; font: .92rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 15rem; overflow-y: auto; }
+.timbre { align-self: end; margin: 0; padding: .8rem; border: 1px dashed #7a808b; font-size: .92rem; color: #4b505a; max-width: 17rem; }
+.totales { display: grid; align-content: end; gap: .55rem; }
+.totales .campo { grid-template-columns: 5rem minmax(0, 1fr); align-items: center; }
+.totales :is(input, .dato) { text-align: right; font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+.papel .c-total :is(label, .rotulo, input, .dato) { font-weight: 700; font-size: 1.3rem; color: var(--tinta); }
+
+/* Lápiz pasta: el dato encerrado y su número. */
+.marcado::before { content: ""; position: absolute; inset: -4px -9px; border: 2.5px solid #1c3d94; border-radius: 47% 53% 46% 54% / 58% 44% 56% 42%; transform: rotate(-.8deg); pointer-events: none; }
+.numero { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #1c3d94; color: #fff; font-size: .95rem; line-height: 1; flex: none; }
+.marcado .numero { position: absolute; right: -14px; top: -12px; }
+.lado .guia { margin: 0; }
+.lado { display: grid; gap: 1.2rem; min-width: 0; }
+.notas h2 { margin-bottom: .3rem; }
+.observaciones { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.observaciones :is(button, li > p) { width: 100%; display: flex; gap: .6rem; align-items: start; justify-content: start; text-align: left; border: 0; background: none; padding: .5rem .2rem; font-weight: 400; font-size: 1.08rem; margin: 0; }
+.observaciones button span { text-decoration: underline; text-decoration-color: var(--lab); text-underline-offset: .2em; }
+.decision { background: var(--panel-2); border: 2px solid var(--texto); padding: 1.1rem; display: grid; gap: .6rem; }
+.decision h2 { margin: 0; }
+.decision label { margin-bottom: -.4rem; }
+.decision > button { min-height: 56px; font-size: 1.25rem; font-weight: 700; }
+.decision .aprobar { background: #14603b; border-color: #14603b; color: #fff; min-height: 68px; font-size: 1.45rem; }
+.decision .preguntar { background: var(--papel); border-color: var(--lapiz); color: #1c3d94; }
+.decision .rechazar { background: #a51226; border-color: #a51226; color: #fff; }
+.decision > button:hover:not(:disabled) { filter: brightness(.9); }
+.decision .aprobar:hover:not(:disabled) { background: #14603b; } .decision .rechazar:hover:not(:disabled) { background: #a51226; } .decision .preguntar:hover:not(:disabled) { background: var(--papel); }
+.consulta { display: grid; gap: .5rem; }
+.lado > .peligro { justify-self: start; }
+.sello { position: absolute; right: 9%; bottom: 33%; padding: .2rem 1.1rem; border: 5px solid currentColor; border-radius: 6px; font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.2; transform: rotate(-9deg); background: rgb(255 255 255 / 75%); }
+.sello.aprobada { color: #14603b; }
+.sello.rechazada { color: #a51226; }
+
+/* Guía: una nota sujeta con clip, puesta junto al papel. */
+[data-vista="docflow"] .guia { position: relative; background: #d8e6f4; color: #16243d; padding: 1.1rem 1.3rem 1.1rem 3.6rem; max-width: 52rem; box-shadow: 0 1px 4px rgb(60 35 5 / 38%); --texto: #16243d; --lab: #1c3d94; --sobre-lab: #fff; }
+[data-vista="docflow"] .guia::before, [data-vista="docflow"] .guia::after { content: ""; position: absolute; border: 3px solid #5d6673; border-radius: 12px; }
+[data-vista="docflow"] .guia::before { left: 1.2rem; top: -10px; width: 20px; height: 62px; }
+[data-vista="docflow"] .guia::after { left: calc(1.2rem + 5px); top: 2px; width: 10px; height: 40px; border-width: 2.5px; }
+[data-vista="docflow"] .guia .cuenta { font-weight: 600; margin: 0; }
+
+@media (max-width: 1180px) {
+  .factura { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .escritorio { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .bandeja { display: contents; }
+  .bandeja > :first-child { order: 0; margin: 0; }
+  .centro { order: 1; }
+  #facturas { order: 2; }
+  .bandeja .propia { order: 3; }
+  .lineas { min-height: 5rem; }
+}
+@media (max-width: 560px) {
+  .papel { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .papel .recuadro { order: -1; }
+  .timbre { order: 3; max-width: none; }
+  .sello { bottom: 45%; right: 5%; }
+  .marcado::before { inset: -4px -6px; }
+  .marcado .numero { right: -8px; }
+  [data-vista="docflow"] .guia { padding-right: 1rem; padding-left: 3.2rem; }
+}

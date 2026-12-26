@@ -1,0 +1,57 @@
+/* Entrada: tres mesas de trabajo, cada una con el papel y los colores de su
+   oficio. No comparten forma: una planilla ancha, una factura de pie, un libro
+   abierto. */
+[data-vista="inicio"] { --ancho: 90rem; --fondo: #fff; }
+[data-vista="inicio"][data-tema="oscuro"] { --fondo: #1b2027; }
+[data-vista="inicio"] main { padding: 0; width: 100%; }
+.saludo { width: min(100% - 2rem, var(--ancho)); margin: 0 auto; padding: 1.4rem 0 1.6rem; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: .4rem 3rem; align-items: end; }
+.saludo p { margin: 0; max-width: 52ch; }
+.puertas { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "planilla factura" "turno factura"; }
+.puerta { position: relative; padding: clamp(1.2rem, 3vw, 2.4rem); padding-inline: max(1rem, calc((100vw - 90rem) / 2 + 1rem)) clamp(1rem, 3vw, 2.4rem); display: grid; align-content: start; gap: .5rem; min-width: 0; overflow: hidden; }
+.puerta h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 0; }
+.puerta p { margin: 0; max-width: 50ch; }
+.puerta .boton { justify-self: start; background: var(--boton); border-color: var(--boton); color: var(--sobre-boton); margin-top: .4rem; }
+.puerta .boton::after { content: ""; position: absolute; inset: 0; }
+.puerta .boton:hover { background: color-mix(in srgb, var(--boton) 84%, #000); }
+.puerta .boton:focus-visible { outline-color: currentColor; outline: 3px solid var(--tinta-mesa); }
+.puerta { color: var(--tinta-mesa); }
+
+.puerta[data-mesa="datalab"] { grid-area: planilla; background: #e9edf2; --tinta-mesa: #1a2330; --boton: #a3195b; --sobre-boton: #fff; font-family: Carlito, sans-serif; font-size: 1.12rem; }
+.puerta[data-mesa="datalab"] .boton { font-family: Carlito, sans-serif; font-size: 1.12rem; }
+.antes-despues { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: .8rem; }
+.antes-despues table { background: #fff; color: #1a2330; font-size: 1rem; table-layout: fixed; }
+.antes-despues caption { text-align: left; font-weight: 700; padding-bottom: .2rem; }
+.antes-despues td { min-width: 0; padding: .2rem .5rem; border: 1px solid #c8d0da; height: 1.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.antes-despues td:last-child { text-align: right; }
+.antes-despues .m-repetida { background: #ffcfdd; text-decoration: line-through; }
+.antes-despues .m-hueco { background: #ffec8f; }
+.antes-despues .m-texto { background: #ffd3a3; }
+.antes-despues .m-quitada { color: #4d5866; font-style: italic; background: #f1f3f6; }
+
+.puerta[data-mesa="docflow"] { grid-area: factura; padding-inline: clamp(1rem, 3vw, 2.4rem) max(1rem, calc((100vw - 90rem) / 2 + 1rem)); background: #dcb985; --tinta-mesa: #2a1c0e; --boton: #1c3d94; --sobre-boton: #fff; font-family: "Archivo Narrow", sans-serif; font-size: 1.1rem; }
+.puerta[data-mesa="docflow"] .boton { font-family: "Archivo Narrow", sans-serif; font-size: 1.1rem; }
+.papelito { background: #fff; color: #22252b; margin: 1.4rem auto 0; width: min(100%, 27rem); min-height: 33rem; align-content: space-between; padding: 1.6rem; transform: rotate(-1.6deg); box-shadow: 0 2px 5px rgb(60 35 5 / 38%); display: grid; grid-template-columns: 1fr auto; gap: 1rem; font-size: 1rem; }
+.papelito .recuadro { border: 3px solid #c8102e; color: #c8102e; text-align: center; font-weight: 700; padding: .4rem .8rem; line-height: 1.45; }
+.papelito dl { grid-column: 1 / -1; margin: 3.2rem 0 0; display: grid; gap: .3rem; justify-self: end; width: 13rem; }
+.papelito dl div { display: flex; justify-content: space-between; border-bottom: 1px solid #c9ccd2; padding: .1rem .3rem; }
+.papelito dd { margin: 0; }
+.papelito .marcado { position: relative; }
+.papelito .marcado::after { content: ""; position: absolute; inset: -5px -10px; border: 2.5px solid #1c3d94; border-radius: 48% 52% 45% 55% / 62% 46% 54% 38%; transform: rotate(-1.5deg); }
+.papelito .al-margen { grid-column: 1 / -1; color: #1c3d94; font-weight: 600; margin: 0; }
+
+.puerta[data-mesa="cloudops"] { grid-area: turno; background: #11424f; --tinta-mesa: #fff; --boton: #ffd166; --sobre-boton: #14323b; font-family: "Sofia Sans Condensed", sans-serif; font-size: 1.25rem; }
+.puerta[data-mesa="cloudops"] .boton { font-family: "Sofia Sans Condensed", sans-serif; font-size: 1.25rem; }
+.renglones { list-style: none; margin: .8rem 0 0; padding: 0; background: #fbfdfd; color: #16323a; box-shadow: inset 4.6rem 0 #fbfdfd, inset calc(4.6rem + 2px) 0 #d58a8f; }
+.renglones li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: 1.2rem; padding: .35rem .8rem; border-bottom: 1px solid #a9c8d0; font-weight: 600; }
+.renglones li > :last-child { font-weight: 800; }
+.renglones .mal { background: #b3202c; color: #fff; }
+
+@media (max-width: 900px) {
+  .saludo { grid-template-columns: minmax(0, 1fr); }
+  .puertas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "planilla" "factura" "turno"; }
+  .puerta, .puerta[data-mesa="docflow"] { padding: 1.6rem 1rem; }
+}
+@media (max-width: 480px) {
+  .antes-despues { grid-template-columns: minmax(0, 1fr); }
+  .papelito { padding: 1rem; min-height: 24rem; }
+}
