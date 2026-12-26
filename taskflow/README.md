@@ -5,22 +5,70 @@ El objetivo es detectar a tiempo el trabajo que puede bloquear una entrega.
 Cada tablero puede describir su objetivo y tiene su propio propietario,
 editores y lectores. PostgreSQL guarda tarjetas, prioridades, plazos y roles.
 
-Sin sesión se ve una **portada pública** (`src/Portada.jsx`): qué hace, el
-objetivo, las funciones y por qué confiar en los datos, con «Entrar como
-invitado» y «Ver el panel de administración».
+Sin sesión se ve la **portada pública** (`src/Portada.jsx`): una pizarra pequeña
+con una entrega del viernes que se está atrasando. Los papeles se mueven ahí
+mismo, con mouse o con botones, y la respuesta cambia según lo que quede listo.
 
-El **Centro de control** abre al iniciar sesión. Muestra avance y distribución
-por estado, prioridad y tablero, las entregas de los próximos siete días y las
-tarjetas vencidas abiertas. Desde allí abres la tarjeta y trabajas la excepción.
+**La semana** abre al iniciar sesión y ocupa el ancho: siete días divididos con
+cinta y, pegado en el borde de hoy, lo atrasado hasta que alguien lo resuelve.
+Debajo están quién lleva qué, los plazos de atención que se pasaron y el avance
+de cada tablero.
+
+## Diseño
+
+La idea es la pizarra blanca de un equipo con entregas. Los colores tienen un
+solo trabajo cada uno (`src/styles.css`):
+
+| Color           | Claro     | Uso                                                 |
+| --------------- | --------- | --------------------------------------------------- |
+| Blanco pizarra  | `#f6f8fb` | Fondo                                               |
+| Tinta de plumón | `#16181d` | Texto, botones, errores y avance                    |
+| Cinta           | `#ffd234` | Divide días y columnas; marca lo de hoy y lo activo |
+| Rojo            | `#b81414` | Solo lo atrasado                                    |
+| Plumón azul     | `#1d4ed8` | Foco del teclado y lo que señala la guía            |
+| Marco           | `#aab2be` | Borde de la pizarra y bandeja                       |
+
+Los títulos usan Shantell Sans (SIL OFL 1.1), servida desde `src/fuentes/` junto
+a su licencia; el resto, Instrument Sans. El límite de una columna se dibuja como
+espacios: los punteados son los que quedan y, sin ninguno, no cabe otra tarjeta.
+El modo oscuro mantiene los mismos papeles de cada color.
+
+## Guía por rol
+
+Al entrar con un usuario de demostración se ofrece una guía en la bandeja al pie
+de la pizarra (`src/guia.jsx`). Nunca se abre sola.
+
+- **Integrante, 6 pasos:** encuentra lo atrasado, le da responsable, lo mueve,
+  topa con el límite, la termina y vuelve a la semana.
+- **Administrador, 5 pasos:** revisa las cuentas, bloquea un acceso, busca un
+  tablero, lo traspasa y mira el registro.
+
+Cada paso dice qué hacer y por qué, señala el control exacto y avanza cuando la
+acción ocurre de verdad; «Ya lo hice» sirve de salida. Dentro de un diálogo, el
+paso se muestra en el mismo diálogo. El botón «Guía», arriba, la abre, la retoma o
+la repite. El avance se guarda en el navegador por copia de demostración y rol.
 
 ## Demostración privada
 
 Cada visitante recibe **su propia copia** de dos tableros ficticios: puede crear,
 mover y borrar sin afectar a nadie. El espacio dura 24 horas y luego se elimina.
-«Ver el panel de administración» abre la misma copia con el panel visible en
-modo de consulta: solo muestra cuentas y tableros ficticios, y el servidor
-rechaza cualquier cambio en `/api/admin`. En la demo no se invita a otras
-personas ni se modifica la cuenta. Hay un cupo de 300 espacios vigentes y de 10
+La pantalla de ingreso muestra dos usuarios listos para probar cada rol:
+
+| Rol                   | Usuario                | Clave             |
+| --------------------- | ---------------------- | ----------------- |
+| Administrador         | `admin@taskflow.test`  | `Admin.Demo2026`  |
+| Integrante del equipo | `equipo@taskflow.test` | `Equipo.Demo2026` |
+
+Son alias públicos y no cuentas guardadas: la interfaz los reconoce y pide una
+copia nueva con ese rol (`src/perfiles.jsx`). Con la API directa se usa
+`POST /api/auth/demo`. Desde la barra superior se cambia de rol sin perder lo
+hecho y se abre la guía de cada uno.
+
+El administrador de demostración **sí administra, pero solo su copia**: bloquea,
+cambia roles, genera claves temporales, traspasa y elimina entre cuatro cuentas
+ficticias propias. Las cuentas reales y las copias de otros visitantes responden
+404, y sus cambios nunca aparecen en el registro real. En la demo no se invita a
+otras personas ni se modifica la cuenta. Hay un cupo de 300 espacios vigentes y de 10
 por hora y dirección IP en producción.
 
 La cuenta compartida anterior (`demo@taskflow.example` / `TaskFlow-demo-2026`)
@@ -42,13 +90,13 @@ npm run admin:grant -- persona@empresa.cl
 npm run admin:grant -- persona@empresa.cl --quitar
 ```
 
-## SLA y notificaciones internas
+## Plazo de atención y avisos
 
-Cada tarjeta permite configurar un SLA de 1 a 8.760 horas corridas desde su creación. No usa horario laboral ni sustituye la fecha límite del calendario. Editar la cantidad de horas recalcula el vencimiento desde la creación original; dejarla vacía retira el SLA. Solo dueños y editores pueden modificarlo.
+Cada tarjeta permite configurar un plazo de atención (SLA en la API) de 1 a 8.760 horas corridas desde su creación. No usa horario laboral ni sustituye la fecha límite del calendario. Editar la cantidad de horas recalcula el vencimiento desde la creación original; dejarla vacía retira el plazo. Solo dueños y editores pueden modificarlo.
 
-El centro de control consulta `/api/operations` y muestra cumplimiento, tareas fuera de SLA y estadísticas por responsable usando únicamente los tableros accesibles para la sesión. Las alertas corresponden a tareas abiertas cuyo SLA venció. La marca de lectura es persistente y privada por usuario y vencimiento. No se envían correos ni notificaciones del sistema operativo.
+La semana consulta `/api/operations` y muestra cumplimiento, tareas fuera de plazo y estadísticas por responsable usando únicamente los tableros accesibles para la sesión. Las alertas corresponden a tareas abiertas cuyo plazo de atención venció. Las tarjetas dicen cuánto queda o cuánto se pasó. La marca de lectura es persistente y privada por usuario y vencimiento. No se envían correos ni notificaciones del sistema operativo.
 
-Mover una tarjeta a Hecho registra su fecha de cierre; reabrirla la elimina y un cierre posterior vuelve a evaluarse. Los cierres anteriores a esta función mantienen fecha desconocida: no se inventa cumplimiento histórico. Las alertas desaparecen cuando se cierra la tarjeta o se retira su SLA. Se actualizan con el mecanismo de consulta periódica existente, que suspende las consultas en pestañas ocultas.
+Mover una tarjeta a Hecho registra su fecha de cierre; reabrirla la elimina y un cierre posterior vuelve a evaluarse. Los cierres anteriores a esta función mantienen fecha desconocida: no se inventa cumplimiento histórico. Las alertas desaparecen cuando se cierra la tarjeta o se retira su plazo. Se actualizan con el mecanismo de consulta periódica existente, que suspende las consultas en pestañas ocultas.
 
 ## Inicio rápido
 
@@ -59,7 +107,8 @@ docker compose up --build
 ```
 
 Abre [localhost:3001](http://localhost:3001) y elige **Entrar como invitado**, o
-registra una cuenta para invitar a otras personas. Los datos de ejemplo crean
+usa los usuarios de
+demostración del ingreso o registra una cuenta para invitar a otras personas. Los datos de ejemplo crean
 además estas cuentas, solo para ejecución local:
 
 | Cuenta                    | Contraseña                  | Para qué                              |
@@ -68,8 +117,8 @@ además estas cuentas, solo para ejecución local:
 | `equipo@taskflow.example` | `TaskFlow-local-owner-2026` | Dueña de los dos tableros de muestra. |
 | `demo@taskflow.example`   | `TaskFlow-demo-2026`        | Consulta compartida, sin cambios.     |
 
-Nadie puede registrarse con un correo de `taskflow.example`: ese dominio queda
-reservado para los datos ficticios.
+Nadie puede registrarse con un correo de `taskflow.example` ni con los dos alias
+de `taskflow.test`: quedan reservados para los datos ficticios.
 
 Las invitaciones generan un enlace para copiar y compartir de forma manual al
 correo indicado. El destinatario accede con ese correo y canjea el enlace una
@@ -131,7 +180,7 @@ erDiagram
 ```
 
 `src/` contiene la app React y sus pruebas. `server/` separa Express,
-autenticación, administración, demostración, reglas de tableros y consultas del centro de control. `prisma/`
+autenticación, administración, demostración, reglas de tableros y consultas de La semana. `prisma/`
 contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la API real contra PostgreSQL.
 
 - **Express y Prisma.** Express permite que el control de acceso sea visible en
@@ -146,7 +195,8 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
   recibe, y el historial anota cuáles fueron.
 - **Límites.** 50 tableros por dueño (5 en la demo), 500 tarjetas y 1.000
   comentarios por tablero; 20 ingresos por minuto e IP, 240 cambios y 5
-  intentos de contraseña por minuto y cuenta.
+  intentos de contraseña por minuto y cuenta (en la demo, también 5 claves
+  temporales).
 - **Orden de tarjetas.** Las escrituras relacionadas bloquean la fila del
   tablero en PostgreSQL y comprueban el rol dentro de la transacción. Esto
   serializa altas y movimientos concurrentes en el mismo tablero. Una sola
@@ -165,7 +215,7 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 - **Actualización.** El navegador consulta el servidor cada ocho segundos
   mientras la pestaña está visible y al regresar a ella. En el tablero pausa
   las consultas durante un arrastre, cambio o edición y las retoma al terminar.
-  El centro de control conserva la última lectura si falla la red.
+  La semana conserva la última lectura si falla la red.
 - **Errores.** Zod valida solicitudes. La API devuelve errores JSON. Los logs
   indican duración, resultado y un identificador, sin cuerpos ni tokens.
 
@@ -174,7 +224,7 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 | Ruta                                                        | Acceso y uso                                                                             |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `GET /api/dashboard?tz=America%2FSantiago`                  | Autenticado. Indicadores y hasta 20 tarjetas vencidas de tableros accesibles.            |
-| `GET /api/operations`, `POST /api/notifications/read`       | Autenticado. SLA, carga por persona y alertas leídas.                                    |
+| `GET /api/operations`, `POST /api/notifications/read`       | Autenticado. Plazos, carga por persona y alertas leídas.                                 |
 | `GET /api/health`                                           | Público, legible desde otros sitios y sin credenciales. Comprueba PostgreSQL.            |
 | `POST /api/auth/demo`                                       | Público. Recibe `role` (`USER` o `ADMIN`) y abre un espacio de 24 horas.                 |
 | `POST /api/auth/register`, `/login`                         | Público. JSON con correo/contraseña; el registro también recibe nombre.                  |
@@ -194,7 +244,8 @@ contiene el esquema, las migraciones y los datos de ejemplo. `tests/` ejecuta la
 | `PATCH /api/boards/:id/members/:userId`, `DELETE …/:userId` | Dueño. Modifica rol o retira a un miembro; cada persona puede salir por su cuenta.       |
 | `PATCH /api/account`, `DELETE /api/account`                 | Autenticado. Cambia el nombre o elimina la cuenta (pide la contraseña).                  |
 | `POST /api/account/password`                                | Autenticado. Cambia la contraseña y cierra las otras sesiones.                           |
-| `GET /api/admin/summary`, `/users`, `/boards`, `/events`    | Administrador. Consultas; en la demo, solo datos ficticios.                              |
+| `POST /api/account/demo-role`                               | Visitante de la demo. Recibe `role` y cambia de rol dentro de su copia.                  |
+| `GET /api/admin/summary`, `/users`, `/boards`, `/events`    | Administrador. Consultas; en la demo, solo la propia copia.                              |
 | `PATCH /api/admin/users/:id`, `DELETE …/:id`                | Administrador. Rol, bloqueo o eliminación.                                               |
 | `POST /api/admin/users/:id/password`                        | Administrador. Genera una contraseña temporal.                                           |
 | `PATCH /api/admin/boards/:id/owner`, `DELETE …/boards/:id`  | Administrador. Traspasa o elimina un tablero.                                            |
@@ -218,10 +269,10 @@ npm run build
 Jest incluye pruebas unitarias del orden de tarjetas. Jest y Supertest prueban sesiones, aislamiento, permisos, invitaciones, CRUD y
 concurrencia de tarjetas contra PostgreSQL. El umbral de API es 70 % para
 ramas, funciones, líneas y sentencias. React Testing Library cubre registro,
-errores de acceso, filtro de tarjetas y recuperación del centro de control.
+errores de acceso, filtro de tarjetas y recuperación de La semana, el límite por espacios, la portada interactiva y la guía por rol.
 Los tests verifican la actualización de indicadores luego de cambios desde otra
 sesión y que un lector nunca cuente tableros privados o con acceso revocado.
-`tests/accounts.test.js` cubre administración, demo aislada, cuentas y carreras
+`tests/accounts.test.js` cubre administración, aislamiento entre copias de la demo, cuentas y carreras
 entre sesiones. GitHub Actions arranca PostgreSQL y
 ejecuta migración, lint, pruebas y compilación en cada push/PR.
 
@@ -253,7 +304,7 @@ administrada o existente:
    entorno con las herramientas de Prisma o en la imagen `taskflow-db-tools`,
    pasando `DATABASE_URL` y `DEMO_OWNER_PASSWORD` (16–72 bytes).
 
-Consulta las capturas del centro de control en
+Consulta las capturas de La semana en
 [escritorio](docs/screenshots/taskflow-control.png) y
 [móvil](docs/screenshots/taskflow-control-mobile.png), y del tablero en
 [escritorio](docs/screenshots/taskflow-desktop.png) y

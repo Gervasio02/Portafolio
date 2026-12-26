@@ -4,13 +4,11 @@ import {
   CircleHelp,
   Columns3,
   History,
-  LayoutDashboard,
   LogOut,
   Moon,
   Pencil,
   Plus,
   Search,
-  ShieldCheck,
   Sun,
   UserPlus,
   Users,
@@ -23,15 +21,20 @@ import { AuthPage } from "./AuthPage.jsx";
 import { BoardColumns, WipDialog, filterCards, moveCard } from "./Board.jsx";
 import { BoardActivity, CardActivity, CardDialog } from "./CardDialog.jsx";
 import { ControlCenter } from "./ControlCenter.jsx";
+import { Bandeja, BotonGuia, useGuia } from "./guia.jsx";
+import { ContextoGuia } from "./guia-contexto.js";
 import { useLiveRefresh } from "./live.js";
 import { Members } from "./Members.jsx";
+import { BarraDemo } from "./perfiles.jsx";
 import { Portada } from "./Portada.jsx";
 import { TaskCalendar } from "./TaskCalendar.jsx";
 import {
   Avatar,
   ConfirmButton,
+  EnlacePortafolio,
   Logo,
   Modal,
+  dueState,
   plural,
   priorities,
   roles,
@@ -142,10 +145,11 @@ function Help({ close, demo }) {
           </dd>
         </div>
         <div>
-          <dt>Fecha límite y SLA</dt>
+          <dt>Fecha límite y plazo de atención</dt>
           <dd>
-            La fecha límite es el día de entrega. El SLA cuenta horas corridas
-            desde que se creó la tarjeta y avisa en el Centro de control.
+            La fecha límite es el día de entrega. El plazo de atención cuenta
+            horas corridas desde que se creó la tarjeta y avisa en La semana si
+            nadie la terminó a tiempo.
           </dd>
         </div>
         <div>
@@ -161,12 +165,20 @@ function Help({ close, demo }) {
             Los cambios de otras personas aparecen solos cada ocho segundos.
           </dd>
         </div>
+        <div>
+          <dt>Límite de una columna</dt>
+          <dd>
+            Cada espacio punteado es una tarjeta más que cabe. Sin espacios, hay
+            que terminar o mover una antes de sumar otra.
+          </dd>
+        </div>
         {demo && (
           <div>
             <dt>Esta demostración</dt>
             <dd>
               Es una copia privada con datos ficticios. Nadie más la ve y se
-              borra a las 24 horas.
+              borra a las 24 horas. El botón «Guía», arriba, repite el recorrido
+              paso a paso.
             </dd>
           </div>
         )}
@@ -214,6 +226,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const main = useRef(null);
+  const guia = useGuia(user);
+  const [enDialogo, setEnDialogo] = useState(null);
   const selected = route.name === "board" ? route.id : "";
 
   function clear() {
@@ -287,6 +301,17 @@ export function App() {
     if (role === "ADMIN") go("#/administracion");
   };
 
+  const changeRole = (role) =>
+    perform(async () => {
+      setUser(
+        await api.request("/account/demo-role", {
+          method: "POST",
+          body: { role },
+        }),
+      );
+      go(role === "ADMIN" ? "#/administracion" : "#/");
+    });
+
   useEffect(() => {
     api
       .refresh()
@@ -319,7 +344,7 @@ export function App() {
   }, [board, route]);
 
   const titles = {
-    control: "Centro de control",
+    control: "La semana",
     admin: "Administración",
     board: board?.title ?? "Tablero",
   };
@@ -334,9 +359,29 @@ export function App() {
     if (!user) return;
     window.scrollTo?.(0, 0);
     document
-      .querySelector(".side-nav [aria-current]")
+      .querySelector(".pestanas [aria-current]")
       ?.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, [user?.id, route.name, selected]);
+
+  // Lo que la guía necesita saber: qué pantalla y qué tarjeta se abrieron.
+  useEffect(() => {
+    if (user && route.name === "control") guia.anotar("semana");
+  }, [user?.id, route.name, guia.indice]);
+  useEffect(() => {
+    if (dialog?.type !== "card" || !dialog.card || !board) return;
+    const { id, dueAt, columnId } = dialog.card;
+    if (
+      dueAt &&
+      columnId !== board.columns.at(-1).id &&
+      dueState(dueAt).tone === "late"
+    )
+      guia.anotar("abre-atrasada", { tarjeta: id });
+  }, [dialog]);
+  const anotarColumna = (columnId) => {
+    const position = board.columns.findIndex(({ id }) => id === columnId);
+    if (position === 1) guia.anotar("empieza");
+    if (position === 2) guia.anotar("termina");
+  };
 
   useLiveRefresh(
     Boolean(user && !user.mustChangePassword && !busy && !dialog && !dragging),
@@ -403,8 +448,14 @@ export function App() {
           });
         } catch (error) {
           setBoard(before);
+          if (
+            destination.wipLimit &&
+            destination.cards.length >= destination.wipLimit
+          )
+            guia.anotar("limite");
           throw error;
         }
+        if (changesColumn) anotarColumna(columnId);
         await reload();
       },
       changesColumn ? `Tarjeta movida a ${destination.title}.` : undefined,
@@ -515,69 +566,66 @@ export function App() {
   const shared = { busy, error, close: closeDialog };
 
   return (
-    <div className="dashboard">
-      <a
-        className="skip"
-        href="#contenido"
-        onClick={(event) => {
-          event.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        Saltar al contenido
-      </a>
-      <aside className="sidebar">
-        <Logo />
-        <nav className="side-nav" aria-label="Principal">
-          <a
-            href="#/"
-            aria-current={route.name === "control" ? "page" : undefined}
-          >
-            <LayoutDashboard size={17} aria-hidden="true" /> Centro de control
-          </a>
-          {user.admin && (
+    <ContextoGuia.Provider value={{ anotar: guia.anotar, enDialogo }}>
+      <div className="dashboard">
+        <a
+          className="skip"
+          href="#contenido"
+          onClick={(event) => {
+            event.preventDefault();
+            main.current?.focus();
+          }}
+        >
+          Saltar al contenido
+        </a>
+        <header className="riel">
+          <Logo />
+          <nav className="pestanas" aria-label="Principal">
             <a
-              href="#/administracion"
-              aria-current={route.name === "admin" ? "page" : undefined}
+              href="#/"
+              aria-current={route.name === "control" ? "page" : undefined}
             >
-              <ShieldCheck size={17} aria-hidden="true" /> Administración
+              La semana
             </a>
-          )}
-          <h2>Tableros</h2>
-          {boards?.map((item) => (
-            <a
-              key={item.id}
-              href={boardPath(item.id)}
-              aria-current={item.id === selected ? "page" : undefined}
-            >
-              <Columns3 size={17} aria-hidden="true" />
-              <span>{item.title}</span>
-            </a>
-          ))}
-          {boards?.length === 0 && <p>Aún no tienes tableros.</p>}
-          {!user.readOnly && (
+            <div className="nav-tableros" role="group" aria-label="Tableros">
+              {boards?.map((item) => (
+                <a
+                  key={item.id}
+                  href={boardPath(item.id)}
+                  aria-current={item.id === selected ? "page" : undefined}
+                >
+                  {item.title}
+                </a>
+              ))}
+              {!user.readOnly && (
+                <button
+                  type="button"
+                  onClick={() => openDialog({ type: "board" })}
+                >
+                  <Plus size={17} aria-hidden="true" /> Crear tablero
+                </button>
+              )}
+            </div>
+            {user.admin && (
+              <a
+                href="#/administracion"
+                aria-current={route.name === "admin" ? "page" : undefined}
+              >
+                Administración
+              </a>
+            )}
+          </nav>
+          <div className="riel-cuenta">
             <button
               type="button"
-              className="side-create"
-              onClick={() => openDialog({ type: "board" })}
+              className="profile"
+              title="Mi cuenta"
+              onClick={() => openDialog({ type: "account" })}
             >
-              <Plus size={17} aria-hidden="true" /> Crear tablero
+              <Avatar name={user.name} />
+              <span className="sr-only">Mi cuenta, </span>
+              <span>{user.name}</span>
             </button>
-          )}
-        </nav>
-        <div className="side-bottom">
-          <button
-            type="button"
-            className="profile"
-            aria-label={`${user.name} Mi cuenta`}
-            onClick={() => openDialog({ type: "account" })}
-          >
-            <Avatar name={user.name} />
-            <span>
-              <strong>{user.name}</strong> <small>Mi cuenta</small>
-            </span>
-          </button>
-          <div className="side-tools">
             <button
               type="button"
               className="icon"
@@ -607,404 +655,431 @@ export function App() {
               <LogOut size={18} />
             </button>
           </div>
-        </div>
-      </aside>
-      <main className="workspace" ref={main} tabIndex={-1}>
-        {user.demo && (
-          <div className="demo-bar">
-            <p>
-              {user.readOnly
-                ? "Cuenta compartida de demostración: puedes consultar, no cambiar."
-                : `Demostración privada: cambia lo que quieras. Se borra en ${plural(hours, "hora", "horas")}.`}
-            </p>
-            <button type="button" className="link" onClick={register}>
-              Crear una cuenta
-            </button>
-          </div>
-        )}
-        {connection && (
-          <p className="alert" role="alert">
-            {connection}
-          </p>
-        )}
-        {error && !dialog && (
-          <div className="alert error-bar" role="alert">
-            <span>{error}</span>
-            <button
-              type="button"
-              className="icon"
-              aria-label="Cerrar aviso"
-              onClick={() => setError("")}
+        </header>
+        <main className="workspace" ref={main} tabIndex={-1}>
+          {user.demo && user.readOnly && (
+            <div className="demo-bar">
+              <p>
+                Cuenta compartida de demostración: puedes consultar, no cambiar.
+              </p>
+              <button type="button" className="link" onClick={register}>
+                Crear una cuenta
+              </button>
+            </div>
+          )}
+          {user.demo && !user.readOnly && (
+            <BarraDemo
+              admin={user.admin}
+              visitante={user.email.startsWith("invitado-")}
+              horas={plural(hours, "hora", "horas")}
+              ocupado={busy}
+              cambiar={changeRole}
+              registrar={register}
             >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-        {route.name === "admin" && user.admin ? (
-          <Admin api={api} user={user} />
-        ) : route.name === "admin" ? (
-          <section className="empty-board">
-            <h1>Sección para administradores</h1>
-            <p>Tu cuenta no administra TaskFlow. Tus tableros siguen aquí.</p>
-            <a className="button primary" href="#/">
-              Ir al Centro de control
-            </a>
-          </section>
-        ) : route.name !== "board" ? (
-          <ControlCenter
-            api={api}
-            revision={revision}
-            readOnly={user.readOnly}
-            openBoard={(id, card) => go(boardPath(id, card))}
-            createBoard={() => openDialog({ type: "board" })}
-          />
-        ) : board ? (
-          <>
-            <header className="page-head">
-              <div>
-                <h1>{board.title}</h1>
-                {board.objective && <p>{board.objective}</p>}
-              </div>
-              <div className="header-actions">
-                {editable && (
-                  <button
-                    type="button"
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() =>
-                      openDialog({
-                        type: "card",
-                        columnId: board.columns[0].id,
-                      })
-                    }
-                  >
-                    <Plus size={18} /> Nueva tarjeta
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => openDialog({ type: "members" })}
-                >
-                  {board.role === "OWNER" && !user.demo ? (
-                    <UserPlus size={17} />
-                  ) : (
-                    <Users size={17} />
-                  )}{" "}
-                  {board.role === "OWNER" && !user.demo
-                    ? "Invitar"
-                    : "Personas"}
-                </button>
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => openDialog({ type: "activity" })}
-                >
-                  <History size={17} /> Actividad
-                </button>
-                {board.role === "OWNER" && (
+              <BotonGuia guia={guia} />
+            </BarraDemo>
+          )}
+          {connection && (
+            <p className="alert" role="alert">
+              {connection}
+            </p>
+          )}
+          {error && !dialog && (
+            <div className="alert error-bar" role="alert">
+              <span>{error}</span>
+              <button
+                type="button"
+                className="icon"
+                aria-label="Cerrar aviso"
+                onClick={() => setError("")}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
+          {route.name === "admin" && user.admin ? (
+            <Admin api={api} user={user} />
+          ) : route.name === "admin" ? (
+            <section className="empty-board">
+              <h1>Sección para administradores</h1>
+              <p>Tu cuenta no administra TaskFlow. Tus tableros siguen aquí.</p>
+              <a className="button primary" href="#/">
+                Ir a La semana
+              </a>
+            </section>
+          ) : route.name !== "board" ? (
+            <ControlCenter
+              api={api}
+              revision={revision}
+              readOnly={user.readOnly}
+              openBoard={(id, card) => go(boardPath(id, card))}
+              createBoard={() => openDialog({ type: "board" })}
+            />
+          ) : board ? (
+            <>
+              <header className="page-head">
+                <div>
+                  <h1>{board.title}</h1>
+                  {board.objective && <p>{board.objective}</p>}
+                </div>
+                <div className="header-actions">
+                  {editable && (
+                    <button
+                      type="button"
+                      className="button primary"
+                      disabled={busy}
+                      onClick={() =>
+                        openDialog({
+                          type: "card",
+                          columnId: board.columns[0].id,
+                        })
+                      }
+                    >
+                      <Plus size={18} /> Nueva tarjeta
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="button secondary"
-                    onClick={() => openDialog({ type: "board", board })}
+                    onClick={() => openDialog({ type: "members" })}
                   >
-                    <Pencil size={16} /> Editar
-                    <span className="sr-only"> tablero</span>
+                    {board.role === "OWNER" && !user.demo ? (
+                      <UserPlus size={17} />
+                    ) : (
+                      <Users size={17} />
+                    )}{" "}
+                    {board.role === "OWNER" && !user.demo
+                      ? "Invitar"
+                      : "Personas"}
+                  </button>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => openDialog({ type: "activity" })}
+                  >
+                    <History size={17} /> Actividad
+                  </button>
+                  {board.role === "OWNER" && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => openDialog({ type: "board", board })}
+                    >
+                      <Pencil size={16} /> Editar
+                      <span className="sr-only"> tablero</span>
+                    </button>
+                  )}
+                </div>
+              </header>
+              <div className="board-status">
+                <progress
+                  aria-label="Avance del tablero"
+                  value={progress}
+                  max="100"
+                />
+                <p>
+                  {allCards.length
+                    ? `${done} de ${plural(allCards.length, "tarjeta terminada", "tarjetas terminadas")} (${progress} %)`
+                    : "Sin tarjetas todavía"}
+                  . Tu rol: {roles[board.role].toLowerCase()}.
+                </p>
+              </div>
+              <div className="toolbar">
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-label="Vista de tareas"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={view === "board"}
+                    onClick={() => setView("board")}
+                  >
+                    <Columns3 size={16} aria-hidden="true" /> Tablero
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={view === "calendar"}
+                    onClick={() => setView("calendar")}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" /> Calendario
+                  </button>
+                </div>
+                <label className="search">
+                  <Search size={18} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Buscar tarjetas"
+                    placeholder="Buscar tarjetas"
+                    value={filters.search}
+                    onChange={(event) =>
+                      setFilters({ ...filters, search: event.target.value })
+                    }
+                  />
+                </label>
+                <select
+                  aria-label="Filtrar por prioridad"
+                  value={filters.priority}
+                  onChange={(event) =>
+                    setFilters({ ...filters, priority: event.target.value })
+                  }
+                >
+                  <option value="">Toda prioridad</option>
+                  {Object.entries(priorities).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      Prioridad {label.toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filtrar por responsable"
+                  value={filters.assignee}
+                  onChange={(event) =>
+                    setFilters({ ...filters, assignee: event.target.value })
+                  }
+                >
+                  <option value="">Todas las personas</option>
+                  <option value={user.id}>Mis tarjetas</option>
+                  <option value="none">Sin responsable</option>
+                  {board.members
+                    .filter(({ id }) => id !== user.id)
+                    .map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                </select>
+                {filtering && (
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setFilters(noFilters)}
+                  >
+                    Quitar filtros
                   </button>
                 )}
               </div>
-            </header>
-            <div className="board-status">
-              <progress
-                aria-label="Avance del tablero"
-                value={progress}
-                max="100"
-              />
-              <p>
-                {allCards.length
-                  ? `${done} de ${plural(allCards.length, "tarjeta terminada", "tarjetas terminadas")} (${progress} %)`
-                  : "Sin tarjetas todavía"}
-                . Tu rol: {roles[board.role].toLowerCase()}.
-              </p>
-            </div>
-            <div className="toolbar">
-              <div
-                className="segmented"
-                role="group"
-                aria-label="Vista de tareas"
-              >
-                <button
-                  type="button"
-                  aria-pressed={view === "board"}
-                  onClick={() => setView("board")}
-                >
-                  <Columns3 size={16} aria-hidden="true" /> Tablero
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "calendar"}
-                  onClick={() => setView("calendar")}
-                >
-                  <CalendarDays size={16} aria-hidden="true" /> Calendario
-                </button>
-              </div>
-              <label className="search">
-                <Search size={18} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Buscar tarjetas"
-                  placeholder="Buscar tarjetas"
-                  value={filters.search}
-                  onChange={(event) =>
-                    setFilters({ ...filters, search: event.target.value })
-                  }
-                />
-              </label>
-              <select
-                aria-label="Filtrar por prioridad"
-                value={filters.priority}
-                onChange={(event) =>
-                  setFilters({ ...filters, priority: event.target.value })
-                }
-              >
-                <option value="">Toda prioridad</option>
-                {Object.entries(priorities).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    Prioridad {label.toLowerCase()}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filtrar por responsable"
-                value={filters.assignee}
-                onChange={(event) =>
-                  setFilters({ ...filters, assignee: event.target.value })
-                }
-              >
-                <option value="">Todas las personas</option>
-                <option value={user.id}>Mis tarjetas</option>
-                <option value="none">Sin responsable</option>
-                {board.members
-                  .filter(({ id }) => id !== user.id)
-                  .map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-              </select>
               {filtering && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => setFilters(noFilters)}
-                >
-                  Quitar filtros
-                </button>
+                <p className="filter-note" role="status">
+                  {plural(
+                    matching.length,
+                    "tarjeta coincide",
+                    "tarjetas coinciden",
+                  )}
+                  {editable && view === "board"
+                    ? ". Quita los filtros para arrastrar y reordenar."
+                    : "."}
+                </p>
               )}
-            </div>
-            {filtering && (
-              <p className="filter-note" role="status">
-                {plural(
-                  matching.length,
-                  "tarjeta coincide",
-                  "tarjetas coinciden",
-                )}
-                {editable && view === "board"
-                  ? ". Quita los filtros para arrastrar y reordenar."
-                  : "."}
+              {view === "calendar" ? (
+                <TaskCalendar
+                  cards={matching}
+                  closedColumn={board.columns.at(-1)?.id}
+                  openCard={(card) => openDialog({ type: "card", card })}
+                />
+              ) : (
+                <BoardColumns
+                  board={board}
+                  filters={filters}
+                  editable={editable}
+                  busy={busy}
+                  move={move}
+                  setDragging={setDragging}
+                  newCard={(column) =>
+                    openDialog({ type: "card", columnId: column.id })
+                  }
+                  editCard={(card) => openDialog({ type: "card", card })}
+                  configureWip={(column) => openDialog({ type: "wip", column })}
+                />
+              )}
+            </>
+          ) : (
+            !connection && (
+              <p className="empty-board" role="status">
+                Cargando tablero…
               </p>
-            )}
-            {view === "calendar" ? (
-              <TaskCalendar
-                cards={matching}
-                closedColumn={board.columns.at(-1)?.id}
-                openCard={(card) => openDialog({ type: "card", card })}
-              />
-            ) : (
-              <BoardColumns
-                board={board}
-                filters={filters}
-                editable={editable}
-                busy={busy}
-                move={move}
-                setDragging={setDragging}
-                newCard={(column) =>
-                  openDialog({ type: "card", columnId: column.id })
-                }
-                editCard={(card) => openDialog({ type: "card", card })}
-                configureWip={(column) => openDialog({ type: "wip", column })}
-              />
-            )}
-          </>
-        ) : (
-          !connection && (
-            <p className="empty-board" role="status">
-              Cargando tablero…
-            </p>
-          )
-        )}
-      </main>
-      <p className={`toast${notice ? " show" : ""}`} role="status">
-        {notice}
-      </p>
-      {dialog?.type === "card" && board && (
-        <CardDialog
-          {...shared}
-          boardId={selected}
-          members={board.members}
-          card={dialog.card}
-          columnId={dialog.columnId}
-          columns={board.columns}
-          editable={editable}
-          submit={(fields) => {
-            if (dialog.card && !Object.keys(fields).length) {
-              closeDialog();
-              return undefined;
-            }
-            return perform(
-              async () => {
+            )
+          )}
+        </main>
+        <footer className="pie-app">
+          <EnlacePortafolio />
+        </footer>
+        <p className={`toast${notice ? " show" : ""}`} role="status">
+          {notice}
+        </p>
+        {dialog?.type === "card" && board && (
+          <CardDialog
+            {...shared}
+            boardId={selected}
+            members={board.members}
+            card={dialog.card}
+            columnId={dialog.columnId}
+            columns={board.columns}
+            editable={editable}
+            submit={(fields) => {
+              if (dialog.card && !Object.keys(fields).length) {
+                closeDialog();
+                return undefined;
+              }
+              return perform(
+                async () => {
+                  await api.request(
+                    `/boards/${selected}/cards${dialog.card ? `/${dialog.card.id}` : ""}`,
+                    { method: dialog.card ? "PATCH" : "POST", body: fields },
+                  );
+                  if (dialog.card && fields.assigneeId) guia.anotar("asigna");
+                  if (dialog.card && fields.columnId)
+                    anotarColumna(fields.columnId);
+                  await reload();
+                  setDialog(null);
+                },
+                dialog.card ? "Cambios guardados." : "Tarjeta creada.",
+              );
+            }}
+            remove={() =>
+              perform(async () => {
                 await api.request(
-                  `/boards/${selected}/cards${dialog.card ? `/${dialog.card.id}` : ""}`,
-                  { method: dialog.card ? "PATCH" : "POST", body: fields },
+                  `/boards/${selected}/cards/${dialog.card.id}`,
+                  {
+                    method: "DELETE",
+                  },
                 );
                 await reload();
                 setDialog(null);
-              },
-              dialog.card ? "Cambios guardados." : "Tarjeta creada.",
-            );
-          }}
-          remove={() =>
-            perform(async () => {
-              await api.request(`/boards/${selected}/cards/${dialog.card.id}`, {
-                method: "DELETE",
-              });
-              await reload();
-              setDialog(null);
-            }, "Tarjeta eliminada.")
-          }
-        />
-      )}
-      {dialog?.type === "activity" && (
-        <BoardActivity boardId={selected} close={closeDialog} />
-      )}
-      {dialog?.type === "wip" && (
-        <WipDialog
-          {...shared}
-          column={dialog.column}
-          submit={(wipLimit) =>
-            perform(async () => {
-              await api.request(
-                `/boards/${selected}/columns/${dialog.column.id}`,
-                { method: "PATCH", body: { wipLimit } },
-              );
-              await reload();
-              setDialog(null);
-            }, "Límite guardado.")
-          }
-        />
-      )}
-      {dialog?.type === "board" && (
-        <BoardForm
-          {...shared}
-          board={dialog.board}
-          submit={(fields) =>
-            perform(
-              async () => {
-                const result = await api.request(
-                  dialog.board ? `/boards/${selected}` : "/boards",
-                  { method: dialog.board ? "PATCH" : "POST", body: fields },
+              }, "Tarjeta eliminada.")
+            }
+          />
+        )}
+        {dialog?.type === "activity" && (
+          <BoardActivity boardId={selected} close={closeDialog} />
+        )}
+        {dialog?.type === "wip" && (
+          <WipDialog
+            {...shared}
+            column={dialog.column}
+            submit={(wipLimit) =>
+              perform(async () => {
+                await api.request(
+                  `/boards/${selected}/columns/${dialog.column.id}`,
+                  { method: "PATCH", body: { wipLimit } },
                 );
-                await loadBoards();
-                if (dialog.board) await reload();
+                await reload();
                 setDialog(null);
-                go(boardPath(result.id));
-              },
-              dialog.board ? "Cambios guardados." : "Tablero creado.",
-            )
-          }
-          remove={() =>
-            perform(async () => {
-              await api.request(`/boards/${selected}`, { method: "DELETE" });
-              setDialog(null);
-              replace("#/");
-              await loadBoards();
-            }, "Tablero eliminado.")
-          }
-        />
-      )}
-      {dialog?.type === "members" && board && (
-        <Members
-          {...shared}
-          api={api}
-          board={board}
-          user={user}
-          invite={(fields) =>
-            perform(() =>
-              api.request(`/boards/${selected}/invitations`, {
-                method: "POST",
-                body: fields,
-              }),
-            )
-          }
-          changeRole={(id, role) =>
-            perform(async () => {
-              await api.request(`/boards/${selected}/members/${id}`, {
-                method: "PATCH",
-                body: { role },
-              });
-              await reload();
-            })
-          }
-          remove={(id) =>
-            perform(async () => {
-              await api.request(`/boards/${selected}/members/${id}`, {
-                method: "DELETE",
-              });
-              await reload();
-            })
-          }
-          leave={() =>
-            perform(async () => {
-              await api.request(`/boards/${selected}/members/${user.id}`, {
-                method: "DELETE",
-              });
-              setDialog(null);
-              replace("#/");
-              await loadBoards();
-            }, `Saliste de «${board.title}».`)
-          }
-        />
-      )}
-      {dialog?.type === "account" && (
-        <AccountDialog
-          {...shared}
-          user={user}
-          register={register}
-          change={changePassword}
-          rename={(fields) =>
-            perform(async () => {
-              setUser(
-                await api.request("/account", {
-                  method: "PATCH",
+              }, "Límite guardado.")
+            }
+          />
+        )}
+        {dialog?.type === "board" && (
+          <BoardForm
+            {...shared}
+            board={dialog.board}
+            submit={(fields) =>
+              perform(
+                async () => {
+                  const result = await api.request(
+                    dialog.board ? `/boards/${selected}` : "/boards",
+                    { method: dialog.board ? "PATCH" : "POST", body: fields },
+                  );
+                  await loadBoards();
+                  if (dialog.board) await reload();
+                  setDialog(null);
+                  go(boardPath(result.id));
+                },
+                dialog.board ? "Cambios guardados." : "Tablero creado.",
+              )
+            }
+            remove={() =>
+              perform(async () => {
+                await api.request(`/boards/${selected}`, { method: "DELETE" });
+                setDialog(null);
+                replace("#/");
+                await loadBoards();
+              }, "Tablero eliminado.")
+            }
+          />
+        )}
+        {dialog?.type === "members" && board && (
+          <Members
+            {...shared}
+            api={api}
+            board={board}
+            user={user}
+            invite={(fields) =>
+              perform(() =>
+                api.request(`/boards/${selected}/invitations`, {
+                  method: "POST",
                   body: fields,
                 }),
-              );
-              setDialog(null);
-            }, "Nombre actualizado.")
-          }
-          removeAccount={(password) =>
-            perform(async () => {
-              await api.request("/account", {
-                method: "DELETE",
-                body: { password },
-              });
-              clear();
-              replace("#/");
-            })
-          }
+              )
+            }
+            changeRole={(id, role) =>
+              perform(async () => {
+                await api.request(`/boards/${selected}/members/${id}`, {
+                  method: "PATCH",
+                  body: { role },
+                });
+                await reload();
+              })
+            }
+            remove={(id) =>
+              perform(async () => {
+                await api.request(`/boards/${selected}/members/${id}`, {
+                  method: "DELETE",
+                });
+                await reload();
+              })
+            }
+            leave={() =>
+              perform(async () => {
+                await api.request(`/boards/${selected}/members/${user.id}`, {
+                  method: "DELETE",
+                });
+                setDialog(null);
+                replace("#/");
+                await loadBoards();
+              }, `Saliste de «${board.title}».`)
+            }
+          />
+        )}
+        {dialog?.type === "account" && (
+          <AccountDialog
+            {...shared}
+            user={user}
+            register={register}
+            change={changePassword}
+            rename={(fields) =>
+              perform(async () => {
+                setUser(
+                  await api.request("/account", {
+                    method: "PATCH",
+                    body: fields,
+                  }),
+                );
+                setDialog(null);
+              }, "Nombre actualizado.")
+            }
+            removeAccount={(password) =>
+              perform(async () => {
+                await api.request("/account", {
+                  method: "DELETE",
+                  body: { password },
+                });
+                clear();
+                replace("#/");
+              })
+            }
+          />
+        )}
+        {dialog?.type === "help" && (
+          <Help close={closeDialog} demo={user.demo} />
+        )}
+        <Bandeja
+          guia={guia}
+          ocupado={busy}
+          elDialogo={setEnDialogo}
+          cambiarRol={user.email?.startsWith("invitado-") ? changeRole : null}
         />
-      )}
-      {dialog?.type === "help" && <Help close={closeDialog} demo={user.demo} />}
-    </div>
+      </div>
+    </ContextoGuia.Provider>
   );
 }

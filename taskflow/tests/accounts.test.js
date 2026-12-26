@@ -273,40 +273,141 @@ test("cada invitado recibe una copia propia que puede editar sin afectar a otros
   expect(notice.title).toBe("Revisar alertas sin responsable");
 });
 
-test("la administración de demo solo consulta y nunca ve a personas reales", async () => {
+test("la administración de demo solo alcanza a su propia copia", async () => {
   const visitor = await enterDemo("ADMIN");
-  const neighbour = await enterDemo();
+  const neighbour = await enterDemo("ADMIN");
   const board = await newBoard(member, `Privado ${run}`);
   const users = (await call("get", "/admin/users", visitor).expect(200)).body;
-  expect(users.items.map(({ name }) => name)).toEqual(
-    expect.arrayContaining(["Ana Fuentes", "Bruno Salas", "Carla Muñoz"]),
-  );
+  expect(users.items.map(({ name }) => name).sort()).toEqual([
+    "Administración (demo)",
+    "Ana Fuentes",
+    "Bruno Salas",
+    "Carla Muñoz",
+  ]);
   const boards = (await call("get", "/admin/boards", visitor).expect(200)).body;
-  expect(boards.total).toBeGreaterThanOrEqual(2);
+  expect(boards.total).toBe(2);
+  const theirs = (await call("get", "/admin/users", neighbour)).body.items;
+  const theirBoards = (await call("get", "/admin/boards", neighbour)).body
+    .items;
   const events = (await call("get", "/admin/events", visitor).expect(200)).body;
   const seen = JSON.stringify([users, boards, events]);
   expect(seen).not.toContain(run);
-  expect(seen).not.toContain(neighbour.user.id);
+  for (const { id } of theirs) expect(seen).not.toContain(id);
   const search = await call("get", `/admin/users?q=${run}`, visitor).expect(
     200,
   );
   expect(search.body.total).toBe(0);
-  for (const [method, path, body] of [
-    ["patch", `/admin/users/${member.user.id}`, { disabled: true }],
-    ["post", `/admin/users/${member.user.id}/password`, {}],
-    ["delete", `/admin/users/${member.user.id}`],
-    ["patch", `/admin/boards/${board.id}/owner`, { ownerEmail: email("x") }],
-    ["delete", `/admin/boards/${board.id}`],
-  ])
-    expect(
-      (await call(method, path, visitor, body).expect(403)).body.code,
-    ).toBe("DEMO_ADMIN");
+
+  // Ni cuentas reales, ni otra copia, ni las personas ficticias compartidas.
+  const shared = await db.user.findUnique({
+    where: { email: "bruno@equipo.taskflow.example" },
+  });
+  const bruno = theirs.find(({ name }) => name === "Bruno Salas");
+  for (const id of [member.user.id, bruno.id, shared.id])
+    for (const [method, path, body] of [
+      ["patch", `/admin/users/${id}`, { disabled: true }],
+      ["patch", `/admin/users/${id}`, { admin: true }],
+      ["post", `/admin/users/${id}/password`, {}],
+      ["delete", `/admin/users/${id}`],
+    ])
+      await call(method, path, visitor, body).expect(404);
+  for (const id of [board.id, theirBoards[0].id]) {
+    await call("patch", `/admin/boards/${id}/owner`, visitor, {
+      ownerEmail: visitor.user.email,
+    }).expect(404);
+    await call("delete", `/admin/boards/${id}`, visitor).expect(404);
+  }
+  for (const ownerEmail of [member.user.email, bruno.email])
+    await call("patch", `/admin/boards/${boards.items[0].id}/owner`, visitor, {
+      ownerEmail,
+    }).expect(404);
   await call("get", "/boards", member).expect(200);
+
   // Quien administra de verdad no ve los espacios temporales en sus listas.
   const real = (
     await call("get", `/admin/users?q=invitado-`, admin).expect(200)
   ).body;
   expect(real.total).toBe(0);
+});
+
+test("la administración de demo aplica cambios y quedan solo en su registro", async () => {
+  const visitor = await enterDemo("ADMIN");
+  const people = (await call("get", "/admin/users", visitor)).body.items;
+  const [bruno, carla] = ["Bruno Salas", "Carla Muñoz"].map((name) =>
+    people.find((person) => person.name === name),
+  );
+  await call("patch", `/admin/users/${bruno.id}`, visitor, {
+    disabled: true,
+  }).expect(204);
+  const support = (await call("get", "/admin/boards", visitor)).body.items.find(
+    ({ title }) => title === "Operación y soporte",
+  );
+  await call("patch", `/admin/boards/${support.id}/owner`, visitor, {
+    ownerEmail: carla.email,
+  }).expect(204);
+  const events = (await call("get", "/admin/events", visitor)).body;
+  expect(events.slice(0, 2).map(({ action }) => action)).toEqual([
+    "BOARD_OWNER",
+    "USER_BLOCKED",
+  ]);
+  const others = [await enterDemo("ADMIN"), admin];
+  for (const person of others)
+    expect(
+      JSON.stringify((await call("get", "/admin/events", person)).body),
+    ).not.toContain(bruno.email);
+
+  // La clave temporal sirve para entrar como esa persona, dentro de la copia.
+  const { password: temporary } = (
+    await call("post", `/admin/users/${carla.id}/password`, visitor).expect(200)
+  ).body;
+  const signed = (
+    await call("post", "/auth/login", null, {
+      email: carla.email,
+      password: temporary,
+    }).expect(200)
+  ).body;
+  await call("get", "/boards", signed).expect(403);
+  const changed = (
+    await call("post", "/account/password", signed, {
+      currentPassword: temporary,
+      newPassword: password,
+    }).expect(200)
+  ).body;
+  expect((await call("get", "/boards", changed).expect(200)).body).toHaveLength(
+    2,
+  );
+  await call("post", "/account/demo-role", changed, { role: "ADMIN" }).expect(
+    403,
+  );
+
+  await db.user.updateMany({
+    where: { email: { endsWith: visitor.user.email.slice("invitado".length) } },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
+  await purgeSandboxes(db);
+  expect(
+    await db.adminEvent.count({ where: { detail: { contains: bruno.email } } }),
+  ).toBe(0);
+});
+
+test("en la demo se cambia de rol sin perder la copia; una cuenta real no puede", async () => {
+  const visitor = await enterDemo("USER");
+  await call("get", "/admin/summary", visitor).expect(403);
+  const board = await newBoard(visitor, "Mi tablero");
+  const { body } = await call("post", "/account/demo-role", visitor, {
+    role: "ADMIN",
+  }).expect(200);
+  expect(body).toMatchObject({ id: visitor.user.id, admin: true });
+  const boards = (await call("get", "/admin/boards", visitor).expect(200)).body;
+  expect(boards.items.map(({ id }) => id)).toContain(board.id);
+  await call("post", "/account/demo-role", visitor, { role: "USER" }).expect(
+    200,
+  );
+  await call("get", "/admin/summary", visitor).expect(403);
+  await call("post", "/account/demo-role", member, { role: "ADMIN" }).expect(
+    403,
+  );
+  await call("get", "/admin/summary", member).expect(403);
 });
 
 test("los espacios vencidos se borran y no arrastran tableros de cuentas reales", async () => {
@@ -620,4 +721,86 @@ test("solo la ruta de salud se abre a otros sitios, sin credenciales", async () 
     const { headers } = await visita(abierta, path);
     expect(headers["access-control-allow-origin"]).not.toBe("*");
   }
+});
+
+test("lo que ocurre en una demo nunca llega al registro real, aunque se borre a su autor", async () => {
+  const visitor = await enterDemo("ADMIN");
+  const people = (await call("get", "/admin/users", visitor)).body.items;
+  const [ana, bruno] = ["Ana Fuentes", "Bruno Salas"].map((name) =>
+    people.find((person) => person.name === name),
+  );
+  const support = (await call("get", "/admin/boards", visitor)).body.items.find(
+    ({ title }) => title === "Operación y soporte",
+  );
+  // Ana entra con una clave temporal, administra y luego la eliminan.
+  const { password: temporary } = (
+    await call("post", `/admin/users/${ana.id}/password`, visitor).expect(200)
+  ).body;
+  const first = (
+    await call("post", "/auth/login", null, {
+      email: ana.email,
+      password: temporary,
+    }).expect(200)
+  ).body;
+  const signed = (
+    await call("post", "/account/password", first, {
+      currentPassword: temporary,
+      newPassword: password,
+    }).expect(200)
+  ).body;
+  await call("patch", `/admin/users/${bruno.id}`, signed, {
+    disabled: true,
+  }).expect(204);
+  await call("patch", `/admin/boards/${support.id}/owner`, visitor, {
+    ownerEmail: visitor.user.email,
+  }).expect(204);
+  await call("delete", `/admin/users/${ana.id}`, visitor).expect(204);
+  await call("get", "/boards", signed).expect(401);
+
+  const own = (await call("get", "/admin/events", visitor)).body;
+  expect(own).toContainEqual(
+    expect.objectContaining({ action: "USER_BLOCKED", actor: "Ana Fuentes" }),
+  );
+  const server = await db.adminEvent.create({
+    data: { action: "USER_ROLE", detail: `Desde el servidor ${run}` },
+  });
+  const real = (await call("get", "/admin/events", admin)).body;
+  expect(real.map(({ id }) => id)).toContain(server.id);
+  expect(JSON.stringify(real)).not.toContain("taskflow.example");
+
+  // Lo que hizo el visitante se borra con su copia.
+  await db.user.updateMany({
+    where: { email: { endsWith: visitor.user.email.slice("invitado".length) } },
+    data: { expiresAt: new Date(0) },
+  });
+  await purgeSandboxes(db);
+  expect(
+    await db.adminEvent.count({ where: { detail: { contains: bruno.email } } }),
+  ).toBe(0);
+});
+
+test("un visitante no llega a los tableros de otra copia ni genera claves sin límite", async () => {
+  const [one, two] = [await enterDemo("ADMIN"), await enterDemo("ADMIN")];
+  const [board] = (await call("get", "/boards", two)).body;
+  const { columns } = await detail(board.id, two);
+  const card = columns.flatMap(({ cards }) => cards)[0];
+  const at = `/boards/${board.id}`;
+  for (const [method, path, body] of [
+    ["get", at],
+    ["patch", at, { title: "Ajeno" }],
+    ["delete", at],
+    ["get", `${at}/activity`],
+    ["post", `${at}/cards`, { title: "Ajena", columnId: columns[0].id }],
+    ["patch", `${at}/cards/${card.id}`, { title: "Ajena" }],
+    ["delete", `${at}/cards/${card.id}`],
+    ["post", `${at}/cards/${card.id}/move`, { columnId: columns[2].id }],
+    ["post", `${at}/cards/${card.id}/comments`, { body: "Hola" }],
+    ["delete", `${at}/members/${two.user.id}`],
+  ])
+    await call(method, path, one, body).expect(404);
+
+  const [bruno] = (await call("get", "/admin/users?q=Bruno", one)).body.items;
+  for (let attempt = 0; attempt < 5; attempt++)
+    await call("post", `/admin/users/${bruno.id}/password`, one).expect(200);
+  await call("post", `/admin/users/${bruno.id}/password`, one).expect(429);
 });

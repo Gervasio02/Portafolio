@@ -213,11 +213,11 @@ function CardDetails({ card, columns, members }) {
           </dd>
         </div>
         <div>
-          <dt>Plazo de atención (SLA)</dt>
+          <dt>Plazo de atención</dt>
           <dd>
             {card.slaDueAt
               ? `Hasta el ${displayMoment(card.slaDueAt)}`
-              : "Sin SLA"}
+              : "Sin plazo de atención"}
           </dd>
         </div>
         <div>
@@ -383,20 +383,20 @@ export function CardDialog({
               </div>
               <div className="field">
                 <label>
-                  Plazo de atención en horas (SLA)
+                  Plazo de atención, en horas
                   <input
                     name="slaHours"
                     type="number"
                     min="1"
                     max="8760"
                     defaultValue={slaHours(card) ?? ""}
-                    placeholder="Sin SLA"
+                    placeholder="Sin plazo"
                     aria-describedby="sla-hint"
                   />
                 </label>
                 <span className="hint" id="sla-hint">
                   Horas corridas desde que se creó la tarjeta. Si se cumplen sin
-                  llegar a Hecho, aparece un aviso en el Centro de control.
+                  llegar a Hecho, aparece un aviso en La semana.
                 </span>
               </div>
               <div className="modal-actions">

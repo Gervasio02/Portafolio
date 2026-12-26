@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { ContextoGuia } from "./guia-contexto.js";
 import { ConfirmButton, Modal, displayMoment, plural } from "./ui.jsx";
 import "./admin.css";
 
@@ -13,9 +14,9 @@ const day = (value) =>
       })
     : "Nunca";
 
-function UserDialog({ item, self, readOnly, act, close, error, busy }) {
+function UserDialog({ item, self, demo, act, close, error, busy }) {
   const [password, setPassword] = useState("");
-  const locked = readOnly || item.isDemo || self || busy;
+  const locked = (item.isDemo && !demo) || self || busy;
   return (
     <Modal title={item.name} close={close} error={error}>
       <div className="stack">
@@ -23,13 +24,11 @@ function UserDialog({ item, self, readOnly, act, close, error, busy }) {
           {item.email}. Tiene {plural(item.boards, "tablero", "tableros")} y es
           dueño de {item.owned.toLocaleString("es-CL")}.
         </p>
-        {(readOnly || item.isDemo || self) && (
+        {((item.isDemo && !demo) || self) && (
           <p className="notice">
             {self
               ? "Es tu propia cuenta: adminístrala desde «Mi cuenta»."
-              : readOnly
-                ? "En la demostración puedes ver las acciones, pero no aplicarlas."
-                : "Es una persona ficticia de la demostración y no se administra."}
+              : "Es una persona ficticia de la demostración y no se administra."}
           </p>
         )}
         <section>
@@ -58,6 +57,7 @@ function UserDialog({ item, self, readOnly, act, close, error, busy }) {
           </p>
           <button
             className="button secondary"
+            data-guia={item.disabled ? undefined : "bloquear"}
             disabled={locked}
             onClick={() =>
               act("PATCH", `/admin/users/${item.id}`, {
@@ -115,7 +115,26 @@ function UserDialog({ item, self, readOnly, act, close, error, busy }) {
   );
 }
 
-function BoardDialog({ item, readOnly, act, close, error, busy }) {
+function BoardDialog({ item, demo, act, close, error, busy, api }) {
+  const [email, setEmail] = useState("");
+  const [people, setPeople] = useState([]);
+  // Quién puede recibirlo: escribir el correo sigue sirviendo para cualquiera.
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .request("/admin/users?q=&page=1", { signal: controller.signal })
+      .then(({ items }) =>
+        setPeople(
+          items
+            .filter(
+              ({ email, disabled }) => !disabled && email !== item.owner?.email,
+            )
+            .slice(0, 5),
+        ),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, [api, item.owner?.email]);
   return (
     <Modal title={item.title} close={close} error={error}>
       <div className="stack">
@@ -125,11 +144,6 @@ function BoardDialog({ item, readOnly, act, close, error, busy }) {
           {plural(item.cards, "tarjeta", "tarjetas")}. El contenido de las
           tarjetas es privado de sus miembros.
         </p>
-        {readOnly && (
-          <p className="notice">
-            En la demostración puedes ver las acciones, pero no aplicarlas.
-          </p>
-        )}
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -141,18 +155,40 @@ function BoardDialog({ item, readOnly, act, close, error, busy }) {
           }}
         >
           <h3>Traspasar a otra persona</h3>
+          {people.length > 0 && (
+            <div className="elegir" role="group" aria-label="Quién lo recibe">
+              {people.map((person) => (
+                <button
+                  key={person.id}
+                  type="button"
+                  data-guia={email ? undefined : "quien"}
+                  aria-pressed={email === person.email}
+                  onClick={() => setEmail(person.email)}
+                >
+                  {person.name}
+                </button>
+              ))}
+            </div>
+          )}
           <label>
             Correo del nuevo dueño
             <input
               name="ownerEmail"
               type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               required
-              disabled={readOnly}
-              placeholder="nombre@empresa.cl"
+              placeholder={
+                demo ? "Elige arriba o escribe un correo" : "nombre@empresa.cl"
+              }
             />
           </label>
           <p className="hint">El dueño actual queda como editor del tablero.</p>
-          <button className="button secondary" disabled={readOnly || busy}>
+          <button
+            className="button primary"
+            data-guia="traspasar"
+            disabled={busy}
+          >
             Traspasar tablero
           </button>
         </form>
@@ -160,7 +196,7 @@ function BoardDialog({ item, readOnly, act, close, error, busy }) {
           label="Eliminar tablero"
           question={`Se borrará «${item.title}» con ${plural(item.cards, "tarjeta", "tarjetas")} para todas sus personas. No se puede deshacer.`}
           confirm="Eliminar tablero"
-          disabled={readOnly || busy}
+          disabled={busy}
           action={() => act("DELETE", `/admin/boards/${item.id}`)}
         />
       </div>
@@ -180,6 +216,7 @@ export function Admin({ api, user }) {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  const { anotar } = useContext(ContextoGuia);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -221,6 +258,8 @@ export function Admin({ api, user }) {
     setDialogError("");
     try {
       const result = await api.request(path, { method, body });
+      if (body?.disabled) anotar("bloquea");
+      if (path.endsWith("/owner")) anotar("traspasa");
       if (!keepOpen) {
         setOpen(null);
         setDone("Cambio aplicado y anotado en el registro.");
@@ -238,7 +277,7 @@ export function Admin({ api, user }) {
   const result = data?.tab === tab ? data.result : null;
   const dialog = {
     item: open?.item,
-    readOnly: user.demo,
+    demo: user.demo,
     act,
     busy,
     error: dialogError,
@@ -250,6 +289,8 @@ export function Admin({ api, user }) {
   const show = (type, item) => {
     setDone("");
     setOpen({ type, item });
+    if (type === "board") anotar("abre-tablero");
+    else if (item.id !== user.id) anotar("abre-cuenta");
   };
 
   return (
@@ -260,44 +301,24 @@ export function Admin({ api, user }) {
           <p>
             Cuentas, tableros y registro de cambios. No muestra el contenido de
             las tarjetas.
+            {user.demo &&
+              " Estas personas son ficticias y solo existen en tu copia: puedes bloquearlas, cambiarles el rol o eliminarlas."}
           </p>
         </div>
       </header>
-      {user.demo && (
-        <p className="notice">
-          Estás viendo la administración con cuentas ficticias. Puedes
-          recorrerla completa, pero no aplicar cambios.
-        </p>
-      )}
       {summary && (
-        <dl className="figures">
-          <div>
-            <dt>Cuentas</dt>
-            <dd>{summary.users}</dd>
-          </div>
-          <div>
-            <dt>Administradores</dt>
-            <dd>{summary.admins}</dd>
-          </div>
-          <div>
-            <dt>Bloqueadas</dt>
-            <dd>{summary.disabled}</dd>
-          </div>
-          <div>
-            <dt>Tableros</dt>
-            <dd>{summary.boards}</dd>
-          </div>
-          <div>
-            <dt>Tarjetas</dt>
-            <dd>{summary.cards}</dd>
-          </div>
-          {summary.sandboxes !== null && (
-            <div>
-              <dt>Demos abiertas</dt>
-              <dd>{summary.sandboxes}</dd>
-            </div>
-          )}
-        </dl>
+        <p className="recuento">
+          {plural(summary.users, "cuenta", "cuentas")}:{" "}
+          {plural(summary.admins, "administra", "administran")} y{" "}
+          {summary.disabled
+            ? plural(summary.disabled, "está bloqueada", "están bloqueadas")
+            : "ninguna está bloqueada"}
+          . Hay {plural(summary.boards, "tablero", "tableros")} con{" "}
+          {plural(summary.cards, "tarjeta", "tarjetas")}
+          {summary.sandboxes !== null &&
+            ` y ${plural(summary.sandboxes, "demostración abierta", "demostraciones abiertas")}`}
+          .
+        </p>
       )}
       <div className="admin-bar">
         <div className="segmented" role="group" aria-label="Sección">
@@ -306,7 +327,9 @@ export function Admin({ api, user }) {
               key={key}
               type="button"
               aria-pressed={tab === key}
+              data-guia={`seccion-${key}`}
               onClick={() => {
+                if (key === "events") anotar("registro");
                 setTab(key);
                 setQuery("");
                 setSearch("");
@@ -371,16 +394,16 @@ export function Admin({ api, user }) {
                 <td data-label="Estado">
                   <span className="flags">
                     {item.disabled ? (
-                      <span className="flag flag-late">Bloqueada</span>
+                      <span className="flag flag-strong">Bloqueada</span>
                     ) : (
                       <span className="flag">Activa</span>
                     )}
                     {item.admin && (
-                      <span className="flag flag-strong">Administra</span>
+                      <span className="flag flag-today">Administra</span>
                     )}
                     {item.isDemo && <span className="flag">Ficticia</span>}
                     {item.mustChangePassword && (
-                      <span className="flag flag-today">Clave temporal</span>
+                      <span className="flag">Clave temporal</span>
                     )}
                   </span>
                 </td>
@@ -389,6 +412,13 @@ export function Admin({ api, user }) {
                 <td>
                   <button
                     className="button secondary"
+                    data-guia={
+                      item.id === user.id || item.disabled
+                        ? undefined
+                        : item.owned
+                          ? "cuenta-con-tablero"
+                          : "cuenta"
+                    }
                     aria-label={`Administrar a ${item.name}`}
                     onClick={() => show("user", item)}
                   >
@@ -433,6 +463,11 @@ export function Admin({ api, user }) {
                 <td>
                   <button
                     className="button secondary"
+                    data-guia={
+                      item.owner?.email === user.email
+                        ? "tablero"
+                        : "tablero-ajeno"
+                    }
                     aria-label={`Administrar ${item.title}`}
                     onClick={() => show("board", item)}
                   >
@@ -498,7 +533,7 @@ export function Admin({ api, user }) {
       {open?.type === "user" && (
         <UserDialog {...dialog} self={open.item.id === user.id} />
       )}
-      {open?.type === "board" && <BoardDialog {...dialog} />}
+      {open?.type === "board" && <BoardDialog {...dialog} api={api} />}
     </div>
   );
 }

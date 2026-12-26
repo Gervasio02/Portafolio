@@ -1,25 +1,11 @@
 .admin {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
-.figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin: 0;
-}
-.figures > div {
-  display: grid;
-}
-.figures dt {
-  color: var(--muted);
-}
-.figures dd {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1.7rem;
-  font-weight: 700;
-  line-height: 1.1;
+.recuento {
+  max-width: 80ch;
+  font-size: 1.06rem;
 }
 .admin-bar {
   display: flex;
@@ -30,48 +16,48 @@
   display: none;
 }
 .done {
-  color: var(--ok);
+  justify-self: start;
+  padding: 6px 12px;
+  background: var(--cinta);
+  color: var(--cinta-tinta);
   font-weight: 600;
 }
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--panel);
 }
 .admin-table caption {
   padding-bottom: 8px;
-  color: var(--muted);
+  color: var(--tinta-suave);
   text-align: left;
 }
 .admin-table th,
 .admin-table td {
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
+  padding: 10px 14px 10px 0;
+  border-bottom: 1px solid var(--raya);
   text-align: left;
 }
-.admin-table tbody th {
-  overflow-wrap: anywhere;
-}
 .admin-table thead th {
-  border: 0;
-  background: var(--sunken);
+  border-bottom: 8px solid var(--cinta);
+  font-family: var(--plumon);
   font-weight: 600;
 }
 .admin-table tbody th {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
   font-weight: 650;
+}
+.admin-table tbody th span {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: 0.93rem;
+  font-weight: 400;
 }
 .admin-table td {
   white-space: nowrap;
 }
-.admin-table tbody th span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 400;
-}
 .admin-table td:last-child {
+  padding-right: 4px;
   text-align: right;
 }
 .flags {
@@ -80,9 +66,8 @@
   gap: 5px;
 }
 .admin .activity-list {
-  padding: 6px 20px;
-  border-radius: 12px;
-  background: var(--panel);
+  max-width: 80ch;
+  border-top: 8px solid var(--cinta);
 }
 .admin .activity-list li:first-child {
   border-top: 0;
@@ -90,11 +75,29 @@
 .pager {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
   gap: 14px;
 }
-.modal section {
+.elegir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.elegir button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--campo);
+  border-radius: 3px;
+  background: var(--papel);
+  font-family: var(--plumon);
+  font-weight: 500;
+}
+.elegir button[aria-pressed="true"] {
+  border-color: var(--cinta-tinta);
+  background: var(--cinta);
+  color: var(--cinta-tinta);
+}
+.modal section:not(.guia-dialogo) {
   display: grid;
   justify-items: start;
   gap: 8px;
@@ -107,7 +110,7 @@
 .modal .stack > section,
 .modal .stack > form + section {
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--raya);
 }
 .notice code {
   font-size: 1.1rem;
@@ -127,21 +130,17 @@
   .admin-table td {
     display: block;
   }
-  .admin-table caption {
-    padding: 10px 14px;
-  }
   .admin-table .flags {
     justify-content: flex-end;
   }
   .admin-table tr {
-    padding: 12px 14px;
-    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    border-top: 4px solid var(--cinta);
   }
   .admin-table tbody th,
   .admin-table td {
     padding: 3px 0;
     border: 0;
-    text-align: left;
   }
   .admin-table td[data-label] {
     display: flex;
@@ -150,7 +149,7 @@
   }
   .admin-table td[data-label]::before {
     content: attr(data-label);
-    color: var(--muted);
+    color: var(--tinta-suave);
   }
   .admin-table td:last-child {
     padding-top: 10px;

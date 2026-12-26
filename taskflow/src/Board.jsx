@@ -2,16 +2,17 @@ import { useState } from "react";
 import {
   CalendarDays,
   ChevronRight,
-  Gauge,
   GripVertical,
+  Hourglass,
   Plus,
-  TimerOff,
 } from "lucide-react";
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -23,7 +24,14 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Avatar, Modal, displayDate, dueState, priorities } from "./ui.jsx";
+import {
+  Avatar,
+  Modal,
+  Prioridad,
+  attentionState,
+  displayDate,
+  dueState,
+} from "./ui.jsx";
 
 const plain = (text) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es");
@@ -73,22 +81,16 @@ function Card({ card, edit, draggable, closed, person, next, advance, busy }) {
     disabled: !draggable,
   });
   const due = card.dueAt && !closed ? dueState(card.dueAt) : null;
-  const slaLate =
-    card.slaDueAt &&
-    (closed
-      ? card.completedAt && card.completedAt > card.slaDueAt
-      : new Date(card.slaDueAt) < new Date());
+  const attention = attentionState(card, closed);
   return (
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`task-card tab-${card.priority.toLowerCase()}${isDragging ? " dragging" : ""}`}
+      data-tarjeta={card.id}
+      className={`task-card${due?.tone === "late" ? " is-late" : ""}${isDragging ? " dragging" : ""}`}
     >
       <div className="task-top">
-        <span className="priority">
-          <span className="sr-only">Prioridad </span>
-          {priorities[card.priority]}
-        </span>
+        <Prioridad value={card.priority} />
         {draggable && (
           <button
             className="icon drag"
@@ -112,25 +114,31 @@ function Card({ card, edit, draggable, closed, person, next, advance, busy }) {
           ))}
         </ul>
       )}
-      {slaLate && (
-        <p className="card-line late">
-          <TimerOff size={14} aria-hidden="true" />
-          {closed ? "Cerrada fuera de SLA" : "SLA vencido"}
-        </p>
+      {(card.dueAt || attention) && (
+        <div className="card-plazos">
+          {card.dueAt && (
+            <p className={`card-line${due ? ` ${due.tone}` : ""}`}>
+              <CalendarDays size={15} aria-hidden="true" />
+              {due ? due.text : displayDate(card.dueAt)}
+            </p>
+          )}
+          {attention && (
+            <p className={`card-line ${attention.tone}`}>
+              <Hourglass size={15} aria-hidden="true" />
+              <span>
+                <span className="sr-only">Plazo de atención: </span>
+                {attention.text}
+              </span>
+            </p>
+          )}
+        </div>
       )}
       <div className="card-foot">
-        {card.dueAt && (
-          <p className={`card-line${due ? ` ${due.tone}` : ""}`}>
-            <CalendarDays size={14} aria-hidden="true" />
-            {due ? due.text : displayDate(card.dueAt)}
-          </p>
-        )}
-        {person && (
-          <>
-            <Avatar name={person.name} />
-            <span className="sr-only">Responsable: {person.name}</span>
-          </>
-        )}
+        <p className={`quien${person ? "" : " nadie"}`}>
+          {person && <Avatar name={person.name} />}
+          <span className="sr-only">Responsable: </span>
+          {person?.name ?? "Sin responsable"}
+        </p>
         {next && (
           <button
             type="button"
@@ -176,10 +184,13 @@ function Column({
     disabled: !draggable,
   });
   const full = column.wipLimit && column.cards.length >= column.wipLimit;
+  const free = column.wipLimit
+    ? Math.max(0, column.wipLimit - column.cards.length)
+    : 0;
   return (
     <section
       ref={setNodeRef}
-      className={`board-column col-${column.position}${isOver ? " is-over" : ""}`}
+      className={`board-column col-${column.position}${isOver ? " is-over" : ""}${full ? " is-full" : ""}`}
       aria-label={column.title}
     >
       <header className="column-head">
@@ -192,12 +203,11 @@ function Column({
         {configureWip && (
           <button
             type="button"
-            className="icon"
-            title="Límite de tarjetas"
+            className="link"
             aria-label={`Límite de tarjetas en ${column.title}`}
             onClick={configureWip}
           >
-            <Gauge size={17} />
+            Límite
           </button>
         )}
       </header>
@@ -219,7 +229,20 @@ function Column({
               edit={() => editCard(card)}
             />
           ))}
-          {!visible.length && (
+          {/* El límite se ve como espacios en la pizarra: sin espacio, no cabe. */}
+          {Array.from({ length: Math.min(free, 4) }, (_, index) => (
+            <p key={index} className="espacio">
+              {index === 3 && free > 4
+                ? `Y ${free - 3} espacios más`
+                : "Espacio libre"}
+            </p>
+          ))}
+          {full > 0 && (
+            <p className="lleno">
+              No cabe otra. Termina o mueve una para hacer espacio.
+            </p>
+          )}
+          {!visible.length && (!free || column.cards.length > 0) && (
             <p className="empty-col">
               {column.cards.length
                 ? "Ninguna tarjeta coincide con los filtros."
@@ -230,7 +253,7 @@ function Column({
           )}
         </div>
       </SortableContext>
-      {editable && (
+      {editable && !full && (
         <button type="button" className="column-add" onClick={newCard}>
           <Plus size={16} /> Añadir tarjeta
           <span className="sr-only"> en {column.title}</span>
@@ -258,6 +281,17 @@ const announcements = {
   onDragCancel: () => "Movimiento cancelado.",
 };
 
+// Manda el puntero: la tarjeta bajo él o, en un espacio, su columna. Con el
+// teclado no hay puntero y se usa la esquina más cercana.
+function whereToDrop(args) {
+  const hits = pointerWithin(args);
+  if (!hits.length) return closestCorners(args);
+  const cards = hits.filter(
+    ({ data }) => data?.droppableContainer.data.current?.sortable,
+  );
+  return cards.length ? cards : hits;
+}
+
 export function BoardColumns({
   board,
   filters,
@@ -269,6 +303,14 @@ export function BoardColumns({
   configureWip,
   setDragging,
 }) {
+  const [active, setActive] = useState(null);
+  const lifted = board.columns
+    .flatMap((column) => column.cards)
+    .find(({ id }) => id === active);
+  const finish = () => {
+    setActive(null);
+    setDragging(false);
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -278,15 +320,18 @@ export function BoardColumns({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={whereToDrop}
       accessibility={{
         screenReaderInstructions: instructions,
         announcements,
       }}
-      onDragStart={() => setDragging(true)}
-      onDragCancel={() => setDragging(false)}
+      onDragStart={({ active }) => {
+        setActive(active.id);
+        setDragging(true);
+      }}
+      onDragCancel={finish}
       onDragEnd={({ active, over }) => {
-        setDragging(false);
+        finish();
         const columnId = over?.data.current?.columnId;
         if (!columnId || active.id === over.id || busy) return;
         const destination = board.columns.find(
@@ -322,6 +367,21 @@ export function BoardColumns({
           />
         ))}
       </div>
+      {/* El papel que se lleva en la mano: cruza la cinta de una columna a otra. */}
+      <DragOverlay dropAnimation={null}>
+        {lifted && (
+          // Mide lo mismo que la tarjeta: las flechas del teclado se guían por eso.
+          <div className="en-mano">
+            <div className="papel">
+              <strong>{lifted.title}</strong>
+              <span className="quien">
+                {board.members.find(({ id }) => id === lifted.assigneeId)
+                  ?.name ?? "Sin responsable"}
+              </span>
+            </div>
+          </div>
+        )}
+      </DragOverlay>
     </DndContext>
   );
 }

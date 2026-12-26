@@ -1,0 +1,193 @@
+.portada {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.portada .riel {
+  justify-content: space-between;
+}
+.portada main {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.portada .week > ol {
+  height: 100%;
+}
+.portada .week > ol > li:first-child {
+  padding-left: 0;
+}
+.portada .week > ol > li:last-child {
+  padding-right: 0;
+}
+.portada-pizarra,
+.portada-bandeja,
+.portada-pie {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 3vw, 40px);
+}
+.portada-pizarra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+  padding-block: clamp(20px, 3vw, 36px) 12px;
+}
+.portada-pregunta {
+  display: grid;
+  gap: 6px;
+}
+.respuesta {
+  font-family: var(--plumon);
+  font-size: clamp(1.1rem, 1rem + 0.6vw, 1.45rem);
+  line-height: 1.35;
+}
+.respuesta.no {
+  color: var(--atraso);
+}
+.respuesta.si {
+  text-decoration: underline 4px var(--cinta);
+  text-underline-offset: 6px;
+}
+.portada .papel {
+  font-size: 1rem;
+  gap: 2px;
+  padding: 10px 6px 4px 12px;
+}
+.portada .papel:not(.fijo) {
+  cursor: grab;
+}
+.portada .papel.fijo {
+  padding-bottom: 10px;
+  background: var(--tinta);
+  color: var(--pizarra);
+}
+.portada .papel.dragging {
+  z-index: 5;
+  position: relative;
+  cursor: grabbing;
+  box-shadow: 0 14px 26px var(--sombra);
+}
+.portada .atrasada {
+  position: relative;
+  z-index: 1;
+}
+.portada .week ul {
+  gap: 12px;
+}
+.portada .espacio {
+  min-height: 84px;
+}
+.papel-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.papel.fijo .papel-pie {
+  min-height: 0;
+}
+.papel-mover {
+  display: flex;
+}
+.papel-mover .icon {
+  color: var(--tinta);
+}
+.portada-nota {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  min-height: 44px;
+}
+/* La bandeja donde se dejan los plumones, bajo la pizarra. */
+.portada-bandeja {
+  max-width: none;
+  padding-inline: max(clamp(16px, 3vw, 40px), (100% - 1360px) / 2 + 40px);
+  padding-block: 20px;
+  border-top: 6px solid var(--marco);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 48px;
+  background: var(--hundido);
+}
+.portada-bandeja > div:first-child {
+  max-width: 62ch;
+  display: grid;
+  gap: 6px;
+}
+.portada-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.portada-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  padding-block: 12px 24px;
+  color: var(--tinta-suave);
+  font-size: 0.93rem;
+}
+.portada-pie a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 1080px) {
+  .portada-bandeja {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .portada .week > ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portada .week > ol > li,
+  .portada .week > ol > .is-today {
+    min-height: 0;
+    padding: 18px 0 16px;
+  }
+  .portada .week > ol > li:first-child {
+    padding-top: 0;
+  }
+  .portada .week > ol > li + li::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 8px;
+    clip-path: none;
+  }
+  .portada .papel:not(.fijo) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: 6px;
+  }
+  .portada .papel > :not(.papel-pie),
+  .papel-pie .quien {
+    grid-column: 1;
+  }
+  .portada .papel:not(.fijo) .papel-pie {
+    display: contents;
+  }
+  .papel-mover {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .portada .week ul {
+    margin-top: 8px;
+  }
+  .portada .espacio {
+    min-height: 40px;
+  }
+  .papel-mover svg {
+    transform: rotate(90deg);
+  }
+  .portada-acciones > .button {
+    flex: 1 1 100%;
+  }
+}

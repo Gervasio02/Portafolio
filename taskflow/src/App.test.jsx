@@ -44,6 +44,29 @@ test("muestra el error comunicado por la API de sesión", async () => {
   );
 });
 
+test("el ingreso muestra los usuarios de demostración y abren su rol", async () => {
+  const user = userEvent.setup();
+  const signIn = vi.fn().mockResolvedValue(undefined);
+  const demo = vi.fn().mockResolvedValue(undefined);
+  render(<AuthPage signIn={signIn} demo={demo} />);
+  await user.click(
+    screen.getByRole("button", { name: "Entrar como administrador" }),
+  );
+  expect(demo).toHaveBeenLastCalledWith("ADMIN");
+  // Escribir el usuario y la clave en el formulario hace lo mismo.
+  expect(screen.getByText("equipo@taskflow.test")).toBeVisible();
+  await user.type(screen.getByLabelText("Correo"), "equipo@taskflow.test");
+  await user.type(screen.getByLabelText("Contraseña"), "Equipo.Demo2026");
+  await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+  expect(demo).toHaveBeenLastCalledWith("USER");
+  expect(signIn).not.toHaveBeenCalled();
+});
+
+test("una invitación pendiente no ofrece usuarios de demostración", () => {
+  render(<AuthPage signIn={vi.fn()} demo={vi.fn()} pendingInvitation="x" />);
+  expect(screen.queryByText("Usuarios de demostración")).toBeNull();
+});
+
 test("filtra texto y prioridad de forma combinada", () => {
   const a = {
     title: "Diseñar",

@@ -32,6 +32,8 @@ test("SLA panel shows real states and persists notification acknowledgement", as
   const open = vi.fn();
   render(<OperationsPanel api={api} openBoard={open} revision={0} />);
   await screen.findByText("Entrega urgente");
+  expect(screen.getByText("1 abierta, 2 terminadas")).toBeVisible();
+  expect(screen.getByText("1 se pasó del plazo")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Abrir tarjeta" }));
   expect(open).toHaveBeenCalledWith("b", "c");
   await userEvent.click(

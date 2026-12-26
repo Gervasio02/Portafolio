@@ -11,6 +11,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// El tablero dice quién tiene la tarjeta atrasada; lo demás es el resumen.
+const detail = {
+  members: [{ id: "ana", name: "Ana Fuentes" }],
+  columns: [{ cards: [{ id: "card-1", assigneeId: "ana" }] }],
+};
+const byPath = (dashboard) =>
+  vi.fn((path) =>
+    path.startsWith("/dashboard") ? dashboard() : Promise.resolve(detail),
+  );
+
 const snapshot = (done) => ({
   asOf: "2026-11-22T15:00:00.000Z",
   totals: {
@@ -54,10 +64,11 @@ const snapshot = (done) => ({
 
 test("shows live aggregate updates without a navigation or a manual refresh", async () => {
   vi.useFakeTimers();
-  const request = vi
+  const dashboard = vi
     .fn()
     .mockResolvedValueOnce(snapshot(0))
     .mockResolvedValue(snapshot(1));
+  const request = byPath(dashboard);
   render(
     <ControlCenter
       api={{ request }}
@@ -68,6 +79,7 @@ test("shows live aggregate updates without a navigation or a manual refresh", as
   );
   await act(async () => {});
   expect(screen.getByText("Incidencia de acceso")).toBeVisible();
+  expect(screen.getByText("Ana Fuentes")).toBeVisible();
   expect(
     screen.getByRole("progressbar", { name: "Avance de Entrega del equipo" }),
   ).toHaveValue(0);
@@ -78,16 +90,18 @@ test("shows live aggregate updates without a navigation or a manual refresh", as
   expect(
     screen.getByRole("progressbar", { name: "Avance de Entrega del equipo" }),
   ).toHaveValue(100);
-  expect(request).toHaveBeenCalledTimes(2);
+  expect(dashboard).toHaveBeenCalledTimes(2);
 });
 
 test("lets a reader navigate to the dashboard board and recover after a failed refresh", async () => {
   const user = userEvent.setup();
-  const request = vi
-    .fn()
-    .mockResolvedValueOnce(snapshot(0))
-    .mockRejectedValueOnce(new Error("Sin conexión"))
-    .mockResolvedValue(snapshot(1));
+  const request = byPath(
+    vi
+      .fn()
+      .mockResolvedValueOnce(snapshot(0))
+      .mockRejectedValueOnce(new Error("Sin conexión"))
+      .mockResolvedValue(snapshot(1)),
+  );
   const openBoard = vi.fn();
   render(
     <ControlCenter
