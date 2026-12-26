@@ -83,10 +83,17 @@ jobs:
           dotnet build diagnostico/Diagnostico.csproj -c Release -f net10.0
           dotnet diagnostico/bin/Release/net10.0/diagnostico.dll .. ../docs/modernizador/evidencia.md
           git diff --exit-code -- ../docs/modernizador/evidencia.md
-      - name: Pruebas del comparador
+      - name: Pruebas del módulo nuevo y del comparador
         run: dotnet test pruebas/Pruebas.csproj -c Release
       - name: Casos grabados, sin tolerancia
         run: dotnet comparador/bin/Release/net10.0/comparador.dll antiguo casos/elegidos.json casos/azar.json
+      - name: El módulo nuevo contra lo grabado
+        run: dotnet comparador/bin/Release/net10.0/comparador.dll nuevo casos/diferencias-aceptadas.json casos/elegidos.json casos/azar.json
+      # Otra semilla en cada ejecución: busca diferencias en créditos que nadie ha revisado.
+      - name: Los dos motores a la vez, con créditos no grabados
+        run: |
+          echo "Semilla: $GITHUB_RUN_ID"
+          dotnet comparador/bin/Release/net10.0/comparador.dll ambos "$GITHUB_RUN_ID"
       - name: El comparador detecta los errores preparados
         run: |
           dotnet comparador/bin/Release/net10.0/comparador.dll errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md

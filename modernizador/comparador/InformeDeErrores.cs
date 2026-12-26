@@ -22,7 +22,7 @@ internal static class InformeDeErrores
         var detalle = new StringBuilder();
         foreach (var error in ErroresPreparados.Lista)
         {
-            var motor = new MotorOpenCbs(error.Nombre, error.Alterar);
+            var motor = new MotorOpenCbs(error.Alterar);
             var enElegidos = Revision.Revisar(motor, elegidos);
             var enMuestra = Revision.Revisar(motor, muestra);
             if (enElegidos.Count == 0)

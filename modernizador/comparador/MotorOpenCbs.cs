@@ -1,34 +1,37 @@
+using Modernizador.Cuotas;
 using Modernizador.Grabador;
 using OpenCBS.Engine;
 using OpenCBS.Engine.Interfaces;
 using OpenCBS.Enums;
+using DiaInhabil = Modernizador.Cuotas.DiaInhabil;
+using DiaInhabilAntiguo = Modernizador.Grabador.DiaInhabil;
 
 namespace Modernizador.Comparador;
 
 /// <summary>
 /// El motor antiguo detrás de <see cref="IMotor"/>. Con una alteración, reemplaza una sola de sus
-/// políticas: así se prueba que el comparador detecta errores de migración antes de que exista el
-/// módulo nuevo. No es apto para dos cálculos a la vez (regla R22 del diagnóstico).
+/// políticas: así se prueba que el comparador detecta errores de migración. No es apto para dos
+/// cálculos a la vez (regla R22 del diagnóstico).
 /// </summary>
-internal sealed class MotorOpenCbs(string nombre, Action<IScheduleConfiguration>? alterar = null) : IMotor
+internal sealed class MotorOpenCbs(Action<IScheduleConfiguration>? alterar = null) : IMotor
 {
     private readonly OctopusScheduleConfigurationFactory _fabrica = MotorAntiguo.CrearFabrica();
 
-    public string Nombre => nombre;
+    public Resultado Calcular(Credito credito) => Calcular(AlAntiguo(credito));
 
-    public Resultado Calcular(Credito credito)
+    public Resultado Calcular(Caso caso)
     {
         try
         {
-            var configuracion = MotorAntiguo.Configurar(Traducir(credito), _fabrica);
+            var configuracion = MotorAntiguo.Configurar(caso, _fabrica);
             alterar?.Invoke(configuracion);
             var cuotas = new ScheduleBuilder().BuildSchedule(configuracion);
-            return new(cuotas.Select(cuota => new Cuota(
+            return new([.. cuotas.Select(cuota => new Cuota(
                 cuota.Number,
                 DateOnly.FromDateTime(cuota.ExpectedDate),
                 cuota.CapitalRepayment.Value,
                 cuota.InterestsRepayment.Value,
-                cuota.OLB.Value)).ToList());
+                cuota.OLB.Value))]);
         }
         catch (Exception error) when (error is ArgumentException or OverflowException)
         {
@@ -36,12 +39,31 @@ internal sealed class MotorOpenCbs(string nombre, Action<IScheduleConfiguration>
         }
     }
 
-    private static Caso Traducir(Credito credito) => new()
+    public static Credito AlNuevo(Caso caso) => new()
     {
-        Tipo = Valor<OLoanTypes>(credito.Tipo, Nombres.De, OLoanTypes.Flat, OLoanTypes.DecliningFixedPrincipal, OLoanTypes.DecliningFixedInstallments),
-        BaseDias = Valor(credito.BaseDias, Nombres.De, Enum.GetValues<OInterestScheme>()),
-        DiaInhabil = Valor(credito.DiaInhabil, Nombres.De, Enum.GetValues<DiaInhabil>()),
-        Ajuste = Valor(credito.Ajuste, Nombres.De, Enum.GetValues<ORoundingType>()),
+        Tipo = Nuevo(Tipos, caso.Tipo),
+        BaseDias = Nuevo(Bases, caso.BaseDias),
+        DiaInhabil = Nuevo(DiasInhabiles, caso.DiaInhabil),
+        Ajuste = Nuevo(Ajustes, caso.Ajuste),
+        Monto = caso.Monto,
+        TasaAnual = caso.TasaAnual,
+        Cuotas = caso.Cuotas,
+        Entrega = DateOnly.FromDateTime(caso.Inicio),
+        PrimerVencimiento = DateOnly.FromDateTime(caso.PrimerVencimiento),
+        Meses = caso.Meses,
+        Dias = caso.Dias,
+        Gracia = caso.Gracia,
+        InteresEnGracia = caso.InteresEnGracia,
+        PrimerInteresReal = caso.PrimerInteresReal,
+        Decimales = caso.Decimales,
+    };
+
+    private static Caso AlAntiguo(Credito credito) => new()
+    {
+        Tipo = Tipos[credito.Tipo],
+        BaseDias = Bases[credito.BaseDias],
+        DiaInhabil = DiasInhabiles[credito.DiaInhabil],
+        Ajuste = Ajustes[credito.Ajuste],
         Monto = credito.Monto,
         TasaAnual = credito.TasaAnual,
         Cuotas = credito.Cuotas,
@@ -55,11 +77,35 @@ internal sealed class MotorOpenCbs(string nombre, Action<IScheduleConfiguration>
         Decimales = credito.Decimales,
     };
 
-    private static T Valor<T>(string nombre, Func<T, string> nombrar, params T[] opciones)
+    private static readonly Dictionary<TipoDeCredito, OLoanTypes> Tipos = new()
     {
-        foreach (var opcion in opciones)
-            if (nombrar(opcion) == nombre)
-                return opcion;
-        throw new InvalidDataException("Opción desconocida: " + nombre);
-    }
+        [TipoDeCredito.InteresPlano] = OLoanTypes.Flat,
+        [TipoDeCredito.CapitalFijo] = OLoanTypes.DecliningFixedPrincipal,
+        [TipoDeCredito.CuotaFija] = OLoanTypes.DecliningFixedInstallments,
+    };
+
+    private static readonly Dictionary<BaseDeDias, OInterestScheme> Bases = new()
+    {
+        [BaseDeDias.RealReal] = OInterestScheme.ActualActual,
+        [BaseDeDias.Real360] = OInterestScheme.Actual360,
+        [BaseDeDias.TreintaReal] = OInterestScheme.ThirtyActual,
+        [BaseDeDias.Treinta360] = OInterestScheme.Thirty360,
+    };
+
+    private static readonly Dictionary<DiaInhabil, DiaInhabilAntiguo> DiasInhabiles = new()
+    {
+        [DiaInhabil.NoMover] = DiaInhabilAntiguo.NoMover,
+        [DiaInhabil.Adelantar] = DiaInhabilAntiguo.Antes,
+        [DiaInhabil.Atrasar] = DiaInhabilAntiguo.Despues,
+    };
+
+    private static readonly Dictionary<AjusteFinal, ORoundingType> Ajustes = new()
+    {
+        [AjusteFinal.UltimaCuota] = ORoundingType.End,
+        [AjusteFinal.PrimeraCuota] = ORoundingType.Begin,
+        [AjusteFinal.Aproximado] = ORoundingType.Approximate,
+    };
+
+    private static TNuevo Nuevo<TNuevo, TAntiguo>(Dictionary<TNuevo, TAntiguo> pares, TAntiguo valor) where TNuevo : notnull =>
+        pares.Single(par => EqualityComparer<TAntiguo>.Default.Equals(par.Value, valor)).Key;
 }

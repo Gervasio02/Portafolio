@@ -3,19 +3,20 @@
 Toma el módulo que calcula las cuotas de un crédito en OpenCBS Desktop (C#, .NET Framework 4.0) para
 llevarlo a .NET 10 y demostrar, caso por caso, que da los mismos resultados.
 
-Estado: **etapa 3, casos y comparador**. Todavía no hay módulo nuevo ni página web. El plan
+Estado: **etapa 4, módulo nuevo**. Todavía no hay página web. El plan
 completo está en la [propuesta](../docs/modernizador/propuesta.md); los resultados, en la
-[etapa 1](../docs/modernizador/etapa-1.md), el [diagnóstico](../docs/modernizador/diagnostico.md) y la
-[etapa 3](../docs/modernizador/etapa-3.md).
+[etapa 1](../docs/modernizador/etapa-1.md), el [diagnóstico](../docs/modernizador/diagnostico.md), la
+[etapa 3](../docs/modernizador/etapa-3.md) y la [etapa 4](../docs/modernizador/etapa-4.md).
 
 | Carpeta | Contenido |
 | --- | --- |
 | `antiguo/` | Código original de OpenCBS sin modificar, su licencia y los proyectos que lo compilan ([origen](antiguo/ORIGEN.md)) |
+| `nuevo/` | El mismo cálculo en .NET 10, sin dependencias del código antiguo |
 | `grabador/` | Consola que calcula créditos ficticios con el motor antiguo y guarda cada cuota sin redondear |
 | `diagnostico/` | Consola que ejecuta un caso por cada regla encontrada y genera la [evidencia](../docs/modernizador/evidencia.md) |
-| `casos/` | 217 créditos elegidos y 2.000 al azar, con las cuotas que calculó el sistema antiguo. Los graba `grabador/`: no se editan a mano |
+| `casos/` | 232 créditos elegidos y 2.000 al azar, con las cuotas que calculó el sistema antiguo. Los graba `grabador/`: no se editan a mano. `diferencias-aceptadas.json` sí se edita, solo con aprobación de una persona |
 | `comparador/` | Consola que compara cuota por cuota contra `casos/`, sin tolerancia, y se prueba con [cuatro errores preparados](../docs/modernizador/errores-preparados.md) |
-| `pruebas/` | Pruebas del comparador y del lector de casos |
+| `pruebas/` | Pruebas del módulo nuevo, del comparador y del lector de casos |
 
 ## Ejecutar
 
@@ -26,9 +27,14 @@ Requiere el SDK de .NET 10. Las referencias de .NET Framework se descargan de Nu
 dotnet build antiguo/motor/OpenCBS.Engine.csproj -c Release
 dotnet build grabador/Grabador.csproj -c Release
 dotnet test pruebas/Pruebas.csproj -c Release
+dotnet run --project comparador -c Release -- nuevo casos/diferencias-aceptadas.json casos/elegidos.json casos/azar.json
+dotnet run --project comparador -c Release -- ambos 2027
 dotnet run --project comparador -c Release -- antiguo casos/elegidos.json casos/azar.json
 dotnet run --project comparador -c Release -- errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md
 ```
+
+`nuevo` y `antiguo` comparan cada motor con lo grabado. `ambos` calcula con los dos a la vez la malla completa y
+otros 2.000 créditos al azar; el número es la semilla.
 
 Para volver a grabar los casos (solo en Windows, con .NET Framework). Si no cambiaron, git no muestra diferencias:
 

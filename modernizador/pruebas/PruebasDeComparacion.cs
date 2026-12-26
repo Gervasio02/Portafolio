@@ -1,4 +1,5 @@
 using Modernizador.Comparador;
+using Modernizador.Cuotas;
 
 namespace Modernizador.Pruebas;
 
