@@ -5,6 +5,7 @@ using OpenCBS.CoreDomain.Contracts.Loans;
 using OpenCBS.CoreDomain.Contracts.Loans.Installments;
 using OpenCBS.CoreDomain.Products;
 using OpenCBS.Engine;
+using OpenCBS.Engine.Interfaces;
 using OpenCBS.Enums;
 using OpenCBS.Shared;
 using OpenCBS.Shared.Settings;
@@ -17,12 +18,17 @@ namespace Modernizador.Grabador
     /// </summary>
     internal static class MotorAntiguo
     {
-        private const string Clave = "modernizador";
+        public const string Clave = "modernizador";
 
         // Una sola para todos los casos, igual que LoanServices en la aplicación original.
         private static readonly OctopusScheduleConfigurationFactory Fabrica = CrearFabrica();
 
         public static List<Installment> Calcular(Caso caso)
+        {
+            return new ScheduleBuilder().BuildSchedule(Configurar(caso, Fabrica));
+        }
+
+        public static IScheduleConfiguration Configurar(Caso caso, OctopusScheduleConfigurationFactory fabrica)
         {
             var ajustes = ApplicationSettings.GetInstance(Clave);
             ajustes.UpdateParameter(OGeneralSettings.DONOTSKIPWEEKENDSININSTALLMENTSDATE, caso.DiaInhabil == DiaInhabil.NoMover);
@@ -49,15 +55,14 @@ namespace Modernizador.Grabador
                 },
             };
 
-            var configuracion = Fabrica
+            return fabrica
                 .Init()
                 .WithLoan(credito)
                 .Finish()
                 .GetConfiguration();
-            return new ScheduleBuilder().BuildSchedule(configuracion);
         }
 
-        private static OctopusScheduleConfigurationFactory CrearFabrica()
+        public static OctopusScheduleConfigurationFactory CrearFabrica()
         {
             var calendario = NonWorkingDateSingleton.GetInstance(Clave);
             calendario.WeekEndDay1 = (int)DayOfWeek.Saturday;

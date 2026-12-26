@@ -2,9 +2,9 @@ name: Modernizador
 on:
   workflow_dispatch:
   push:
-    paths: ["modernizador/**", ".github/workflows/modernizador.yml"]
+    paths: ["modernizador/**", "docs/modernizador/**", ".github/workflows/modernizador.yml"]
   pull_request:
-    paths: ["modernizador/**", ".github/workflows/modernizador.yml"]
+    paths: ["modernizador/**", "docs/modernizador/**", ".github/workflows/modernizador.yml"]
 permissions:
   contents: read
 env:
@@ -28,6 +28,12 @@ jobs:
       - run: dotnet build antiguo/motor/OpenCBS.Engine.csproj -c Release
       - run: dotnet build grabador/Grabador.csproj -c Release -f net48
       - run: ./grabador/bin/Release/net48/grabador.exe resultados/referencia.txt
+      - name: Reglas del diagnóstico en .NET Framework
+        run: |
+          dotnet build diagnostico/Diagnostico.csproj -c Release -f net48
+          ./diagnostico/bin/Release/net48/diagnostico.exe .. ../docs/modernizador/evidencia.md
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git diff --exit-code -- ../docs/modernizador/evidencia.md
       - uses: actions/upload-artifact@v4
         with:
           name: referencia
@@ -65,3 +71,8 @@ jobs:
             exit 1
           fi
           echo "Iguales: $(grep -c '^#' resultados/linux.txt) casos" >> "$GITHUB_STEP_SUMMARY"
+      - name: Reglas del diagnóstico en .NET 10
+        run: |
+          dotnet build diagnostico/Diagnostico.csproj -c Release -f net10.0
+          dotnet diagnostico/bin/Release/net10.0/diagnostico.dll .. ../docs/modernizador/evidencia.md
+          git diff --exit-code -- ../docs/modernizador/evidencia.md
