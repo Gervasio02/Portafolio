@@ -77,7 +77,7 @@ valores nuevos: los usuarios de demo vuelven a iniciar sesión y nada más.
 | Snake | `database-url`, `access-secret` |
 | Interrogatorio | `database-url`, `jwt-secret` |
 | Laboratorios | Clave del panel, clave del asistente y base de visitas; llegan desde los secretos de GitHub |
-| BodegaNet, Control de Flota, Modernizador | Ninguno |
+| BodegaNet, Rentacar, Modernizador | Ninguno |
 
 Para generar uno nuevo:
 

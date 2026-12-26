@@ -24,7 +24,7 @@ window.crearAgente = ({ base, mensajes, burbuja, cerrar, api, enProduccion }) =>
     ["TaskFlow", "taskflow/index.html#demo", /task ?flow|tableros/],
     ["ReservaYa", "reservaya/index.html#demo", /reserva|canchas/],
     ["BodegaNet", "bodeganet/index.html", /bodega/],
-    ["Control de Flota", "casos/flota/index.html", /flota/],
+    ["Rentacar", "casos/flota/index.html", /flota|rentacar|arriendo de autos/],
     ["Caja", "casos/caja/index.html", /\bcaja\b|punto de venta/],
     ["Interrogatorio", "interrogatorio/index.html", /interrogatorio/],
     ["Snake", "index.html#snake", /snake|serpiente/],

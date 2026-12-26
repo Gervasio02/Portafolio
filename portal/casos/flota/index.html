@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Caso de estudio de Control de Flota: portal para administrar vehículos, conductores, mantenciones, gastos y vencimientos, con roles y seguridad en el servidor. Node.js 24 y SQLite sin dependencias.">
+  <meta name="description" content="Caso de estudio de Rentacar: portal para arrendar y vender autos, con catálogo, cotizaciones, pago simulado, entregas y control de la flota. Node.js 24 y SQLite.">
   <meta name="theme-color" content="#0b0812">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="canonical" href="https://gervasio.sbs/casos/flota/">
-  <meta property="og:title" content="Caso: Control de Flota · Gervasio Torres">
-  <meta property="og:description" content="Un portal de flota hecho de punta a punta: roles, vencimientos, mantenciones y gastos, con Node.js 24 y SQLite.">
+  <meta property="og:title" content="Caso: Rentacar · Gervasio Torres">
+  <meta property="og:description" content="Arriendo y venta de autos de punta a punta: el cliente cotiza y paga; la empresa publica, entrega y cuida su flota.">
   <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/flota/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
-  <meta property="og:image" content="https://gervasio.sbs/capturas/flota-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Panel de Control de Flota con una flota ficticia"><meta name="twitter:card" content="summary_large_image">
-  <title>Caso: Control de Flota · Gervasio Torres</title>
+  <meta property="og:image" content="https://gervasio.sbs/capturas/rentacar-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Portada de Rentacar con un auto en 3D y su buscador"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Rentacar · Gervasio Torres</title>
   <link rel="stylesheet" href="../../fuentes/fuentes.css">
   <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../proyectos.css">
   <link rel="stylesheet" href="../../tema.css">
   <link rel="stylesheet" href="../casos.css">
   <link rel="stylesheet" href="../../tema-claro.css" />
@@ -39,47 +40,54 @@
   <main class="shell caso" id="contenido">
     <section class="caso-lead">
       <p class="eyebrow">Caso de estudio · Proyecto propio</p>
-      <h1>Control de Flota</h1>
-      <p class="project-summary">Un portal para que una empresa con decenas de vehículos sepa qué tiene, quién lo maneja, qué vence y cuánto gasta, sin planillas sueltas. Lo diseñé, programé y desplegué completo.</p>
-      <p class="caso-acciones" id="caso-flota-acciones"><a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Abrir la demo <span class="estado" data-estado></span></a><a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
-      <p class="caso-nota">La demo usa una flota ficticia: patentes, conductores y montos inventados. Recibes una copia privada y eliges con cuál de los tres perfiles entrar.</p>
+      <h1>Rentacar</h1>
+      <p class="project-summary">Un portal para arrendar y vender autos: el cliente cotiza, paga y descarga su comprobante; la empresa publica, coordina entregas y cuida la flota. Lo diseñé, programé y publiqué completo.</p>
+      <p class="caso-acciones" id="caso-flota-acciones"><a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Abrir la demo <span class="estado" data-estado></span></a><a href="#usuarios">Usuarios para probar</a><a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
+      <p class="caso-nota">Los autos, precios, personas y pagos son de ejemplo. Recibes una copia privada: nadie más ve lo que haces.</p>
     </section>
 
-    <section class="caso-cifras" aria-label="Datos del proyecto">
-      <p><strong>3</strong><span>roles con permisos validados en el servidor</span></p>
-      <p><strong>1</strong><span>dependencia externa (correo); el resto es Node.js</span></p>
-      <p><strong>4</strong><span>documentos con vencimiento por vehículo</span></p>
-      <p><strong>6</strong><span>categorías de gasto con reportes</span></p>
+    <section id="usuarios" class="project-users" aria-labelledby="users-title">
+      <h2 id="users-title">Usuarios para probar</h2>
+      <p>Cada cuenta trae su guía paso a paso. También puedes recorrer el catálogo y cotizar sin cuenta. Tu copia es temporal: se borra tras un rato sin uso.</p>
+      <ul>
+        <li><h3>Administrador</h3><p>Publica autos, responde cotizaciones, coordina entregas y revisa qué vence en la flota.</p><dl><div><dt>Usuario</dt><dd>administrador</dd></div><div><dt>Clave</dt><dd>Admin-Rentacar-2026</dd></div></dl></li>
+        <li><h3>Cliente con un arriendo en curso</h3><p>Tiene cotizaciones, un arriendo en curso y comprobantes para descargar.</p><dl><div><dt>Usuario</dt><dd>cliente</dd></div><div><dt>Clave</dt><dd>Cliente-Rentacar-2026</dd></div></dl></li>
+        <li><h3>Cliente recién registrado</h3><p>Parte de cero, para vivir la primera cotización completa.</p><dl><div><dt>Usuario</dt><dd>cliente.nuevo</dd></div><div><dt>Clave</dt><dd>Nuevo-Rentacar-2026</dd></div></dl></li>
+      </ul>
+      <a class="hero-link" href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/acceso" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Ir a la pantalla de ingreso <span class="estado" data-estado></span></a>
     </section>
 
     <section class="caso-bloque"><h2>El punto de partida</h2>
-      <p>La flota se llevaba en planillas: el permiso de circulación o la revisión técnica vencían sin aviso, los gastos no se podían comparar por vehículo y nadie sabía qué unidad estaba en taller.</p></section>
+      <p>Partió como Control de Flota, un registro interno de vehículos, gastos y vencimientos. Pero una empresa de arriendo también necesita que el cliente encuentre el auto, sepa cuánto cuesta y reserve sin llamar. Uní las dos partes en un solo sistema.</p></section>
+
+    <figure class="caso-figura"><img src="../../capturas/rentacar-panel-1200.webp" srcset="../../capturas/rentacar-panel-720.webp 720w, ../../capturas/rentacar-panel-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="890" alt="Panel de Rentacar: los autos que hoy hay que recibir y entregar, y los papeles por completar" loading="lazy" decoding="async"><figcaption>El panel del administrador, con lo que hay que resolver hoy.</figcaption></figure>
 
     <section class="caso-bloque"><h2>Qué hace</h2>
       <ul class="caso-lista">
-        <li><strong>Vehículos y conductores:</strong> patente, tipo, combustible, propiedad (propio, leasing o arrendado), estado y licencia del conductor con su vencimiento.</li>
-        <li><strong>Vencimientos:</strong> permiso de circulación, SOAP, revisión técnica y seguro, con alertas antes de que venzan y una agenda a 60 días.</li>
-        <li><strong>Odómetro, mantenciones y gastos:</strong> combustible, neumáticos, reparaciones y más, con gráficos por categoría y por vehículo.</li>
-        <li><strong>Incidentes:</strong> multas, siniestros, fallas y robos, con su historial.</li>
-        <li><strong>Importación CSV:</strong> una patente existente se actualiza; las filas con error no se guardan y se explican.</li>
-        <li><strong>Tema claro u oscuro</strong> que se recuerda entre la portada, el acceso y el panel.</li>
+        <li><strong>Un arriendo, cuatro papeles:</strong> cotización, comprobante, acta de entrega y acta de devolución, a la vista del cliente y de la empresa.</li>
+        <li><strong>Catálogo:</strong> búsqueda para arrendar o comprar, por comuna y fechas. Los autos se agrupan por uso y muestran el total por los días elegidos.</li>
+        <li><strong>Cotización y pago:</strong> el cliente recibe un precio con plazo, paga en simulado y descarga su comprobante.</li>
+        <li><strong>Cuenta del cliente:</strong> sus cotizaciones, arriendos y comprobantes en un solo lugar.</li>
+        <li><strong>Operación:</strong> publicaciones, pedidos, entregas, devoluciones y soporte.</li>
+        <li><strong>Flota:</strong> conductores, kilometraje, mantenciones, gastos, incidentes y alertas de permiso, SOAP, revisión técnica y seguro.</li>
+        <li><strong>Apariencia por temporada:</strong> el sitio cambia en Navidad, Año Nuevo o Fiestas Patrias, y se puede volver al diseño habitual.</li>
       </ul></section>
 
     <section class="caso-bloque"><h2>Decisiones técnicas</h2>
       <div class="caso-decisiones">
-        <article><h3>SQLite integrado en Node.js</h3><p>Usé <code>node:sqlite</code> de Node.js 24 en modo WAL: cero servidores de base que mantener para una empresa mediana, y respaldos con un comando. Descarté PostgreSQL para la primera versión por costo de operación.</p></article>
-        <article><h3>Permisos en el servidor, no en la pantalla</h3><p>Administrador, Operador y Consulta. Cada ruta comprueba el rol; ocultar un botón no basta. Los avisos de permiso dicen qué rol puede hacer la acción.</p></article>
-        <article><h3>Cuentas sin contraseñas por correo</h3><p>El administrador enrola con un enlace privado de un solo uso; la persona elige su contraseña y luego se aprueba su rol. Con correo activo, hay verificación y recuperación.</p></article>
-        <article><h3>Defensa contra bots y abusos</h3><p>Verificación invisible de humano (Turnstile) en acceso, registro y recuperación, cabeceras de seguridad estrictas y pruebas automáticas de seguridad.</p></article>
+        <article><h3>Un auto no se promete dos veces</h3><p>La cotización tiene plazo y la orden de pago vence antes de que el auto se libere. Si queda muy poco tiempo, el pago ni siquiera empieza.</p></article>
+        <article><h3>Permisos en el servidor</h3><p>Cada ruta comprueba quién pide y qué le pertenece. Ocultar un botón no basta: un cliente no puede leer el pedido de otro.</p></article>
+        <article><h3>SQLite integrado en Node.js</h3><p>Usé <code>node:sqlite</code> de Node.js 24 y una sola dependencia externa, para el correo. Es menos que mantener, a cambio de correr en un solo servidor.</p></article>
+        <article><h3>Una copia por visitante</h3><p>En la demo todo vive en memoria y cada persona trabaja en su propia copia. Los correos no salen: se leen dentro de la misma página.</p></article>
       </div></section>
 
     <section class="caso-bloque"><h2>Despliegue</h2>
-      <p>Lo preparé para un servidor propio con Docker Compose y Caddy (HTTPS automático), con scripts de instalación, actualización desde GitHub y respaldos. Para este portafolio la publiqué en Azure Container Apps junto a mis otras apps, con datos ficticios en una copia privada por visitante.</p></section>
+      <p>En diciembre de 2026 lo publiqué en un servidor propio con Docker y HTTPS. La demo de este portafolio corre en Azure Container Apps, junto a mis otras apps.</p></section>
 
-    <section class="caso-bloque"><h2>Qué mejoraría</h2>
-      <ul class="caso-lista"><li>Pruebas de punta a punta con navegador para los flujos de cuenta.</li><li>Recordatorios de vencimiento por correo programados.</li><li>Exportar el historial de cada vehículo a PDF.</li></ul></section>
+    <section class="caso-bloque"><h2>Qué falta y qué mejoraría</h2>
+      <ul class="caso-lista"><li>Mercado Pago y Flow están integrados en el código, pero no los validé con cobros reales.</li><li>Pruebas de punta a punta en navegador para cotizar y pagar.</li><li>Recordatorios de vencimiento por correo programados.</li></ul></section>
   </main>
 
-  <footer class="shell footer"><span>Caso Control de Flota · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+  <footer class="shell footer"><span>Caso Rentacar · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
 </body>
 </html>

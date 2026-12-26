@@ -491,7 +491,7 @@ intenciones:
     respuesta: >-
       Sí, cada proyecto tiene pruebas automáticas que corren en cada cambio:
       96 % de cobertura en la API de TaskFlow, 97 % en el backend de
-      ReservaYa, 312 pruebas en el backend de Interrogatorio y pruebas de
+      ReservaYa, 319 pruebas en el backend de Interrogatorio y pruebas de
       punta a punta con Playwright en TiendaNova y en este portafolio. Uso
       Jest, Vitest, pytest y Playwright.
     sugerencias: [devops, buenas_practicas]
@@ -606,8 +606,8 @@ intenciones:
       Tengo aplicaciones completas con demo pública: TaskFlow (Kanban para
       equipos), ReservaYa (reserva de canchas), TiendaNova (comercio
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
-      (juego de deducción), BodegaNet (inventario y kardex en .NET) y Control
-      de Flota (vehículos, vencimientos y gastos con Node.js), más tres
+      (juego de deducción), BodegaNet (inventario y kardex en .NET) y Rentacar
+      (arriendo y venta de autos con Node.js), más tres
       herramientas en FastAPI: DataLab, DocFlow y CloudOps. También puede
       probar el [Laboratorio de IA](laboratorio-ia/). Los doce proyectos
       están en el [catálogo](proyectos/).
@@ -655,8 +655,8 @@ intenciones:
       - ¿qué fue lo difícil en taskflow?
     respuesta: >-
       TaskFlow es un tablero Kanban para equipos que preparan entregas y
-      atienden incidentes; el panel muestra lo atrasado según el SLA de cada
-      tarjeta. Lo difícil fue que el orden no se rompa cuando dos personas
+      atienden incidentes; la semana parte por lo atrasado, lo que vence
+      hoy y quién lo tiene. Lo difícil fue que el orden no se rompa cuando dos personas
       mueven tarjetas a la vez: las reordeno en una transacción en PostgreSQL
       y los permisos (dueño, editor, lector) se validan en la API. Hecho con
       React, Express, Prisma y PostgreSQL. [Ver TaskFlow](taskflow/).
@@ -676,7 +676,8 @@ intenciones:
       - proyecto con fastapi
     respuesta: >-
       ReservaYa reserva canchas deportivas con tarifas según el horario,
-      comprobante, cancelación y un panel de ocupación. Lo difícil: dos
+      comprobante y cancelación; el dueño ve en recepción quién llega y qué
+      turnos quedan libres. Lo difícil: dos
       personas confirman el mismo turno en el mismo segundo. Una restricción
       en la base garantiza que solo una se lo quede y la otra recibe un
       mensaje claro; además cuidé las fechas con la zona horaria de Chile.
@@ -697,8 +698,9 @@ intenciones:
       - ¿sabes hacer una tienda?
       - proyecto con next.js
     respuesta: >-
-      TiendaNova es una tienda con catálogo, variantes, pedidos y
-      devoluciones, más un panel del dueño que se prueba sin registro (los pagos son simulados). Lo
+      TiendaNova es una tienda de artículos de escritorio: los pruebas en una
+      mesa a escala para ver si caben y luego los compras. Tiene pedidos,
+      devoluciones y un panel del dueño que se prueba sin registro (los pagos son simulados). Lo
       difícil fue el doble clic en «pagar»: el checkout es idempotente y el
       stock se descuenta en la misma transacción, así nunca se cobra dos
       veces ni se vende más de lo que hay. Hecho con Next.js, Auth.js, Prisma
@@ -742,7 +744,7 @@ intenciones:
       pruebas, interrogas sospechosos y buscas contradicciones. Lo difícil
       fue que la solución no se filtre: el caso se genera en el servidor a
       partir de una semilla y la API solo entrega lo que ya descubriste.
-      Tiene límites de peticiones y 312 pruebas en el backend. Hecho con
+      Tiene límites de peticiones y 319 pruebas en el backend. Hecho con
       React, FastAPI y SQLAlchemy. [Ver Interrogatorio](interrogatorio/).
     sugerencias: [laboratorios, buenas_practicas]
 
@@ -762,11 +764,11 @@ intenciones:
       - extracción de facturas
       - monitoreo
     respuesta: >-
-      Son tres herramientas que comparten un servidor FastAPI: DataLab limpia
-      archivos CSV y Excel y muestra la calidad de cada columna; DocFlow
+      Son tres herramientas que comparten un servidor FastAPI: DataLab ordena
+      planillas CSV y Excel y explica cada celda que no calza; DocFlow
       extrae datos de facturas ficticias (texto, PDF u OCR) y exige revisión
       humana antes de aprobar; CloudOps mide si las apps del portafolio
-      responden y registra incidentes. Cada visitante entra con una sesión
+      responden y lo anota en un libro de turno. Cada visitante entra con una sesión
       temporal que se borra a las 24 horas.
     sugerencias: [backend, devops]
 
@@ -1235,30 +1237,32 @@ intenciones:
       negativo aunque lleguen dos salidas a la vez: concurrencia optimista
       dentro de una transacción con reintentos y una restricción en la base;
       una prueba lanza 10 salidas simultáneas y comprueba que solo pasan las
-      que caben. [Ver BodegaNet](bodeganet/) (entras como invitado a una copia privada y puedes probar los tres roles).
+      que caben. [Ver BodegaNet](bodeganet/) (eliges un usuario de demostración y recibes una copia privada para probar los tres roles).
     sugerencias: [concurrencia, otros_lenguajes]
 
   - id: flota
-    boton: "¿Qué es Control de Flota?"
-    boton_informal: "¿Qué es Control de Flota?"
-    claves: [control de flota, flota, vehículos, vehiculos, patentes, conductores, mantenciones, vencimientos, soap, revisión técnica, permiso de circulación, node sqlite]
+    boton: "¿Qué es Rentacar?"
+    boton_informal: "¿Qué es Rentacar?"
+    claves: [rentacar, arriendo de autos, venta de autos, control de flota, flota, vehículos, vehiculos, autos, cotización de arriendo, conductores, mantenciones, vencimientos, soap, revisión técnica, permiso de circulación, node sqlite]
     ejemplos:
+      - ¿qué es rentacar?
       - ¿qué es control de flota?
-      - háblame de la app de flota
+      - háblame de la app de arriendo de autos
       - ¿tienes un proyecto de vehículos?
       - ¿cómo controlas los vencimientos de los autos?
-      - la app de los vehículos
+      - la app de los autos
       - ¿usaste node:sqlite?
       - ¿qué hace la app de flota?
-      - proyecto de conductores y mantenciones
+      - una página para arrendar autos
     respuesta: >-
-      Control de Flota es un portal para administrar vehículos, conductores,
-      kilometraje, mantenciones, gastos e incidentes, con alertas de permiso de
-      circulación, SOAP, revisión técnica y seguro. Lo hice completo con
-      Node.js 24 y SQLite integrado (una sola dependencia externa), roles
-      Administrador, Operador y Consulta validados en el servidor y Turnstile
-      contra bots. La demo usa una flota ficticia: recibes una copia privada y eliges el perfil.
-      [Ver el caso](casos/flota/).
+      Rentacar es un portal para arrendar y vender autos. El cliente busca,
+      cotiza por fechas y comuna, paga en simulado y descarga su comprobante;
+      la empresa administra publicaciones, pedidos, entregas, soporte y la
+      flota, con mantenciones, gastos y alertas de documentos. Reemplaza a
+      Control de Flota, mi versión anterior. Lo hice completo con Node.js 24
+      y SQLite integrado, con permisos validados en el servidor. La demo usa
+      datos ficticios: recibes una copia privada y puedes entrar como
+      administrador o como cliente. [Ver el caso](casos/flota/).
     sugerencias: [proyectos, a_pedido]
 
   - id: caja

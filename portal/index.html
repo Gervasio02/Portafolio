@@ -126,7 +126,7 @@
         <p><strong>11</strong><span>proyectos publicados</span></p>
         <p><strong>96 %</strong><span>cobertura de la API de TaskFlow</span></p>
         <p><strong>97 %</strong><span>cobertura del backend de ReservaYa</span></p>
-        <p><strong>312</strong><span>pruebas en el backend de Interrogatorio</span></p>
+        <p><strong>319</strong><span>pruebas en el backend de Interrogatorio</span></p>
       </section>
 
       <!-- ============ SEGÚN LO QUE NECESITAS ============ -->
@@ -139,7 +139,7 @@
           <li><a href="#bodeganet"><strong>El stock no cuadra</strong><span>Entradas, salidas y traslados con historial por producto y aviso de reposición.</span><em>BodegaNet</em></a></li>
           <li><a href="#reservaya"><strong>Las horas se topan</strong><span>Reservas en línea en las que dos personas no pueden tomar el mismo turno.</span><em>ReservaYa</em></a></li>
           <li><a href="#tiendanova"><strong>Quiero vender en línea</strong><span>Catálogo, carrito y pedidos, con el inventario siempre al día.</span><em>TiendaNova</em></a></li>
-          <li><a href="#flota"><strong>Se me vencen los papeles</strong><span>Vehículos, mantenciones y gastos, con aviso antes de cada vencimiento.</span><em>Control de Flota</em></a></li>
+          <li><a href="#flota"><strong>Arriendo mis autos a mano</strong><span>Catálogo, cotizaciones, pagos y entregas, con aviso antes de que venza un documento.</span><em>Rentacar</em></a></li>
           <li><a href="#taskflow"><strong>No sé en qué va el equipo</strong><span>Tareas, responsables y plazos en un tablero, y un panel con lo atrasado.</span><em>TaskFlow</em></a></li>
           <li><a href="casos/automatizacion/"><strong>Repetimos lo mismo a diario</strong><span>Un bot que hace la tarea completa y deja registro de lo que descargó.</span><em>Caso con simulación</em></a></li>
         </ul>
@@ -162,7 +162,7 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/taskflow-720.webp 720w, capturas/taskflow-1000.webp 1000w, capturas/taskflow-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/taskflow.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Centro de control de TaskFlow con las entregas de la semana, las tarjetas atrasadas y los avisos de plazo" />
+              <img src="capturas/taskflow.png" width="1440" height="1068" loading="lazy" decoding="async" alt="La semana en TaskFlow: lo atrasado pegado a hoy y las entregas de cada día, con quién las tiene" />
             </picture>
           </figure>
           <div class="proyecto-texto">
@@ -170,10 +170,9 @@
             <h3>TaskFlow</h3>
             <p class="resumen">
               Un tablero Kanban para equipos que preparan entregas y atienden
-              incidentes. El panel de control muestra lo atrasado y lo que
-              está por vencer según el SLA de cada tarjeta. Entras a una copia
-              privada que puedes editar por 24 horas, también como
-              administrador.
+              incidentes. La semana parte por lo atrasado, lo que vence hoy y
+              quién lo tiene. Entras a una copia privada por 24 horas, como
+              integrante o administrador, con una guía para cada uno.
             </p>
             <h4>Lo difícil</h4>
             <p>
@@ -195,7 +194,7 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/bodeganet-720.webp 720w, capturas/bodeganet-1000.webp 1000w, capturas/bodeganet-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/bodeganet.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Inventario de BodegaNet: unidades de cada producto por bodega y cuánto falta para reponer" />
+              <img src="capturas/bodeganet.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Inicio de BodegaNet: lo que hay que reponer y las bodegas dibujadas como estanterías" />
             </picture>
           </figure>
           <div class="proyecto-texto">
@@ -204,8 +203,8 @@
             <p class="resumen">
               Consulta qué hay en cada bodega, registra entradas, salidas y
               traslados, y revisa qué productos necesitan reposición. Recibes
-              una copia privada para probar los tres roles, incluido el de
-              administrador.
+              una copia privada para probar los tres roles, cada uno con su
+              guía.
             </p>
             <h4>Lo difícil</h4>
             <p>
@@ -227,29 +226,28 @@
         <article class="proyecto" id="flota" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">
           <figure class="proyecto-img">
             <picture>
-              <source type="image/webp" srcset="capturas/flota-720.webp 720w, capturas/flota-1000.webp 1000w, capturas/flota-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/flota.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Panel de Control de Flota con lo que hay que hacer hoy, el semáforo de vehículos y los próximos vencimientos de una flota ficticia" />
+              <source type="image/webp" srcset="capturas/rentacar-720.webp 720w, capturas/rentacar-1000.webp 1000w, capturas/rentacar-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
+              <img src="capturas/rentacar.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Portada de Rentacar con el buscador para arrendar o comprar por lugar de entrega y fechas" />
             </picture>
           </figure>
           <div class="proyecto-texto">
-            <p class="proyecto-meta"><span>Gestión de flota</span><span class="estado" data-estado></span></p>
-            <h3>Control de Flota</h3>
+            <p class="proyecto-meta"><span>Arriendo y venta de autos</span><span class="estado" data-estado></span></p>
+            <h3>Rentacar</h3>
             <p class="resumen">
-              Lleva el registro de vehículos, conductores, kilometraje,
-              mantenciones, gastos e incidentes, y avisa antes de que venzan el
-              permiso de circulación, el SOAP, la revisión técnica o el seguro.
-              Es un proyecto propio que construí completo; aquí corre con una
-              flota ficticia, solo tuya, y eliges con cuál de los tres perfiles
-              entrar.
+              El cliente busca un auto, cotiza por fechas y comuna, paga y
+              descarga su comprobante. La empresa publica los vehículos,
+              responde cotizaciones, coordina entregas y cuida la flota:
+              mantenciones, gastos y documentos por vencer. Lo diseñé, programé
+              y publiqué completo; aquí corre con autos, precios y pagos de
+              ejemplo, en una copia solo tuya.
             </p>
             <h4>Lo difícil</h4>
             <p>
-              Mantenerlo simple de operar: usa el SQLite que trae Node.js 24 y
-              una sola dependencia externa. Los roles (Administrador, Operador y
-              Consulta) se validan en el servidor, las sesiones van en cookies
-              HttpOnly y el acceso tiene Turnstile y límite de intentos.
+              Que un auto no se prometa dos veces: la cotización tiene plazo y
+              el pago vence antes de que el vehículo se libere. Además, cada
+              cuenta ve solo lo suyo, y eso se comprueba en el servidor.
             </p>
-            <ul class="stack"><li>Node.js 24</li><li>node:sqlite</li><li>Docker</li><li>Turnstile</li></ul>
+            <ul class="stack"><li>Node.js 24</li><li>node:sqlite</li><li>Three.js</li><li>Docker</li></ul>
             <p class="links">
               <a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
               <a href="casos/flota/">Cómo funciona</a>
@@ -262,16 +260,17 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/reservaya-cancha-720.webp 720w, capturas/reservaya-cancha-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/reservaya-cancha.png" width="1440" height="1117" loading="lazy" decoding="async" alt="Turnos libres por hora de cada cancha en ReservaYa" />
+              <img src="capturas/reservaya-cancha.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Portada de ReservaYa: tres canchas vistas desde arriba y el precio de cada turno libre" />
             </picture>
           </figure>
           <div class="proyecto-texto">
             <p class="proyecto-meta"><span>Reservas</span><span class="estado" data-estado></span></p>
             <h3>ReservaYa</h3>
             <p class="resumen">
-              Reserva de canchas con tarifas según el horario y un panel para
-              el dueño: agenda, precios, cierres y cuentas. Puedes probar los
-              dos lados sin crear cuenta, en un recinto que es solo tuyo.
+              La portada responde desde qué hora hay cancha y cuánto cuesta.
+              Al otro lado del mesón, el dueño ve quién llega y maneja precios,
+              cierres y cuentas. Puedes probar los dos lados sin crear cuenta,
+              en un recinto que es solo tuyo.
             </p>
             <h4>Lo difícil</h4>
             <p>
@@ -293,16 +292,17 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/tiendanova-720.webp 720w, capturas/tiendanova-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/tiendanova.jpg" width="1420" height="1160" loading="lazy" decoding="async" alt="Portada de TiendaNova con sus productos de escritorio y el catálogo" />
+              <img src="capturas/tiendanova.jpg" width="1440" height="1068" loading="lazy" decoding="async" alt="Mesa a escala de TiendaNova con un cuaderno, un teclado y un mouse sobre una regla en centímetros" />
             </picture>
           </figure>
           <div class="proyecto-texto">
             <p class="proyecto-meta"><span>Comercio electrónico</span><span class="estado" data-estado></span></p>
             <h3>TiendaNova</h3>
             <p class="resumen">
-              Una tienda con catálogo, variantes, pedidos y devoluciones, más
-              un panel para el dueño con ventas, clientes, despacho e historial
-              de stock. Los pagos son simulados.
+              Una tienda para armar el escritorio: pones los productos en una
+              mesa a escala y ves si caben antes de comprarlos. El dueño tiene
+              su trastienda con ventas, despachos, devoluciones y stock. Los
+              pagos son simulados.
             </p>
             <h4>Lo difícil</h4>
             <p>
@@ -325,7 +325,7 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/snake-portada-720.webp 720w, capturas/snake-portada-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/snake-portada.png" width="1440" height="1080" loading="lazy" decoding="async" alt="Partida de Snake: una culebra larga recorre el tablero hacia una hoja de boldo, con el puntaje y los tres modos de juego al lado" />
+              <img src="capturas/snake-portada.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Repetición de una partida de Snake: la culebra avanza sobre un suelo de matorral cercado con ramas, junto a los terrenos para elegir" />
             </picture>
           </figure>
           <div class="proyecto-texto">
@@ -355,7 +355,7 @@
           <figure class="proyecto-img">
             <picture>
               <source type="image/webp" srcset="capturas/interrogatorio-portada-720.webp 720w, capturas/interrogatorio-portada-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
-              <img src="capturas/interrogatorio-portada.png" width="1440" height="1080" loading="lazy" decoding="async" alt="Caso de Interrogatorio: tres sospechosos, las respuestas de una de ellos y las pruebas para contrastarlas" />
+              <img src="capturas/interrogatorio-portada.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Caso de Interrogatorio en el Hotel Ónix: cuatro sospechosos, las respuestas de una de ellas y la libreta para contrastarlas" />
             </picture>
           </figure>
           <div class="proyecto-texto">
@@ -393,17 +393,17 @@
           <ul>
             <li>
               <strong>DataLab</strong>
-              <span>Limpia archivos CSV y Excel, entiende montos chilenos, quita duplicados y muestra la calidad de cada columna.</span>
+              <span>Ordena planillas CSV y Excel: muestra cómo llegó y cómo queda, quita filas repetidas y explica cada celda que no calza.</span>
               <a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/datalab" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Abrir DataLab <span class="estado" data-estado></span></a>
             </li>
             <li>
               <strong>DocFlow</strong>
-              <span>Extrae datos de facturas ficticias (texto, PDF u OCR), avisa si una se repite y exige revisión humana antes de aprobar.</span>
+              <span>Lee facturas ficticias (texto, PDF u OCR) y marca sobre el papel lo que no calza o se repite. La decisión de pagar la toma una persona.</span>
               <a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/docflow" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Abrir DocFlow <span class="estado" data-estado></span></a>
             </li>
             <li>
               <strong>CloudOps</strong>
-              <span>Mide si las apps de este portafolio responden y cuánto tardan, y registra incidentes.</span>
+              <span>Revisa si las apps de este portafolio responden y cuánto tardan, y lo deja anotado en un libro de turno.</span>
               <a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Abrir CloudOps <span class="estado" data-estado></span></a>
             </li>
             <li>
@@ -471,7 +471,7 @@
             <div class="modulo-texto">
               <p class="trabajo-tipo">Gráficos 3D · Three.js · WebGL</p>
               <h3>Taller 3D</h3>
-              <p>Modelos hechos solo con código: el emblema de mi marca, un furgón de la flota y un rack de bodega. Gíralos, sepáralos por piezas, mira su malla y cómo se fabrican capa por capa.</p>
+              <p>Modelos hechos solo con código: el emblema de mi marca, un furgón y un rack de bodega. Gíralos, sepáralos por piezas, mira su malla y cómo se fabrican capa por capa.</p>
               <ul class="modulo-datos">
                 <li><strong>3</strong><span>modelos</span></li>
                 <li><strong>4</strong><span>vistas</span></li>

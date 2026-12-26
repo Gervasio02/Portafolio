@@ -41,7 +41,7 @@ async function iniciar() {
   const fabrica = crearModelos(T);
   const notas = {
     emblema: "El emblema de mi marca: marco hexagonal, cubo y una flecha que sube a producción.",
-    furgon: "Un furgón de Control de Flota: chasis, cabina, vidrios con barniz y ruedas con llanta metálica.",
+    furgon: "Un furgón de la primera versión de Rentacar: chasis, cabina, vidrios con barniz y ruedas con llanta metálica.",
     rack: "Un rack de BodegaNet: cuatro pilares, tres repisas y cajas de distinto alto, como el inventario real.",
   };
   const corte = new T.Plane(new T.Vector3(0, -1, 0), 10);

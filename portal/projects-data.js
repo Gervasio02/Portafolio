@@ -34,7 +34,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Reservar canchas sin asignar dos veces un mismo horario.",
     features:
-      "Disponibilidad, tarifas punta, reservas, cancelación, comprobantes, reservas por teléfono, horarios, cierres, cuentas y resumen con descarga CSV. La demo abre un recinto privado, sin cuenta.",
+      "Canchas libres por hora, tarifas punta, reservas, cancelación, comprobantes, reservas por teléfono, horarios, cierres, cuentas y resumen con descarga CSV. La demo abre un recinto privado, sin cuenta.",
     architecture:
       "React consulta FastAPI; SQLAlchemy y PostgreSQL protegen la ocupación con restricciones y bloqueos transaccionales.",
     learning:
@@ -52,7 +52,7 @@ window.PORTFOLIO_PROJECTS = [
     featured: true,
     goal: "Simular una compra manteniendo pedidos e inventario consistentes.",
     features:
-      "Catálogo con variantes, carrito, cupones, checkout idempotente, pedidos, cancelaciones y devoluciones. Panel del dueño con ventas, clientes, despacho, historial de stock y exportación a CSV.",
+      "Mesa a escala para probar si los productos caben, catálogo con variantes, carrito, cupones, checkout idempotente, pedidos, cancelaciones y devoluciones. Panel del dueño con ventas, clientes, despacho, historial de stock y exportación a CSV.",
     architecture:
       "Next.js y Auth.js validan la sesión; Prisma ejecuta operaciones comerciales transaccionales.",
     learning:
@@ -114,21 +114,21 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "flota",
-    name: "Control de Flota",
-    type: "Gestión de flota",
-    stack: ["Node.js 24", "SQLite", "Docker", "Turnstile"],
-    image: "flota-720.webp",
+    name: "Rentacar",
+    type: "Arriendo y venta de autos",
+    stack: ["Node.js 24", "SQLite", "Three.js", "Docker"],
+    image: "rentacar-720.webp",
     ficha: "../casos/flota/",
     live: "https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/",
     health: "https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud",
     featured: true,
-    goal: "Saber qué vehículo vence qué documento, cuánto cuesta cada uno y quién lo maneja.",
+    goal: "Arrendar o vender un auto en línea y mantener al día la flota que lo hace posible.",
     features:
-      "Vehículos, conductores, kilometraje, mantenciones, gastos por categoría, incidentes, alertas de permiso, SOAP, revisión técnica y seguro, agenda a 60 días, tres perfiles y exportación a CSV.",
+      "Catálogo con búsqueda, cotización por fechas y comuna, pago simulado, comprobante, cuenta del cliente, publicaciones, pedidos, entregas, soporte, mantenciones, gastos y alertas de documentos.",
     architecture:
-      "Node.js 24 sin framework con node:sqlite; sesiones con cookie HttpOnly, roles validados en el servidor, Turnstile contra bots y contenedor Docker. La demo da a cada visitante una copia privada de una flota ficticia.",
+      "Node.js 24 sin framework con node:sqlite; sesiones con cookie HttpOnly, permisos validados en el servidor y contenedor Docker. La demo da a cada visitante una copia privada en memoria con datos ficticios.",
     learning:
-      "Calcular bien los vencimientos con fechas de Chile y mantener la app con una sola dependencia externa.",
+      "Coordinar el plazo de la cotización, el del pago y la disponibilidad del auto para no prometerlo dos veces.",
   },
   {
     id: "caja",

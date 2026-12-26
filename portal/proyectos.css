@@ -18,6 +18,18 @@
 .project-steps li { padding-left: .35rem; }
 .project-steps li::marker { color: var(--accent); font-weight: 800; }
 .project-steps p, .project-technical p:last-child { color: var(--muted); margin-bottom: 0; }
+.project-users { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; }
+.project-users h2 { margin: 0 0 .5rem; font-size: clamp(1.7rem,3vw,2.4rem); letter-spacing: -.02em; }
+.project-users > p { max-width: 60ch; margin: 0 0 1.2rem; color: var(--muted); }
+.project-users ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 1rem; margin: 0 0 1.4rem; padding: 0; list-style: none; }
+.project-users li { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--wash); }
+.project-users h3 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.project-users li p { margin: 0; color: var(--muted); }
+.project-users dl { margin: .8rem 0 0; }
+.project-users dl > div { display: grid; grid-template-columns: 4.5rem minmax(0,1fr); }
+.project-users dt { color: var(--muted); }
+.project-users dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+.project-users .estado { margin-left: .6rem; }
 .project-lab .eyebrow { margin-bottom: .1rem; }
 .project-technical { margin: 2.5rem 0; padding-top: 1.5rem; border-top: 1px solid var(--line); display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
 @media(max-width:800px) { .project-lead,.project-technical { grid-template-columns: 1fr; } .project-steps ol {grid-template-columns: 1fr; gap:.8rem} }
