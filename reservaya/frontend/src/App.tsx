@@ -9,7 +9,8 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { AuthForm } from "./AuthForm";
-import { DemoInvite } from "./DemoInvite";
+import { Guide, GuideButton, GuideProvider } from "./Guide";
+import { DemoSide } from "./perfiles";
 import { BookingPage } from "./BookingPage";
 import { timeOf } from "./format";
 import { HomePage } from "./HomePage";
@@ -35,8 +36,19 @@ function Header() {
       <div className="topbar">
         <div className="container topbar-inner">
           <Link className="brand" to="/">
+            <svg viewBox="0 0 40 24" aria-hidden="true">
+              <path d="M1 1H39V23H1Z M20 1V23 M1 7H8V17H1 M39 7H32V17H39" />
+              <circle cx="20" cy="12" r="4.5" />
+            </svg>
             ReservaYa
           </Link>
+          <a
+            className="volver-portafolio"
+            href="https://gervasio.sbs/#reservaya"
+            title="Volver al portafolio de Gervasio Torres"
+          >
+            Portafolio
+          </a>
           <nav aria-label="Principal">
             <NavLink end to="/">
               Turnos
@@ -63,10 +75,11 @@ function Header() {
         <div className="demo-bar">
           <div className="container">
             <p>
-              Recinto de prueba, solo tuyo. Se borra a las {timeOf(expires)}.
-              Estás como{" "}
+              Recinto de prueba, solo tuyo, hasta las {timeOf(expires)}. Estás
+              como{" "}
               <strong>{account.role === "admin" ? "dueño" : "jugador"}</strong>.
             </p>
+            <GuideButton />
             <button
               type="button"
               disabled={demo.isPending}
@@ -97,16 +110,33 @@ function LoginPage() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const next = safeNext(query.get("next"));
+  const session = useSession();
+  const demoOn = Boolean(session.data?.demo_available && !session.data.account);
   return (
     <main id="contenido" className="container page">
-      <div className="ticket login">
-        <AuthForm
-          done={(account) =>
-            void navigate(next ?? (account.role === "admin" ? "/admin" : "/"))
-          }
-        />
+      <h1>Recepción</h1>
+      {demoOn && (
+        <p className="lead">
+          Entra con un usuario de demostración y elige de qué lado del mesón
+          estás. Recibes un recinto solo tuyo, con datos ficticios, que se borra
+          a las 4 horas.
+        </p>
+      )}
+      <div className={`recepcion ${demoOn ? "" : "sola"}`}>
+        <DemoSide role="client" />
+        <div className="meson">
+          <div className="papel">
+            <AuthForm
+              done={(account) =>
+                void navigate(
+                  next ?? (account.role === "admin" ? "/admin" : "/"),
+                )
+              }
+            />
+          </div>
+        </div>
+        <DemoSide role="admin" />
       </div>
-      <DemoInvite />
     </main>
   );
 }
@@ -131,33 +161,39 @@ export function App() {
     if (!navigator.userAgent.includes("jsdom")) window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="app">
-      <Header />
-      <Suspense
-        fallback={
-          <main id="contenido" className="container page">
-            <p role="status">Abriendo tu recinto…</p>
-          </main>
-        }
-      >
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/cancha/:id" element={<BookingPage key={pathname} />} />
-          <Route path="/reservas" element={<ReservationsPage />} />
-          <Route path="/reservas/:id/comprobante" element={<ReceiptPage />} />
-          <Route path="/ingresar" element={<LoginPage />} />
-          <Route path="/admin/:tab?" element={<AdminPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
-      <footer className="footer no-print">
-        <div className="container">
-          <span>
-            Centro deportivo ficticio de Rancagua, Chile. Ningún pago es real.
-          </span>
-          <a href="/api/docs">Documentación de la API</a>
-        </div>
-      </footer>
-    </div>
+    <GuideProvider>
+      <div className="app">
+        <Header />
+        <Guide />
+        <Suspense
+          fallback={
+            <main id="contenido" className="container page">
+              <p role="status">Abriendo tu recinto…</p>
+            </main>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route
+              path="/cancha/:id"
+              element={<BookingPage key={pathname} />}
+            />
+            <Route path="/reservas" element={<ReservationsPage />} />
+            <Route path="/reservas/:id/comprobante" element={<ReceiptPage />} />
+            <Route path="/ingresar" element={<LoginPage />} />
+            <Route path="/admin/:tab?" element={<AdminPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+        <footer className="footer no-print">
+          <div className="container">
+            <span>
+              Centro deportivo ficticio de Rancagua, Chile. Ningún pago es real.
+            </span>
+            <a href="/api/docs">Documentación de la API</a>
+          </div>
+        </footer>
+      </div>
+    </GuideProvider>
   );
 }

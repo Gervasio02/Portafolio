@@ -5,8 +5,9 @@ from fastapi import Depends, HTTPException, Path, Request
 from sqlalchemy.orm import Session
 
 from .auth import session_id
-from .models import User
+from .models import DemoSpace, User
 from .settings import Settings
+from .time_slots import db_utc, now_utc
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -29,6 +30,11 @@ def account(request: Request, session: DB, settings: SettingsDep) -> User:
         raise HTTPException(401, "Tu sesión terminó. Vuelve a ingresar.")
     if not user.active:
         raise HTTPException(401, "Esta cuenta está desactivada. Contacta al recinto.")
+    if user.demo_id is not None:
+        # La copia se borra cuando alguien abre otra: hasta entonces, vencida ya no sirve.
+        space = session.get(DemoSpace, user.demo_id)
+        if space is None or db_utc(space.expires_at) <= now_utc():
+            raise HTTPException(401, "Tu recinto de prueba venció. Abre uno nuevo para seguir.")
     return user
 
 

@@ -8,16 +8,23 @@ import {
   type AgendaCell,
   type Occupancy,
   type Service,
+  type Sport,
 } from "../api";
 import {
+  courtLabel,
   dayTitle,
   hourLabel,
+  isoHour,
+  plural,
   price,
   shiftDate,
   slotRange,
   today,
 } from "../format";
-import { Dialog, ErrorNote, formData } from "../ui";
+import { Board, openHours, PEAK_HOUR } from "../Board";
+import { CourtDrawing } from "../CourtDrawing";
+import { useGuia } from "../guia";
+import { Contact, Dialog, ErrorNote, formData } from "../ui";
 import { CancelBooking, useRefresh } from "./shared";
 
 type Target = { court: Agenda["courts"][number]; cell: AgendaCell };
@@ -40,6 +47,7 @@ function OpenSlot({
   day: string;
   onDone: () => void;
 }) {
+  const { avisar, marca } = useGuia();
   const refresh = useRefresh();
   const [mode, setMode] = useState<"book" | "block">("book");
   const services = useQuery({
@@ -53,7 +61,10 @@ function OpenSlot({
   const save = useMutation({
     mutationFn: ({ path, data }: { path: string; data: object }) =>
       api(path, "POST", { day, hour: target.cell.hour, ...data }),
-    onSuccess: onDone,
+    onSuccess: () => {
+      onDone();
+      if (mode === "block") avisar("cerrado");
+    },
     onSettled: refresh,
   });
   return (
@@ -72,6 +83,7 @@ function OpenSlot({
         <button
           type="button"
           aria-pressed={mode === "block"}
+          {...marca("cerrado", mode === "book")}
           onClick={() => {
             setMode("block");
             save.reset();
@@ -172,10 +184,14 @@ function OpenSlot({
 }
 
 function BlockedSlot({ id, onDone }: { id: number; onDone: () => void }) {
+  const { avisar } = useGuia();
   const refresh = useRefresh();
   const open = useMutation({
     mutationFn: () => api<void>(`/admin/blocks/${id}`, "DELETE"),
-    onSuccess: onDone,
+    onSuccess: () => {
+      onDone();
+      avisar("reabierto");
+    },
     onSettled: refresh,
   });
   return (
@@ -208,7 +224,9 @@ function BookedSlot({
         <dt>Cliente</dt>
         <dd>{booking.customer}</dd>
         <dt>Contacto</dt>
-        <dd>{booking.contact ?? "Sin teléfono"}</dd>
+        <dd>
+          <Contact text={booking.contact ?? "Sin teléfono"} />
+        </dd>
         <dt>Servicio</dt>
         <dd>{booking.service}</dd>
         <dt>Total</dt>
@@ -221,7 +239,64 @@ function BookedSlot({
   );
 }
 
+type AgendaCourt = Agenda["courts"][number];
+
+/** Lo que recepción necesita saber de cada cancha en este momento. */
+function CourtNow({
+  court,
+  sport,
+  hour,
+  onOpen,
+}: {
+  court: AgendaCourt;
+  sport: Sport;
+  hour: number;
+  onOpen: (cell: AgendaCell) => void;
+}) {
+  const now = court.cells.find((cell) => cell.hour === hour);
+  const later = court.cells.filter((cell) => cell.hour > hour);
+  const next = later[0];
+  const arrival = later.find((cell) => cell.state === "booked");
+  const open = later.find((cell) => cell.state === "open");
+  return (
+    <li>
+      <CourtDrawing
+        sport={sport}
+        lit={now?.state === "open"}
+        players={now?.state === "booked"}
+      />
+      <div>
+        <h3>{courtLabel(court.name)}</h3>
+        <p className="ahora">
+          {now?.state === "booked"
+            ? `Juega ${now.booking!.customer}`
+            : now?.state === "blocked"
+              ? `Cerrada: ${now.block!.reason}`
+              : now
+                ? "Vacía ahora"
+                : next
+                  ? `Abre a las ${hourLabel(next.hour)}`
+                  : "Sin más turnos hoy"}
+        </p>
+        <p>
+          {arrival
+            ? `A las ${hourLabel(arrival.hour)} llega ${arrival.booking!.customer}.`
+            : next
+              ? "No espera a nadie más hoy."
+              : ""}
+        </p>
+        {open && court.active && (
+          <button type="button" className="link" onClick={() => onOpen(open)}>
+            Anotar a las {hourLabel(open.hour)}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 export function AgendaTab() {
+  const { avisar, marca } = useGuia();
   const [day, setDay] = useState(today);
   const [target, setTarget] = useState<Target | null>(null);
   const close = () => setTarget(null);
@@ -235,13 +310,53 @@ export function AgendaTab() {
     queryFn: () => api<Occupancy>(`/admin/occupancy?day=${day}`),
     refetchInterval: 30000,
   });
+  const services = useQuery({
+    queryKey: ["admin", "services"],
+    queryFn: () => api<Service[]>("/admin/services"),
+  });
   const totals = occupancy.data;
-  const amount = agenda.data?.courts
+  const courts = agenda.data?.courts ?? [];
+  const cells = courts.flatMap((court) => court.cells);
+  const amount = cells.reduce(
+    (sum, cell) => sum + (cell.booking?.price ?? 0),
+    0,
+  );
+  const left = courts
+    .filter((court) => court.active)
     .flatMap((court) => court.cells)
-    .reduce((sum, cell) => sum + (cell.booking?.price ?? 0), 0);
+    .filter((cell) => cell.state === "open" && !cell.past).length;
+  const sportOf = (id: number) =>
+    services.data?.find((item) => item.court_id === id)?.sport;
+  const hours = openHours(
+    courts.map((court) => court.cells.map((cell) => cell.hour)),
+  );
+  const isToday = day === today();
+  const now = isoHour(new Date().toISOString());
+  const past = new Set(
+    cells
+      .filter((cell) => cell.past && !(isToday && cell.hour === now))
+      .map((cell) => cell.hour),
+  );
+  const show = (court: AgendaCourt, cell: AgendaCell) => {
+    setTarget({ court, cell });
+    if (cell.state === "booked") avisar("ver-reserva");
+  };
+  // La guía señala un solo control por paso: el primero que sirva.
+  const pick = (test: (cell: AgendaCell) => boolean) => cells.find(test);
+  const booked =
+    pick((cell) => cell.state === "booked" && !cell.past) ??
+    pick((cell) => cell.state === "booked");
+  const free = pick((cell) => cell.state === "open" && !cell.past);
+  const blocked = pick((cell) => cell.state === "blocked" && !cell.past);
+  const mark = (cell: AgendaCell) => ({
+    ...marca("ver-reserva", cell === booked),
+    ...marca("cerrado", cell === free),
+    ...marca("reabierto", cell === blocked),
+  });
   return (
     <section aria-label="Agenda del día">
       <div className="toolbar day-nav">
+        <h2>{dayTitle(day)}</h2>
         <button
           type="button"
           className="button quiet"
@@ -269,7 +384,7 @@ export function AgendaTab() {
         >
           Día siguiente
         </button>
-        {day !== today() && (
+        {!isToday && (
           <button
             type="button"
             className="link"
@@ -279,21 +394,6 @@ export function AgendaTab() {
           </button>
         )}
       </div>
-      <h2>{dayTitle(day)}</h2>
-      {totals && amount !== undefined && (
-        <p>
-          {totals.percentage === null ? (
-            "No hay turnos abiertos este día."
-          ) : (
-            <>
-              <strong>{totals.occupied}</strong> de {totals.bookable} turnos
-              reservados ({totals.percentage.toLocaleString("es-CL")} %),{" "}
-              <strong>{price(amount)}</strong> en reservas
-              {totals.blocked > 0 && <>. {totals.blocked} cerrados</>}.
-            </>
-          )}
-        </p>
-      )}
       <ErrorNote
         error={agenda.error ?? occupancy.error}
         retry={() => {
@@ -302,50 +402,109 @@ export function AgendaTab() {
         }}
       />
       {agenda.isPending && <p role="status">Cargando la agenda…</p>}
-      <div className="agenda">
-        {agenda.data?.courts.map((court) => (
-          <article key={court.id}>
+      {isToday && hours.length > 0 && (
+        <ul className="ahora-canchas" aria-label={`Ahora, ${hourLabel(now)}`}>
+          {courts
+            .filter((court) => sportOf(court.id))
+            .map((court) => (
+              <CourtNow
+                key={court.id}
+                court={court}
+                sport={sportOf(court.id)!}
+                hour={now}
+                onOpen={(cell) => show(court, cell)}
+              />
+            ))}
+        </ul>
+      )}
+      {totals && agenda.data && (
+        <p className="balance">
+          {totals.percentage === null ? (
+            "No hay turnos abiertos este día."
+          ) : (
+            <>
+              {left > 0 ? (
+                <strong>
+                  {left === 1
+                    ? "Queda 1 turno libre"
+                    : `Quedan ${left} turnos libres`}
+                </strong>
+              ) : (
+                <strong>No quedan turnos libres</strong>
+              )}
+              . Hay {totals.occupied} de {totals.bookable} reservados (
+              {totals.percentage.toLocaleString("es-CL")} %) por {price(amount)}
+              {totals.blocked > 0 &&
+                ` y ${plural(totals.blocked, "cerrado", "cerrados")}`}
+              .
+            </>
+          )}
+        </p>
+      )}
+      <Board
+        label="Tablero del día"
+        hours={hours}
+        past={past}
+        chosen={isToday ? now : null}
+        peak={
+          hours.some((hour) => hour >= PEAK_HOUR) &&
+          Boolean(services.data?.some((item) => item.peak_percent > 0))
+        }
+        lanes={courts.map((court) => ({
+          id: court.id,
+          sport: sportOf(court.id),
+          label: `Turnos de ${court.name}`,
+          head: (
             <h3>
-              {court.name}
-              {!court.active && " (cerrada)"}
+              {court.name.split(" | ").at(-1)}
+              {court.name.includes(" | ") && (
+                <small>{court.name.split(" | ")[0]}</small>
+              )}
+              {!court.active && <small>Cerrada al público</small>}
             </h3>
-            {court.cells.length ? (
-              <ul>
-                {court.cells.map((cell) => (
-                  <li key={cell.hour}>
-                    <button
-                      type="button"
-                      className={`agenda-cell ${cell.state} ${cell.past ? "past" : ""}`}
-                      disabled={cell.past && cell.state !== "booked"}
-                      onClick={() => setTarget({ court, cell })}
-                    >
-                      <strong>{hourLabel(cell.hour)}</strong>
-                      <span>
-                        {cell.state === "blocked" && (
-                          <span className="sr-only">Cerrado: </span>
-                        )}
-                        {cellText(cell)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">
-                No abre este día.{" "}
-                <Link to="/admin/horarios">Definir horario</Link>
-              </p>
-            )}
-          </article>
-        ))}
-      </div>
+          ),
+          cells: new Map(
+            court.cells.map((cell) => [
+              cell.hour,
+              <button
+                key={cell.hour}
+                type="button"
+                className={`casilla ${cell.state === "open" ? (cell.past ? "elapsed" : "libre") : cell.state === "booked" ? "gente" : "blocked"} ${past.has(cell.hour) ? "past" : ""}`}
+                disabled={cell.past && cell.state !== "booked"}
+                onClick={() => show(court, cell)}
+                {...mark(cell)}
+              >
+                <span className="sr-only">{hourLabel(cell.hour)}</span>{" "}
+                <span>
+                  {cell.state === "blocked" && (
+                    <span className="sr-only">Cerrado: </span>
+                  )}
+                  {cellText(cell)}
+                </span>
+              </button>,
+            ]),
+          ),
+        }))}
+      />
+      {agenda.data && !hours.length && (
+        <p className="muted">
+          Ninguna cancha abre este día.{" "}
+          <Link to="/admin/horarios">Definir horario</Link>
+        </p>
+      )}
+      {hours.length > 0 && (
+        <p className="hint">
+          Toca un turno libre para anotar a quien llama o para cerrarlo, y un
+          nombre para ver su contacto o cancelar.
+        </p>
+      )}
       {target && (
         <Dialog
           title={`${dayTitle(day)}, de ${slotRange(target.cell.hour)}`}
           onClose={close}
         >
           <p className="muted">
-            {target.court.name}
+            {courtLabel(target.court.name)}
             {target.cell.block && `. Cerrado: ${target.cell.block.reason}`}
           </p>
           {target.cell.booking ? (

@@ -8,20 +8,40 @@ Reservas para un centro deportivo ficticio de Rancagua, Chile. Quien juega ve lo
 
 **Jugador**
 
-- Portada con los turnos de todas las canchas para un día, con filtro por deporte. Si hoy ya no quedan, muestra mañana.
+- Portada que responde desde qué hora hay cancha. El recinto se ve desde arriba: al tocar una hora se encienden las canchas libres, y el tablero muestra el día completo con el precio de cada turno y la hora punta. Filtra por deporte y, si hoy ya no quedan turnos, muestra mañana.
 - Reserva con el precio a la vista, hasta 60 días antes y con un máximo de 6 reservas próximas por cuenta.
-- Mis reservas: comprobante imprimible, archivo para el calendario y cancelación hasta que empiece el turno.
+- Mis reservas: lo próximo que juegas y hasta cuándo puedes cancelar, comprobante imprimible para mostrar en recepción, archivo para el calendario y cancelación hasta que empiece el turno.
 
 **Dueño del recinto** (`/admin`)
 
-- Agenda del día por cancha. Al tocar una hora se anota una reserva hecha por teléfono, se cierra el turno o se cancela una reserva con motivo.
+- Recepción: quién juega ahora, quién llega después, cuántos turnos quedan libres y el tablero del día. Al tocar una hora se anota una reserva hecha por teléfono, se cierra el turno o se cancela una reserva con motivo.
 - Reservas: búsqueda por nombre, correo, teléfono o código, con filtros por fecha, cancha y estado.
 - Canchas y precios: crear, renombrar o cerrar canchas; precio y recargo de 18:00 a 22:00 por servicio.
 - Horarios y cierres: semana completa y cierres por rango de horas.
 - Cuentas: cambiar el rol o desactivar una cuenta.
 - Resumen por fechas y descarga CSV para Excel.
 
-**Demo sin cuenta.** «Probar como dueño» y «Probar como jugador» abren un recinto privado con datos ficticios que se borra a las 4 horas. Cada visitante tiene el suyo: lo que cambie ahí no lo ve nadie más ni toca el recinto principal.
+## Usuarios de demostración
+
+`/ingresar` es el mesón de recepción, con un usuario listo a cada lado. Se entra con su botón o escribiéndolo en el formulario:
+
+| Rol | Usuario | Clave | Llega a |
+|---|---|---|---|
+| Dueño del recinto | `dueno@reservaya.test` | `Dueno.Demo2026` | `/admin` |
+| Jugador | `jugador@reservaya.test` | `Jugador.Demo2026` | `/` |
+
+Son alias públicos definidos en `frontend/src/perfiles.tsx`, no cuentas guardadas: la web los reconoce y llama a `POST /api/demo`, así que no sirven en `/api/auth/login`, y el registro rechaza esos correos y el dominio `@demo.reservaya.test`. Cada ingreso abre un recinto privado con datos ficticios que vence a las 4 horas: desde ese momento la sesión se rechaza, y la copia se borra cuando alguien abre otra. Lo que se cambie ahí no lo ve nadie más ni toca el recinto principal.
+
+La barra superior cambia de rol dentro del mismo recinto. La portada ofrece lo mismo con «Probar como dueño» y «Probar como jugador». Con `DEMO_SPACES=false`, los usuarios no se muestran y el servidor rechaza la demostración.
+
+### Guía paso a paso
+
+Al entrar al recinto de prueba, una pizarra ofrece un recorrido con acciones reales:
+
+- **Jugador (6 pasos):** mirar otra hora, elegir turno, reservar, abrir el comprobante, revisar el plazo y cancelar.
+- **Dueño (5 pasos):** ver quién viene, cerrar un turno, entrar a los precios, cambiar uno y volver a abrir el turno.
+
+Cada paso avanza cuando la acción se completa; también hay «Ya lo hice». «Muéstrame dónde» lleva el foco al control marcado. Se puede pausar, retomar o repetir desde la barra superior. El avance queda en el navegador (`localStorage`, clave `reservaya-guia`). Los pasos y las reglas de avance están en `frontend/src/guia.ts` y la pizarra en `frontend/src/Guide.tsx`.
 
 No hay pagos reales y el comprobante no tiene validez tributaria.
 
@@ -38,7 +58,7 @@ docker compose up --build
 - Cliente local: `cliente@reservaya.test` / `CanchaDemo2026`.
 - Administración local: `admin@reservaya.test` / `AdminDemo2026`.
 
-Estas cuentas son de muestra, solo para el entorno local. La semilla crea tres canchas con sus horarios la primera vez y conserva lo que ya exista. El correo de confirmación se simula en el registro de la API.
+Estas cuentas sí existen en la base, son de muestra y solo para el entorno local: con `COOKIE_SECURE=true` se desactivan al arrancar si conservan la clave publicada. La semilla crea tres canchas con sus horarios la primera vez y conserva lo que ya exista. El correo de confirmación se simula en el registro de la API.
 
 ## Desarrollo
 
@@ -123,9 +143,9 @@ Con rol de administración, todas bajo `/api/admin`:
 | GET / POST `/courts/{id}/blocks`, POST `/courts/{id}/blocks/range`, DELETE `/blocks/{id}` | Cierres |
 | GET `/users`, PATCH `/users/{id}` | Cuentas |
 
-Los errores llegan como `message`, en español. El rol y el recinto se comprueban en el servidor en cada ruta.
+Los errores llegan en español en `detail`; si falla la validación de un campo, el texto viene en `message`. El rol y el recinto se comprueban en el servidor en cada ruta.
 
-**Límites:** 8 ingresos fallidos por cuenta e IP (40 por IP) cada 10 minutos, 20 registros y 10 recintos de prueba por IP cada hora, 60 recintos de prueba abiertos a la vez.
+**Límites:** 8 ingresos fallidos por cuenta e IP (40 por IP) cada 10 minutos, 20 registros y 5 recintos de prueba por IP cada hora, 60 recintos de prueba abiertos a la vez.
 
 Consulta el [modelo de datos y las decisiones](docs/design.md).
 

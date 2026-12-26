@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { useSession } from "../session";
+import { useGuia } from "../guia";
 import { ErrorNote, usePageTitle } from "../ui";
 import { AgendaTab } from "./AgendaTab";
 import { BookingsTab } from "./BookingsTab";
@@ -10,7 +11,7 @@ import { ScheduleTab } from "./ScheduleTab";
 import { UsersTab } from "./UsersTab";
 
 const TABS: Record<string, { label: string; view: () => ReactNode }> = {
-  agenda: { label: "Agenda", view: () => <AgendaTab /> },
+  agenda: { label: "Recepción", view: () => <AgendaTab /> },
   reservas: { label: "Reservas", view: () => <BookingsTab /> },
   canchas: { label: "Canchas y precios", view: () => <CourtsTab /> },
   horarios: { label: "Horarios y cierres", view: () => <ScheduleTab /> },
@@ -20,6 +21,7 @@ const TABS: Record<string, { label: string; view: () => ReactNode }> = {
 
 export default function AdminPage() {
   const { tab = "agenda" } = useParams();
+  const { marca } = useGuia();
   const session = useSession();
   const role = session.data?.account?.role;
   const current = TABS[tab];
@@ -56,6 +58,10 @@ export default function AdminPage() {
                 key={key}
                 end
                 to={key === "agenda" ? "/admin" : `/admin/${key}`}
+                {...marca(
+                  key === "canchas" ? "canchas" : "reabierto",
+                  key === "canchas" || (key === "agenda" && tab !== "agenda"),
+                )}
               >
                 {label}
               </NavLink>
@@ -65,7 +71,7 @@ export default function AdminPage() {
             current.view()
           ) : (
             <p>
-              Esa sección no existe. <Link to="/admin">Ir a la agenda</Link>
+              Esa sección no existe. <Link to="/admin">Ir a recepción</Link>
             </p>
           )}
         </>

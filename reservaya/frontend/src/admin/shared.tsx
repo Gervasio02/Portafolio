@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type AdminBooking, type Booking, type Court } from "../api";
-import { bookingWhen } from "../format";
+import { courtLabel, bookingWhen } from "../format";
 import { Dialog, ErrorNote } from "../ui";
 
 export const useCourts = () =>
@@ -43,7 +43,7 @@ export function CourtSelect({
         {all && <option value="">Todas</option>}
         {courts.map((court) => (
           <option key={court.id} value={court.id}>
-            {court.name}
+            {courtLabel(court.name)}
             {court.active ? "" : " (cerrada)"}
           </option>
         ))}

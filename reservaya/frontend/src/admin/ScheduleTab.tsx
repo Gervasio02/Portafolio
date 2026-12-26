@@ -11,6 +11,7 @@ import {
   today,
   WEEKDAYS,
 } from "../format";
+import { useGuia } from "../guia";
 import { ErrorNote, formData } from "../ui";
 import { CourtSelect, useCourts, useRefresh } from "./shared";
 
@@ -157,6 +158,7 @@ export function groupBlocks(blocks: Block[]) {
 }
 
 function Closures({ courtId }: { courtId: number }) {
+  const { avisar } = useGuia();
   const refresh = useRefresh();
   const min = today();
   const [start, setStart] = useState(shiftDate(min, 1));
@@ -180,12 +182,14 @@ function Closures({ courtId }: { courtId: number }) {
           reason,
         },
       ),
+    onSuccess: () => avisar("cerrado"),
     onSettled: refresh,
   });
   const open = useMutation({
     mutationFn: async (ids: number[]) => {
       for (const id of ids) await api<void>(`/admin/blocks/${id}`, "DELETE");
     },
+    onSuccess: () => avisar("reabierto"),
     onSettled: refresh,
   });
   const max = shiftDate(min, MAX_DAYS);

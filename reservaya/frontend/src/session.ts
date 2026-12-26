@@ -5,7 +5,14 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { api, type Account, type Role, type SessionInfo } from "./api";
+import {
+  api,
+  type Account,
+  type Role,
+  type Service,
+  type SessionInfo,
+  type Sport,
+} from "./api";
 
 export const useSession = () =>
   useQuery({
@@ -46,4 +53,13 @@ export function useLogout() {
       await cache.resetQueries();
     },
   });
+}
+
+/** El deporte de una reserva, para dibujar su cancha. Falta si el servicio ya no se publica. */
+export function useSport(serviceId: number | undefined): Sport | undefined {
+  const services = useQuery({
+    queryKey: ["services"],
+    queryFn: () => api<Service[]>("/services"),
+  });
+  return services.data?.find((item) => item.id === serviceId)?.sport;
 }

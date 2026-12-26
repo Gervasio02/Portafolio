@@ -36,7 +36,7 @@ erDiagram
 
 ## Interfaz
 
-La idea es la planilla del recinto: cada cancha es una fila pintada con el color de su superficie y cada hora una casilla. Verde para pasto, azul para pádel y arcilla para tenis; el amarillo pelota marca solo la selección. Títulos en Barlow Condensed, texto en Barlow, servidas desde la propia app. Los estados se distinguen también por texto y trama, no solo por color.
+La idea es el recinto de noche visto desde arriba: una cancha libre está encendida; una tomada queda en penumbra con sus jugadores. Cada una se dibuja a partir de sus medidas reales (`CourtDrawing.tsx`). El tablero (`Board.tsx`) pone el día completo en una franja de horas y en pantallas angostas la misma grilla se da vuelta. Fondo azul noche, líneas blancas, verde para el pasto, azul para el pádel y rojo ladrillo para el tenis; el amarillo pelota marca la selección, la hora punta y la acción principal. Lo blanco es papel: formularios, comprobante y diálogos. Títulos en Barlow Condensed, texto en Barlow, servidas desde la propia app. Los estados se distinguen también por texto, no solo por color.
 
 ## Rutas web
 
@@ -44,7 +44,7 @@ La idea es la planilla del recinto: cada cancha es una fila pintada con el color
 - `/cancha/:id`: semana, hora, precio y reserva. `?dia=` y `?hora=` conservan la elección al ingresar.
 - `/reservas` y `/reservas/:id/comprobante`: historial, cancelación y comprobante imprimible.
 - `/ingresar`: sesión, registro y recinto de prueba.
-- `/admin/:seccion`: agenda, reservas, canchas, horarios, cuentas y resumen.
+- `/admin/:seccion`: recepción, reservas, canchas, horarios, cuentas y resumen.
 
 ## Estructura y fases
 

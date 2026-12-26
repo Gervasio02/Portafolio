@@ -7,10 +7,13 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupBlocks } from "./admin/ScheduleTab";
 import { App, safeNext } from "./App";
 import { SlotPicker } from "./BookingPage";
+import { Board } from "./Board";
+import { PASOS, siguiente } from "./guia";
+import { timeLeft } from "./ReservationsPage";
 import { calendarEvent, isoDay, isoHour, shiftDate, today } from "./format";
 
 const day = shiftDate(today(), 1);
@@ -318,11 +321,57 @@ describe("Mi recinto", () => {
       "POST /demo": () => Response.json(client, { status: 201 }),
     });
     fireEvent.click(
-      await screen.findByRole("button", { name: "Probar como jugador" }),
+      await screen.findByRole("button", { name: "Entrar como jugador" }),
     );
     await waitFor(() =>
       expect(sent(fetch, "/api/demo")).toEqual({ role: "client" }),
     );
+  });
+
+  it("los usuarios de demostración también sirven escritos en el formulario", async () => {
+    const fetch = open("/ingresar", null, {
+      "POST /demo": () => Response.json(client, { status: 201 }),
+    });
+    expect(await screen.findByText("dueno@reservaya.test")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Correo electrónico"), {
+      target: { value: "dueno@reservaya.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Contraseña"), {
+      target: { value: "Dueno.Demo2026" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
+    await waitFor(() =>
+      expect(sent(fetch, "/api/demo")).toEqual({ role: "admin" }),
+    );
+  });
+
+  it("con la demostración apagada, sus usuarios no llegan al ingreso real", async () => {
+    const fetch = open("/ingresar", null, {
+      "GET /auth/session": {
+        account: null,
+        demo_available: false,
+        demo_expires_at: null,
+      },
+      "POST /demo": () =>
+        Response.json(
+          { message: "La demostración no está habilitada." },
+          { status: 404 },
+        ),
+    });
+    fireEvent.change(await screen.findByLabelText("Correo electrónico"), {
+      target: { value: "jugador@reservaya.test" },
+    });
+    fireEvent.change(screen.getByLabelText("Contraseña"), {
+      target: { value: "Jugador.Demo2026" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
+    expect(
+      await screen.findByText("La demostración no está habilitada."),
+    ).toBeVisible();
+    expect(screen.queryByText("Usuarios de demostración")).toBeNull();
+    expect(
+      fetch.mock.calls.some((call) => call[0].startsWith("/api/auth/login")),
+    ).toBe(false);
   });
 
   it("une cierres seguidos con el mismo motivo", () => {
@@ -353,5 +402,262 @@ describe("Utilidades", () => {
     expect(safeNext("/reservas")).toBe("/reservas");
     for (const bad of [null, "//evil.example", "/\\evil.example", "https://x"])
       expect(safeNext(bad)).toBeNull();
+  });
+});
+
+describe("Tablero del día", () => {
+  it("rellena las horas en que una cancha no abre", () => {
+    const cells = (...hours: number[]) =>
+      new Map(hours.map((hour) => [hour, "libre"]));
+    render(
+      <Board
+        label="Día"
+        hours={[8, 9, 10, 11]}
+        past={new Set()}
+        peak={false}
+        lanes={[
+          { id: 1, label: "A", head: "A", cells: cells(8, 9) },
+          { id: 2, label: "B", head: "B", cells: cells(10, 11) },
+          { id: 3, label: "C", head: "C", cells: cells(8, 11) },
+          { id: 4, label: "D", head: "D", cells: cells() },
+        ]}
+      />,
+    );
+    const texts = (name: string) =>
+      within(screen.getByRole("list", { name }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect(texts("A")).toContain("Cierra a las 10:00");
+    expect(texts("B")).toContain("Abre a las 10:00");
+    expect(texts("C")).toContain("No abre");
+    expect(texts("D")).toEqual(["No abre este día"]);
+  });
+
+  it("dice qué cancha está libre a la hora elegida", async () => {
+    open(`/?dia=${day}`, null, {
+      "GET /services": [
+        service,
+        { ...service, id: 2, name: "Pastito", sport: "futbol" },
+      ],
+      "GET /availability": [
+        {
+          service_id: 1,
+          day,
+          slots: slots([10, 18]),
+          rates: { 10: 15000, 18: 18000 },
+        },
+        {
+          service_id: 2,
+          day,
+          slots: [
+            { hour: 10, available: false, status: "booked" },
+            ...slots([18]),
+          ],
+          rates: { 18: 28800 },
+        },
+      ],
+    });
+    expect(
+      await screen.findByRole("heading", {
+        name: "Mañana hay cancha desde las 10:00",
+      }),
+    ).toBeVisible();
+    expect(screen.getByText(/Pastito se libera a las 18:00/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Reservar Pastito/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "18:00" }));
+    expect(
+      screen.getByRole("link", {
+        name: "Reservar Pastito a las 18:00, $28.800",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "A las 18:00 hay 2 canchas libres" }),
+    ).toBeVisible();
+  });
+});
+
+describe("Guía", () => {
+  const demo = (account: object) => ({
+    "GET /auth/session": {
+      account,
+      demo_available: true,
+      demo_expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  });
+  beforeAll(() => import("./admin/AdminPage"));
+  beforeEach(() => localStorage.clear());
+  const guide = () => screen.getByRole("complementary", { name: /Guía/ });
+  const step = (title: string) =>
+    within(guide()).findByRole("heading", { name: title });
+
+  it("avanza cuando el jugador hace cada paso, hasta cancelar", async () => {
+    let cancelled = false;
+    open(`/?dia=${day}`, client, {
+      ...demo(client),
+      "GET /availability": [
+        {
+          service_id: 1,
+          day,
+          slots: slots([10, 18]),
+          rates: { 10: 15000, 18: 18000 },
+        },
+      ],
+      "POST /bookings": () => Response.json(booking, { status: 201 }),
+      "GET /bookings/7/receipt": { reference: "RY-7", booking },
+      "GET /bookings": () => [
+        cancelled ? { ...booking, status: "cancelled" } : booking,
+      ],
+      "DELETE /bookings/7": () => {
+        cancelled = true;
+        return { ...booking, status: "cancelled" };
+      },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Empezar la guía" }),
+    );
+    await step("Mira el recinto a otra hora");
+    const hour = await screen.findByRole("button", { name: "18:00" });
+    expect(hour).toHaveAttribute("data-guia", "hora");
+    fireEvent.click(within(guide()).getByText("Muéstrame dónde"));
+    expect(hour).toHaveFocus();
+    fireEvent.click(hour);
+    await step("Elige un turno libre");
+    fireEvent.click(screen.getByRole("link", { name: /^Reservar Cristal/ }));
+    await step("Reserva el turno");
+    const confirm = await screen.findByRole("button", {
+      name: "Reservar turno",
+    });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await step("Abre el comprobante");
+    fireEvent.click(screen.getByRole("link", { name: "Ver comprobante" }));
+    await step("Revisa hasta cuándo puedes cancelar");
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Volver a Mis reservas" }),
+    );
+    await step("Cancela el turno");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Cancelar turno" }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Cancelar turno",
+      }),
+    );
+    await step("Jugada completa");
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar la guía" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Repetir la guía" }));
+    await step("Mira el recinto a otra hora");
+  });
+
+  it("se puede dejar para después y sigue donde quedó", async () => {
+    localStorage.setItem(
+      "reservaya-guia",
+      JSON.stringify({ client: { estado: "activa", paso: 4 } }),
+    );
+    open("/", client, demo(client));
+    fireEvent.click(await screen.findByRole("button", { name: "Pausar" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("reservaya-guia")!).client).toEqual({
+      estado: "guardada",
+      paso: 4,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Retomar la guía" }));
+    await step("Revisa hasta cuándo puedes cancelar");
+  });
+
+  it("no aparece fuera del recinto de prueba ni con un avance dañado", async () => {
+    localStorage.setItem(
+      "reservaya-guia",
+      JSON.stringify({ client: { estado: "activa", paso: 99 } }),
+    );
+    open("/", client, {});
+    await screen.findByRole("button", { name: "Salir" });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Mis reservas" }));
+    expect(screen.queryByText(/Retomar la guía/)).toBeNull();
+  });
+
+  it("el dueño avanza al ver una reserva y al cerrar un turno", async () => {
+    localStorage.setItem(
+      "reservaya-guia",
+      JSON.stringify({ admin: { estado: "activa", paso: 0 } }),
+    );
+    const fetch = open("/admin", owner, {
+      ...demo(owner),
+      "GET /admin/agenda": {
+        day,
+        courts: [
+          {
+            id: 1,
+            name: "Central",
+            active: true,
+            cells: [
+              { hour: 10, state: "open", past: false },
+              {
+                hour: 11,
+                state: "booked",
+                past: false,
+                booking: { ...booking, customer: "Matías Soto", contact: null },
+              },
+            ],
+          },
+        ],
+      },
+      "GET /admin/occupancy": {
+        scheduled: 2,
+        blocked: 0,
+        bookable: 2,
+        occupied: 1,
+        percentage: 50,
+      },
+      "GET /admin/services": [service],
+      "POST /admin/courts/1/blocks": () => Response.json({}, { status: 201 }),
+    });
+    const booked = await screen.findByRole("button", {
+      name: /11:00 ?Matías Soto/,
+    });
+    expect(booked).toHaveAttribute("data-guia", "ver-reserva");
+    fireEvent.click(booked);
+    await step("Cierra una cancha por mantención");
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getByRole("button", { name: /10:00 ?Libre/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Cerrar turno" }),
+    );
+    fireEvent.change(within(dialog).getByLabelText("Motivo"), {
+      target: { value: "Red rota" },
+    });
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: "Cerrar turno" }).at(-1)!,
+    );
+    await step("Entra a los precios");
+    expect(sent(fetch, "/api/admin/courts/1/blocks")).toMatchObject({
+      reason: "Red rota",
+    });
+    expect(
+      screen.getByRole("link", { name: "Canchas y precios" }),
+    ).toHaveAttribute("data-guia", "canchas");
+  });
+
+  it("solo una acción que ya supera el paso puede adelantar la guía", () => {
+    const start = { estado: "activa", paso: 0 } as const;
+    expect(siguiente(PASOS.client, start, "reservado").paso).toBe(3);
+    expect(siguiente(PASOS.client, start, "mis-reservas")).toBe(start);
+    expect(siguiente(PASOS.client, start, "canchas")).toBe(start);
+    for (const pasos of Object.values(PASOS)) {
+      expect(pasos.length).toBeGreaterThanOrEqual(4);
+      expect(pasos.length).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it("dice cuánto falta para jugar", () => {
+    const now = Date.parse("2027-01-05T15:00:00Z"); // 12:00 en Santiago
+    expect(timeLeft("2027-01-05T15:30:00Z", now)).toBe("Faltan 30 minutos");
+    expect(timeLeft("2027-01-05T16:00:00Z", now)).toBe("Falta 1 hora");
+    expect(timeLeft("2027-01-06T13:00:00Z", now)).toBe("Es mañana");
+    expect(timeLeft("2027-01-08T13:00:00Z", now)).toBe("Faltan 3 días");
   });
 });

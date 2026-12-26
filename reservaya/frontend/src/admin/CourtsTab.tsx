@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   api,
@@ -7,7 +7,9 @@ import {
   type ServiceData,
   type Sport,
 } from "../api";
-import { plural, price, SPORTS } from "../format";
+import { courtLabel, plural, price, SPORTS } from "../format";
+import { CourtDrawing } from "../CourtDrawing";
+import { useGuia } from "../guia";
 import { Dialog, ErrorNote, formData } from "../ui";
 import { useCourts, useRefresh } from "./shared";
 
@@ -92,6 +94,7 @@ function ServiceForm({
   court: Court;
   onDone: () => void;
 }) {
+  const { avisar } = useGuia();
   const refresh = useRefresh();
   const save = useMutation({
     mutationFn: (data: ServiceData) =>
@@ -100,7 +103,15 @@ function ServiceForm({
         service ? "PUT" : "POST",
         data,
       ),
-    onSuccess: onDone,
+    onSuccess: (saved) => {
+      onDone();
+      if (
+        service &&
+        (saved.price !== service.price ||
+          saved.peak_percent !== service.peak_percent)
+      )
+        avisar("precio");
+    },
     onSettled: refresh,
   });
   return (
@@ -195,11 +206,16 @@ function ServiceForm({
   );
 }
 
+/** El mismo redondeo del servidor: medio peso sube. */
+const peakPrice = ({ price, peak_percent }: Service) =>
+  Math.floor((price * (100 + peak_percent) + 50) / 100);
+
 type Target =
   | { kind: "court"; court?: Court }
   | { kind: "service"; court: Court; service?: Service };
 
 export function CourtsTab() {
+  const { avisar, marca } = useGuia();
   const [target, setTarget] = useState<Target | null>(null);
   const courts = useCourts();
   const services = useQuery({
@@ -207,6 +223,12 @@ export function CourtsTab() {
     queryFn: () => api<Service[]>("/admin/services"),
   });
   const close = () => setTarget(null);
+  const ready = Boolean(services.data);
+  useEffect(() => {
+    if (ready) avisar("canchas");
+  }, [ready, avisar]);
+  const sportOf = (id: number) =>
+    services.data?.find((item) => item.court_id === id)?.sport;
   return (
     <section aria-label="Canchas y precios">
       <div className="toolbar">
@@ -235,9 +257,12 @@ export function CourtsTab() {
       <div className="court-list">
         {courts.data?.map((court) => (
           <article key={court.id}>
+            {sportOf(court.id) && (
+              <CourtDrawing sport={sportOf(court.id)!} lit={court.active} />
+            )}
             <header>
               <div>
-                <h2>{court.name}</h2>
+                <h2>{courtLabel(court.name)}</h2>
                 <p className="muted">
                   {court.active ? "Abierta" : "Cerrada al público"},{" "}
                   {plural(
@@ -264,21 +289,31 @@ export function CourtsTab() {
                     <div>
                       <strong>{service.name}</strong>
                       <p className="muted">
-                        {SPORTS[service.sport]}, {price(service.price)}
-                        {service.peak_percent > 0 &&
-                          ` (+${service.peak_percent} % en punta)`}
-                        {!service.active && ". Oculto"}
+                        {SPORTS[service.sport]}
+                        {!service.active && ". Oculto para los jugadores"}
+                      </p>
+                      <p className="tarifas">
+                        <span>
+                          <strong>{price(service.price)}</strong> la hora
+                        </span>
+                        {service.peak_percent > 0 && (
+                          <span>
+                            <strong>{price(peakPrice(service))}</strong> desde
+                            las 18:00
+                          </span>
+                        )}
                       </p>
                     </div>
                     <button
                       type="button"
                       className="link"
-                      aria-label={`Editar ${service.name}`}
+                      aria-label={`Cambiar precio de ${service.name}`}
+                      {...marca("precio", service === services.data?.[0])}
                       onClick={() =>
                         setTarget({ kind: "service", court, service })
                       }
                     >
-                      Editar
+                      Cambiar precio
                     </button>
                   </li>
                 ))}
@@ -315,7 +350,7 @@ export function CourtsTab() {
           }
           onClose={close}
         >
-          <p className="muted">{target.court.name}</p>
+          <p className="muted">{courtLabel(target.court.name)}</p>
           <ServiceForm
             service={target.service}
             court={target.court}

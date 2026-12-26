@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
@@ -10,9 +9,10 @@ import {
   type Slot,
 } from "./api";
 import { AuthForm } from "./AuthForm";
+import { PEAK_HOUR } from "./Board";
 import { CourtDrawing } from "./CourtDrawing";
 import {
-  bookingWhen,
+  courtLabel,
   calendarEvent,
   dayTitle,
   hourLabel,
@@ -24,7 +24,9 @@ import {
   slotRange,
   today,
 } from "./format";
+import { useGuia } from "./guia";
 import { useSession } from "./session";
+import { Slip } from "./Slip";
 import { DayStrip, ErrorNote, usePageTitle, weekStart } from "./ui";
 
 const SLOT_LABEL = {
@@ -53,7 +55,7 @@ export function SlotPicker({
         <button
           key={slot.hour}
           type="button"
-          className={`slot ${slot.available ? "free" : slot.status}`}
+          className={`slot ${slot.available ? "libre" : slot.status} ${slot.hour === PEAK_HOUR ? "sube" : ""}`}
           aria-pressed={slot.available && selected === slot.hour}
           disabled={locked || !slot.available}
           onClick={() => onSelect(slot.hour)}
@@ -82,6 +84,7 @@ export function BookingPage() {
   const askedHour = Number(params.get("hora"));
   const hour = askedHour >= 8 && askedHour <= 22 ? askedHour : null;
   const [authVisible, showAuth] = useState(false);
+  const { avisar, marca } = useGuia();
   const summary = useRef<HTMLElement>(null);
   const cache = useQueryClient();
   const session = useSession();
@@ -110,6 +113,7 @@ export function BookingPage() {
         hour,
         expected_price: total,
       }),
+    onSuccess: () => avisar("reservado"),
     onSettled: () => {
       void cache.invalidateQueries({ queryKey: ["availability"] });
       void cache.invalidateQueries({ queryKey: ["bookings"] });
@@ -126,6 +130,11 @@ export function BookingPage() {
     )
       summary.current?.scrollIntoView({ block: "center" });
   }, [hour, confirmed]);
+
+  const chosen = Boolean(selected?.available);
+  useEffect(() => {
+    if (chosen) avisar("turno");
+  }, [chosen, avisar]);
 
   function choose(nextDay: string, nextHour: number | null) {
     if (booking.isPending) return;
@@ -165,73 +174,93 @@ export function BookingPage() {
   );
   const nextFree = week.data?.find((item) => item.day > day && free[item.day]);
 
+  const isFree = selected?.available;
   return (
     <main id="contenido" className={`container page surface-${service.sport}`}>
       <Link to={`/?dia=${day}`} className="back">
-        <ArrowLeft size={18} aria-hidden="true" /> Todas las canchas
+        Volver a todas las canchas
       </Link>
       <div className="court-head">
-        <div>
-          <h1>{service.name}</h1>
-          <p className="muted">
-            {service.court}
-          </p>
-          <p>{service.description}</p>
-        </div>
-        <CourtDrawing sport={service.sport} />
+        <h1>{service.name}</h1>
+        <p>
+          {courtLabel(service.court)}. {service.description}
+        </p>
       </div>
-      <div className="booking-layout">
-        <section aria-label="Elige día y hora">
-          <DayStrip
-            day={day}
-            free={week.data ? free : undefined}
-            disabled={booking.isPending}
-            onChange={(value) => choose(value, null)}
-          />
-          {week.isPending && <p role="status">Buscando turnos…</p>}
-          <ErrorNote error={week.error} retry={() => void week.refetch()} />
-          {current &&
-            (current.slots.length ? (
-              <SlotPicker
-                slots={current.slots}
-                rates={current.rates}
-                locked={booking.isPending}
-                selected={hour}
-                onSelect={(value) => choose(day, value)}
-              />
-            ) : (
-              <p>La cancha no abre este día.</p>
-            ))}
-          {current && !free[day] && nextFree && (
-            <p>
-              <button
-                type="button"
-                className="button quiet"
-                onClick={() => choose(nextFree.day, null)}
-              >
-                Ver turnos del {dayTitle(nextFree.day).toLowerCase()}
-              </button>
-            </p>
-          )}
-          <p className="hint">
-            Hora de Santiago.{" "}
-            {service.peak_percent > 0 &&
-              `Los turnos que parten entre las 18:00 y las 21:00 llevan ${service.peak_percent} % de recargo, ya incluido en el precio. `}
-            Puedes cancelar sin costo hasta que empiece el turno.
+      <section aria-label="Elige día y hora" className="franja">
+        <DayStrip
+          day={day}
+          free={week.data ? free : undefined}
+          disabled={booking.isPending}
+          onChange={(value) => choose(value, null)}
+        />
+        {week.isPending && <p role="status">Buscando turnos…</p>}
+        <ErrorNote error={week.error} retry={() => void week.refetch()} />
+        {current &&
+          (current.slots.length ? (
+            <SlotPicker
+              slots={current.slots}
+              rates={current.rates}
+              locked={booking.isPending}
+              selected={hour}
+              onSelect={(value) => choose(day, value)}
+            />
+          ) : (
+            <p>La cancha no abre este día.</p>
+          ))}
+        {current && !free[day] && nextFree && !confirmed && (
+          <p>
+            <button
+              type="button"
+              className="button quiet"
+              onClick={() => choose(nextFree.day, null)}
+            >
+              Ver turnos{" "}
+              {nextFree.day === shiftDate(min, 1)
+                ? "de mañana"
+                : `del ${dayTitle(nextFree.day).toLowerCase()}`}
+            </button>
           </p>
-        </section>
-        <aside ref={summary} className="ticket" aria-live="polite">
+        )}
+        <p className="hint">
+          Hora de Santiago.{" "}
+          {service.peak_percent > 0 &&
+            `Desde las 18:00 el turno lleva ${service.peak_percent} % de recargo, ya incluido en el precio. `}
+          Puedes cancelar sin costo hasta que empiece el turno.
+        </p>
+      </section>
+      <div className="booking-layout">
+        <div className="terreno">
+          <CourtDrawing
+            sport={service.sport}
+            lit={Boolean(confirmed || hour === null || isFree)}
+            players={Boolean(confirmed)}
+          />
+          <span className="letrero">
+            {confirmed
+              ? "Es tuya"
+              : hour === null
+                ? "Elige una hora"
+                : hourLabel(hour)}
+          </span>
+        </div>
+        <aside
+          ref={summary}
+          className={confirmed ? "" : "papel ticket"}
+          aria-live="polite"
+        >
           {confirmed ? (
             <div className="stack">
-              <h2>Turno reservado</h2>
-              <p className="ticket-when">{bookingWhen(confirmed.starts_at)}</p>
-              <p>{confirmed.court}</p>
-              <p className="muted">
-                Reserva RY-{confirmed.id}, {price(confirmed.price)}. Pagas en el
-                recinto.
-              </p>
-              <Link className="button" to="/reservas">
-                Ver mis reservas
+              <Slip
+                title="Turno reservado"
+                reference={`RY-${confirmed.id}`}
+                booking={confirmed}
+              />
+              <Link
+                className="button"
+                to={`/reservas/${confirmed.id}/comprobante`}
+                {...marca("comprobante")}
+              >
+                Ver comprobante
               </Link>
               <button
                 type="button"
@@ -246,6 +275,9 @@ export function BookingPage() {
               >
                 Agregar a mi calendario
               </button>
+              <Link className="link" to="/reservas">
+                Ver mis reservas
+              </Link>
             </div>
           ) : authVisible && !account ? (
             <AuthForm done={() => showAuth(false)} />
@@ -256,10 +288,11 @@ export function BookingPage() {
                 <p>Elige una hora libre y aquí verás el total.</p>
               ) : selected.available ? (
                 <>
-                  <p className="ticket-when">
-                    {dayTitle(day)}, de {slotRange(hour)}
+                  <p className="cuando">
+                    <strong>{slotRange(hour)}</strong>
+                    <span>{dayTitle(day)}</span>
                   </p>
-                  <p>{service.court}</p>
+                  <p>{courtLabel(service.court)}</p>
                   <p className="ticket-total">
                     <span>Total</span>
                     <strong>{price(total ?? service.price)}</strong>
@@ -279,6 +312,7 @@ export function BookingPage() {
                   !selected?.available || booking.isPending || session.isPending
                 }
                 onClick={() => (account ? booking.mutate() : showAuth(true))}
+                {...marca("reservado")}
               >
                 {booking.isPending
                   ? "Reservando…"
