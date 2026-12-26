@@ -12,14 +12,14 @@ export function AdminNav({
 }) {
   const path = usePathname();
   const links = [
-    { href: "/admin", label: "Resumen", count: 0 },
+    { href: "/admin", label: "Hoy", count: 0 },
     { href: "/admin/pedidos", label: "Pedidos", count: toShip },
     { href: "/admin/productos", label: "Productos", count: 0 },
     { href: "/admin/devoluciones", label: "Devoluciones", count: returns },
     { href: "/admin/clientes", label: "Clientes", count: 0 },
   ];
   return (
-    <nav className="tabs admin-tabs" aria-label="Secciones del panel">
+    <nav className="tabs labels" aria-label="Secciones del panel">
       {links.map(({ href, label, count }) => (
         <Link
           key={href}

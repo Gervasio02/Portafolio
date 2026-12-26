@@ -4,6 +4,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { CartLink } from "@/components/cart-link";
+import { DemoBar } from "@/components/guide";
 import { logout } from "./actions";
 import "./globals.css";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
     template: "%s | TiendaNova",
   },
   description:
-    "Tienda de demostración con compra simulada y panel para el dueño. Lámparas, teclados, audífonos y cuadernos para tu escritorio.",
+    "Comprueba si cabe antes de comprar: arma tu escritorio a escala con lámparas, teclados y accesorios. Tienda de demostración con compra simulada.",
   openGraph: {
     title: "TiendaNova",
     description:
@@ -22,16 +23,29 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
-export const viewport: Viewport = { themeColor: "#0e4f42" };
+export const viewport: Viewport = { themeColor: "#0b6a4a" };
 
 function Brand() {
   return (
     <Link href="/" className="brand">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-        <path d="M4 21V3l16 18V3" fill="none" strokeWidth="5" />
+      <svg viewBox="0 0 34 24" width="34" height="24" aria-hidden>
+        <path className="brand-tape" d="M0 5h34v14H0z" />
+        <path d="M5 5v8M11 5v5M17 5v8M23 5v5M29 5v8" strokeWidth="2" />
       </svg>
       TiendaNova
     </Link>
+  );
+}
+
+function Portafolio({ className }: { className?: string }) {
+  return (
+    <a
+      className={className}
+      href="https://gervasio.sbs/#tiendanova"
+      title="Volver al portafolio de Gervasio Torres"
+    >
+      Portafolio
+    </a>
   );
 }
 
@@ -56,15 +70,23 @@ export default async function RootLayout({
             <Brand />
             <nav aria-label="Principal">
               <Link href="/#catalogo">Catálogo</Link>
-              {user?.role === "ADMIN" && <Link href="/admin">Administrar</Link>}
-              {user?.role === "DEMO" && <Link href="/admin">Mi panel</Link>}
+              {(user?.role === "ADMIN" || user?.role === "DEMO") && (
+                <Link href="/admin">Trastienda</Link>
+              )}
               <Link href={user ? "/cuenta" : "/entrar"}>
                 {user ? "Mi cuenta" : "Entrar"}
               </Link>
               <CartLink saved={cart?._sum.quantity ?? 0} />
+              <Portafolio className="solo-ancho" />
             </nav>
           </div>
         </header>
+        {user?.temporary && (
+          <DemoBar
+            role={user.role === "DEMO" ? "dueno" : "cliente"}
+            account={user.id}
+          />
+        )}
         <main id="main" tabIndex={-1}>
           {children}
         </main>
@@ -79,7 +101,9 @@ export default async function RootLayout({
             </div>
             <nav aria-label="Pie de página">
               <Link href="/#catalogo">Catálogo</Link>
-              <Link href="/panel-demo">Panel de la tienda</Link>
+              <Link href="/#mesa">Armar tu escritorio</Link>
+              <Link href="/panel-demo">Trastienda del dueño</Link>
+              <Portafolio />
               {user && (
                 <form action={logout}>
                   <button className="link">Cerrar sesión</button>
@@ -88,15 +112,6 @@ export default async function RootLayout({
             </nav>
           </div>
         </footer>
-        <nav aria-label="Portafolio">
-          <a
-            className="volver-portafolio"
-            href="https://gervasio.sbs/#tiendanova"
-            title="Volver al portafolio de Gervasio Torres"
-          >
-            <span aria-hidden="true">←</span> Portafolio
-          </a>
-        </nav>
       </body>
     </html>
   );

@@ -68,7 +68,13 @@ export default async function OrdersPage({
           <label htmlFor="q">
             Buscar por código, cliente, producto o seguimiento
           </label>
-          <input id="q" name="q" type="search" maxLength={60} defaultValue={q} />
+          <input
+            id="q"
+            name="q"
+            type="search"
+            maxLength={60}
+            defaultValue={q}
+          />
         </div>
         <button className="button">Buscar</button>
         {(q || customer) && (
@@ -119,7 +125,14 @@ export default async function OrdersPage({
             {orders.map((order) => (
               <tr key={order.id}>
                 <th scope="row">
-                  <Link href={`/admin/pedidos/${order.id}`}>
+                  <Link
+                    href={`/admin/pedidos/${order.id}`}
+                    data-guia={
+                      panel.demo && order.user.id === panel.userId
+                        ? "pedido-propio"
+                        : undefined
+                    }
+                  >
                     {shortId(order.id)}
                   </Link>
                 </th>

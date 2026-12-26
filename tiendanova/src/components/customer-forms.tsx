@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   cancelMyOrder,
   checkout,
@@ -179,6 +180,7 @@ export function CheckoutForm({
   disabled: boolean;
 }) {
   const { state, pending, form } = useServerForm(checkout);
+  const [coupon, setCoupon] = useState("");
   return (
     <form {...form} className="stack">
       <input type="hidden" name="key" value={checkoutKey} />
@@ -204,7 +206,12 @@ export function CheckoutForm({
         autoComplete="off"
         autoCapitalize="characters"
         hint="DEMO10 descuenta un 10 % al confirmar."
+        data-guia="cupon"
+        onChange={(event) => setCoupon(event.target.value)}
       />
+      {coupon.trim().toUpperCase() === "DEMO10" && (
+        <span hidden data-hecho="cupon-escrito" />
+      )}
       <fieldset className="choice">
         <legend>Resultado del pago simulado</legend>
         <label>
@@ -217,7 +224,11 @@ export function CheckoutForm({
         </label>
       </fieldset>
       <Feedback state={state} />
-      <button className="button main wide" disabled={disabled || pending}>
+      <button
+        className="button main wide"
+        disabled={disabled || pending}
+        data-guia="pagar"
+      >
         {pending ? "Confirmando…" : "Pagar (simulado)"}
       </button>
       {disabled && (
@@ -227,7 +238,7 @@ export function CheckoutForm({
       )}
       <p className="small muted">
         No pedimos tarjeta ni cobramos. Al aprobar se crea un pedido de prueba y
-        se descuenta el stock de la demo.
+        nada se despacha de verdad.
       </p>
     </form>
   );

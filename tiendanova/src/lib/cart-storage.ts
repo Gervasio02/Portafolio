@@ -7,6 +7,7 @@ const item = z.object({
   variantName: z.string().max(60).optional(),
   slug: z.string().max(80),
   name: z.string().max(80),
+  // Clave del dibujo, no un archivo: ver src/lib/pieces.ts.
   image: z.string().regex(/^\/products\/[\w.-]+\.(?:png|jpe?g|webp)$/i),
   price: z.number().int().min(1).max(maxUnitPrice),
   stock: z.number().int().min(0),
@@ -56,4 +57,38 @@ export function writeLocalCart(lines: LocalItem[]) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Lleva líneas al carrito de este navegador y devuelve el problema, si hay.
+ * «completar» solo agrega lo que falte para llegar a cada cantidad.
+ */
+export function addLocalLines(
+  added: LocalItem[],
+  mode: "sumar" | "completar" = "sumar",
+): string | null {
+  const lines = parseCart(readCartSnapshot());
+  for (const line of added) {
+    const index = lines.findIndex(
+      (item) =>
+        item.productId === line.productId && item.variantId === line.variantId,
+    );
+    const previous = lines[index]?.quantity ?? 0;
+    const available = Math.min(25, line.stock);
+    const quantity =
+      mode === "sumar"
+        ? previous + line.quantity
+        : Math.max(previous, line.quantity);
+    if (quantity > available)
+      return previous
+        ? `Puedes llevar hasta ${available} de ${line.name} y ya tienes ${previous} en tu carrito.`
+        : `Puedes llevar hasta ${available} de ${line.name}.`;
+    if (index >= 0) lines[index] = { ...line, quantity };
+    else lines.push(line);
+  }
+  if (lines.length > 20)
+    return "Tu carrito puede tener hasta 20 productos distintos.";
+  return writeLocalCart(lines)
+    ? null
+    : "Este navegador no permite guardar el carrito. Crea una cuenta para usarlo.";
 }

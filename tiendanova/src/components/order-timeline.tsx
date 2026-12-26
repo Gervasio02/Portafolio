@@ -37,9 +37,9 @@ export function OrderTimeline({
         { id: "actual", status, note: null, actor: "STORE", createdAt: null },
       ];
   return (
-    <section className="block" aria-labelledby="follow-title">
+    <section className="block follow" aria-labelledby="follow-title">
       <h2 id="follow-title">Seguimiento</h2>
-      <ol className="timeline">
+      <ol className="timeline" data-estado={status}>
         {done.map((event, index) => {
           // Un rechazo devuelve el pedido a «entregado»; el hecho es el rechazo.
           const rejected = event.status === "DELIVERED" && event.note;

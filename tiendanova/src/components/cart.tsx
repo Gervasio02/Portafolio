@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   useEffect,
@@ -22,7 +21,9 @@ import {
   writeLocalCart,
   type LocalItem,
 } from "@/lib/cart-storage";
+import { footprint, pieceOf } from "@/lib/pieces";
 import { Feedback } from "./fields";
+import { Thumb } from "./thumb";
 
 type Item = LocalItem & { active?: boolean };
 const offline = {
@@ -142,26 +143,38 @@ export function Cart({
     <>
       <Feedback state={state} />
       {!selected.length ? (
-        <div className="empty">
-          <h2>Tu carrito está vacío</h2>
-          <p>Elige algo del catálogo y aparecerá aquí.</p>
-          <Link className="button main" href="/#catalogo">
-            Ver catálogo
-          </Link>
+        <div className="sheet empty">
+          <h2>La hoja está en blanco</h2>
+          <p>
+            Arma tu mesa y pásala completa, o elige algo suelto del catálogo.
+          </p>
+          <div className="row">
+            <Link className="button main" href="/#mesa">
+              Armar mi mesa
+            </Link>
+            <Link className="button" href="/#catalogo">
+              Ver catálogo
+            </Link>
+          </div>
         </div>
       ) : (
-        <div className="cart-grid" aria-busy={pending}>
+        <div className="sheet cart-grid" aria-busy={pending}>
           <ul className="cart-list">
             {selected.map((line) => {
               const gone = line.active === false || line.stock === 0;
               const limit = Math.min(25, line.stock);
+              const { size } = pieceOf({
+                slug: line.slug,
+                images: [line.image],
+              });
               return (
                 <li key={`${line.productId}:${line.variantId}`}>
-                  <Image src={line.image} alt="" width={92} height={92} />
+                  <Thumb slug={line.slug} image={line.image} />
                   <div className="line-title">
                     <Link href={`/catalogo/${line.slug}`}>{line.name}</Link>
                     <p className="small muted">
                       {line.variantName && `${line.variantName}, `}
+                      {size && `${footprint(size)}, `}
                       {money(line.price)} c/u
                     </p>
                     {gone ? (
@@ -218,8 +231,8 @@ export function Cart({
               );
             })}
           </ul>
-          <aside className="receipt" aria-labelledby="summary-title">
-            <h2 id="summary-title">Tu compra de prueba</h2>
+          <aside className="stub" aria-labelledby="summary-title">
+            <h2 id="summary-title">Entrega y pago</h2>
             <p className="total">
               <span>Subtotal</span>
               <strong>{money(subtotal)}</strong>

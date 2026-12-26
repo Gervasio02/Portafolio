@@ -30,7 +30,7 @@ export default async function AccountPage() {
     }),
   ]);
   return (
-    <section className="wrap page">
+    <section className="wrap page sheet">
       <div className="heading">
         <div>
           <h1>Hola, {user.name}</h1>
@@ -49,9 +49,13 @@ export default async function AccountPage() {
           <h2 id="orders-title">Pedidos</h2>
           {orders.length ? (
             <ul className="rows">
-              {orders.map((order) => (
+              {orders.map((order, index) => (
                 <li key={order.id}>
-                  <Link href={`/cuenta/pedidos/${order.id}`} className="order">
+                  <Link
+                    href={`/cuenta/pedidos/${order.id}`}
+                    className="order"
+                    data-guia={index ? undefined : "mis-pedidos"}
+                  >
                     <span>
                       <strong>Pedido {shortId(order.id)}</strong>
                       <span className="small muted">
@@ -76,8 +80,8 @@ export default async function AccountPage() {
           ) : (
             <div className="empty">
               <p>Todavía no haces pedidos de prueba.</p>
-              <Link href="/#catalogo" className="button main">
-                Ver catálogo
+              <Link href="/#mesa" className="button main">
+                Armar mi mesa
               </Link>
             </div>
           )}

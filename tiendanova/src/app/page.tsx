@@ -1,23 +1,22 @@
-import Image from "next/image";
 import Link from "next/link";
 import { loadCatalog } from "@/lib/catalog";
 import { categories, categoryNames } from "@/lib/validation";
 import { offer } from "@/lib/commerce";
 import { money } from "@/lib/money";
-import { fallbackImage } from "@/lib/images";
+import {
+  cm,
+  defaultDrawing,
+  footprint,
+  measuredSlugs,
+  pieceOf,
+} from "@/lib/pieces";
+import { DeskBuilder, type DeskProduct } from "@/components/desk-builder";
+import { DeskButton } from "@/components/desk-button";
+import { ScalePiece } from "@/components/scale-piece";
 import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-
-// Piezas sobre el tapete de la portada, en el orden de sus posiciones en CSS.
-const matSlugs = [
-  "teclado-forma",
-  "audifonos-modo",
-  "mouse-trazo",
-  "cuaderno-mapa",
-  "lampara-aura",
-];
 
 type Filters = {
   q: string;
@@ -48,57 +47,42 @@ export default async function Home({
     await Promise.all([
       loadCatalog(search, user?.id ?? null),
       db.product.findMany({
-        where: { slug: { in: matSlugs }, active: true, ownerId: null },
-        select: { slug: true, name: true, price: true, images: true },
+        where: { slug: { in: measuredSlugs }, active: true, ownerId: null },
+        include: {
+          variants: {
+            where: { active: true, stock: { gt: 0 } },
+            orderBy: [{ name: "asc" }, { id: "asc" }],
+            take: 1,
+          },
+        },
       }),
     ]);
-  const onMat = matSlugs.flatMap((slug) =>
-    found.filter((product) => product.slug === slug),
-  );
+  const forDesk = measuredSlugs.flatMap((slug): DeskProduct[] => {
+    const product = found.find((candidate) => candidate.slug === slug);
+    if (!product) return [];
+    // Si la versión estándar no tiene stock, se ofrece la primera variante.
+    const variant = product.stock ? undefined : product.variants[0];
+    return [
+      {
+        productId: product.id,
+        slug,
+        name: product.name,
+        image: product.images[0] ?? defaultDrawing,
+        variantId: variant?.id ?? "base",
+        variantName: variant?.name,
+        price: product.price + (variant?.priceAdjustment ?? 0),
+        stock: variant?.stock ?? product.stock,
+        light: product.category === "LIGHTING",
+      },
+    ];
+  });
   const hasPrice = filters.min !== undefined || filters.max !== undefined;
   const filtered = !!filters.q || !!filters.category || hasPrice;
   return (
     <>
-      <section className="mat" aria-labelledby="hero-title">
-        <div className="wrap">
-          <div className="mat-copy">
-            <h1 id="hero-title">Arma tu escritorio, pieza por pieza</h1>
-            <p>
-              Teclados, lámparas y accesorios de una tienda ficticia. Compra con
-              un pago simulado y sigue el pedido hasta la entrega.
-            </p>
-            <div className="row">
-              <Link href="#catalogo" className="button tape">
-                Ver catálogo
-              </Link>
-              <Link href="/panel-demo" className="button on-mat">
-                Probar el panel del dueño
-              </Link>
-            </div>
-          </div>
-          <ul className="mat-items">
-            {onMat.map((product, index) => (
-              <li key={product.slug} className={`piece-${product.slug}`}>
-                <Link href={`/catalogo/${product.slug}`}>
-                  <Image
-                    src={product.images[0] ?? fallbackImage}
-                    alt=""
-                    fill
-                    preload={index < 2}
-                    sizes="(min-width: 900px) 24vw, 45vw"
-                  />
-                  <span className="tag">
-                    <span>{product.name}</span>
-                    <strong>{money(product.price)}</strong>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <DeskBuilder products={forDesk} signedIn={!!user} />
       <section
-        className="wrap catalog"
+        className="wrap sheet catalog"
         id="catalogo"
         aria-labelledby="catalog-title"
       >
@@ -106,7 +90,7 @@ export default async function Home({
           <h2 id="catalog-title">Catálogo</h2>
           <p className="muted" role="status">
             {count === 1 ? "1 producto" : `${count} productos`}
-            {filters.q && ` para «${filters.q}»`}
+            {filters.q && ` para «${filters.q}»`}, dibujados a la misma escala
           </p>
         </div>
         <nav className="tabs" aria-label="Accesos por categoría">
@@ -188,37 +172,49 @@ export default async function Home({
           )}
         </form>
         {products.length ? (
-          <ul className="product-grid">
+          <ul className="product-list">
             {products.map((product) => {
               const { from, varies, stock } = offer(product);
+              const { art, size } = pieceOf(product);
               return (
                 <li key={product.id}>
                   <Link href={`/catalogo/${product.slug}`} className="product">
-                    <span className="product-photo">
-                      <Image
-                        src={product.images[0] ?? fallbackImage}
-                        alt=""
-                        fill
-                        sizes="(min-width: 1000px) 31vw, 48vw"
-                      />
-                      {stock === 0 && <span className="flag">Agotado</span>}
-                      {product.ownerId && (
-                        <span className="flag own">Solo tú lo ves</span>
-                      )}
-                    </span>
-                    <h3>{product.name}</h3>
-                    <span className="product-price">
-                      {varies && <small>Desde </small>}
-                      {money(from)}
-                    </span>
-                    {stock > 0 && stock <= 5 && (
-                      <span className="product-note">
-                        {stock === 1
-                          ? "Queda 1 unidad"
-                          : `Quedan ${stock} unidades`}
+                    <ScalePiece art={art} />
+                    <div className="product-copy">
+                      <h3>{product.name}</h3>
+                      <span className="measure">
+                        {size
+                          ? `${footprint(size)} en la mesa, ${cm(size.height)} cm de alto`
+                          : "Sin medidas todavía"}
                       </span>
-                    )}
+                      <span className="product-price">
+                        {varies && <small>Desde </small>}
+                        {money(from)}
+                      </span>
+                      {stock === 0 ? (
+                        <span className="product-note">Agotado</span>
+                      ) : (
+                        stock <= 5 && (
+                          <span className="product-note">
+                            {stock === 1
+                              ? "Queda 1 unidad"
+                              : `Quedan ${stock} unidades`}
+                          </span>
+                        )
+                      )}
+                      {product.ownerId && (
+                        <span className="mark own">Solo tú lo ves</span>
+                      )}
+                    </div>
                   </Link>
+                  {size && stock > 0 && !product.ownerId && (
+                    <DeskButton
+                      slug={product.slug}
+                      name={product.name}
+                      size={size}
+                      stock={stock}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -254,39 +250,15 @@ export default async function Home({
           </nav>
         )}
       </section>
-      <section className="tour" aria-labelledby="tour-title">
-        <div className="wrap">
-          <h2 id="tour-title">Pruébala desde los dos lados del mostrador</h2>
-          <div className="tour-grid">
-            <div>
-              <h3>Como cliente</h3>
-              <ol>
-                <li>Agrega algo al carrito, sin crear cuenta todavía.</li>
-                <li>
-                  Regístrate con datos inventados y guarda una dirección de
-                  prueba.
-                </li>
-                <li>Elige si el pago simulado se aprueba o se rechaza.</li>
-                <li>Sigue el pedido, cancélalo o pide una devolución.</li>
-              </ol>
-              <Link href="#catalogo" className="button">
-                Elegir un producto
-              </Link>
-            </div>
-            <div>
-              <h3>Como dueño de la tienda</h3>
-              <ol>
-                <li>Abre el panel con un clic, sin registrarte.</li>
-                <li>Despacha tu pedido de práctica y mira cómo avanza.</li>
-                <li>Crea un producto: solo tú lo verás en la tienda.</li>
-                <li>Revisa ventas, stock bajo y clientes de ejemplo.</li>
-              </ol>
-              <Link href="/panel-demo" className="button">
-                Conocer el panel
-              </Link>
-            </div>
-          </div>
-        </div>
+      <section className="wrap sides" aria-labelledby="tour-title">
+        <h2 id="tour-title">La tienda tiene dos lados</h2>
+        <p>
+          Entra con un usuario de demostración y una guía corta te acompaña:
+          compra como cliente, o pasa detrás del mesón y despacha como dueño.
+        </p>
+        <Link href="/entrar" className="button tape">
+          Elegir un lado del mesón
+        </Link>
       </section>
     </>
   );

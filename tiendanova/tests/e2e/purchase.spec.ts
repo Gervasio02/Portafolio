@@ -20,7 +20,9 @@ async function openDemo(page: Page) {
   await page.goto("/panel-demo");
   await page.getByRole("button", { name: "Abrir el panel" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Trastienda", exact: true }),
+  ).toBeVisible();
 }
 /** Id del producto de práctica de quien está en el panel. */
 async function ownProduct(page: Page) {
@@ -29,6 +31,100 @@ async function ownProduct(page: Page) {
   await expect(page).toHaveURL(/\/admin\/productos\/\w+$/);
   return page.url().split("/").at(-1)!;
 }
+
+test("los usuarios de demostración del ingreso abren cada experiencia", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  await expect(page.getByText("dueno@tiendanova.test")).toBeVisible();
+  // Escritos en el formulario funcionan igual que con el botón.
+  await page.getByLabel("Correo electrónico").fill("cliente@tiendanova.test");
+  await page.getByLabel("Contraseña").fill("Cliente.Demo2026");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("Demo como cliente")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/panel-demo$/);
+  await page.goto("/catalogo/cuaderno-mapa");
+  await page.getByRole("button", { name: "Agregar al carrito" }).click();
+  await expect(page.getByText("Agregado al carrito.")).toBeVisible();
+  await page.goto("/carrito");
+  await page.getByRole("button", { name: "Pagar (simulado)" }).click();
+  await expect(page.getByText("Compra de prueba confirmada")).toBeVisible();
+  const code = (await page.locator("h1").innerText()).replace("Pedido ", "");
+
+  // El mismo pedido se despacha como dueño, y el cliente lo ve en camino.
+  await page.getByRole("button", { name: "Cambiar a dueño" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto(`/admin/pedidos?q=${code}`);
+  await page.getByRole("link", { name: code }).click();
+  await page.getByRole("button", { name: "Marcar como enviado" }).click();
+  await page.getByRole("button", { name: "Cambiar a cliente" }).click();
+  await expect(page.getByText("Demo como cliente")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/panel-demo$/);
+  await page.goto("/cuenta");
+  await page.getByRole("link", { name: new RegExp(code) }).click();
+  await expect(page.locator('[aria-current="step"]')).toContainText(
+    "Pedido enviado",
+  );
+
+  await page.context().clearCookies();
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Entrar como dueño" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByText("Demo como dueño")).toBeVisible();
+  await expect(page.locator(".demo-strip, .demo-bar")).toHaveCount(1);
+  await page.context().clearCookies();
+  await page.goto("/entrar");
+  await page.getByLabel("Correo electrónico").fill("dueno@tiendanova.test");
+  await page.getByLabel("Contraseña").fill("Dueno.Demo2026");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("el usuario público es un alias: cada visitante recibe otra cuenta", async ({
+  page,
+  browser,
+}) => {
+  const enter = async (visitor: Page, password: string, back = "cuenta") => {
+    await visitor.goto(`/entrar?volver=${back}`);
+    await visitor
+      .getByLabel("Correo electrónico")
+      .fill("cliente@tiendanova.test");
+    await visitor.getByLabel("Contraseña").fill(password);
+    await visitor.getByRole("button", { name: "Entrar", exact: true }).click();
+  };
+  const session = async (visitor: Page) =>
+    (await visitor.request.get("/api/auth/session")).json();
+
+  await enter(page, "Dueno.Demo2026");
+  await expect(page.getByText("no coinciden")).toBeVisible();
+  expect(await session(page)).toBeNull();
+  await enter(page, "Cliente.Demo2026");
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  const context = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  });
+  const other = await context.newPage();
+  await enter(other, "Cliente.Demo2026", "panel");
+  await expect(other).toHaveURL(/\/$/);
+  const [one, two] = [await session(page), await session(other)];
+  expect(one.user.id).not.toBe(two.user.id);
+  for (const { user } of [one, two])
+    expect(user.email).toMatch(/@demo\.invalid$/);
+  await context.close();
+
+  await page.context().clearCookies();
+  await page.goto("/registro");
+  await page.getByLabel("Nombre", { exact: true }).fill("Suplantador");
+  await page.getByLabel("Correo electrónico").fill("Dueno@tiendanova.test");
+  await page.getByLabel("Contraseña").fill("test-password-123!");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(
+    page.getByText("Ese correo es de la demostración. Usa otro."),
+  ).toBeVisible();
+});
 
 test("el carrito de visitante sobrevive y termina en una compra simulada", async ({
   page,
@@ -49,13 +145,15 @@ test("el carrito de visitante sobrevive y termina en una compra simulada", async
   await page.getByRole("button", { name: "Filtrar" }).click();
   await expect(page).toHaveURL(/category=LIGHTING/);
   await page
-    .locator(".product-grid")
+    .locator(".product-list")
     .getByRole("link", { name: /Lámpara de escritorio Aura/ })
     .click();
-  await page.getByRole("button", { name: "Ver imagen 2" }).click();
-  await expect(
-    page.getByRole("button", { name: "Ver imagen 2" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  // La ficha trae las dos vistas del dibujo y las medidas.
+  for (const view of ["desde arriba", "de frente"])
+    await expect(
+      page.getByRole("img", { name: `Lámpara de escritorio Aura ${view}` }),
+    ).toBeVisible();
+  await expect(page.locator(".sizes")).toContainText("42 cm");
   await page.getByRole("button", { name: "Agregar al carrito" }).click();
   await page.getByRole("link", { name: "Ver carrito" }).click();
   await expect(page).toHaveURL(/\/carrito$/);
@@ -200,7 +298,9 @@ test("un visitante prueba el panel sin afectar a la tienda ni a otros", async ({
 
   // Pide su devolución como cliente y la responde como tienda.
   await page.goto("/cuenta");
-  await page.getByRole("link", { name: /Lámpara de práctica/ }).click();
+  await page
+    .getByRole("link", { name: /Lámpara de práctica.*Entregado/ })
+    .click();
   await page.getByText("Solicitar una devolución").click();
   await page.getByLabel("Motivo").fill("Llegó en otro color.");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();
@@ -208,26 +308,32 @@ test("un visitante prueba el panel sin afectar a la tienda ni a otros", async ({
     "Devolución solicitada",
   );
   await page.goto("/admin/devoluciones");
-  await page.getByLabel("Rechazar").check();
-  await page.getByRole("button", { name: "Responder solicitud" }).click();
+  // Hay dos: la de práctica, más antigua, y la que acaba de pedir.
+  const fresh = page
+    .locator(".return")
+    .filter({ hasText: "Llegó en otro color." });
+  await fresh.getByLabel("Rechazar").check();
+  await fresh.getByRole("button", { name: "Responder solicitud" }).click();
   await expect(
     page.getByText("Explica al cliente por qué rechazas la devolución."),
   ).toBeVisible();
-  await page.getByLabel("Aprobar y reponer el stock").check();
-  await page.getByRole("button", { name: "Responder solicitud" }).click();
+  await fresh.getByLabel("Aprobar y reponer el stock").check();
+  await fresh.getByRole("button", { name: "Responder solicitud" }).click();
   await expect(page.getByText("Aprobada", { exact: true })).toBeVisible();
 
   // Crea un producto con variante: él lo ve en la tienda.
   await page.goto("/admin/productos/nuevo");
   await page.getByRole("button", { name: "Crear producto" }).click();
   await expect(page.getByText("Escribe el nombre del producto.")).toBeVisible();
-  await expect(page.getByText("Selecciona al menos una foto.")).toBeVisible();
+  await expect(
+    page.getByText("Elige el dibujo que más se parece."),
+  ).toBeVisible();
   const name = `Repisa ${randomUUID().slice(0, 6)}`;
   await page.getByLabel("Nombre", { exact: true }).fill(name);
   await page.getByLabel("Descripción").fill("Repisa ficticia para la prueba.");
   await page.getByLabel("Precio en pesos").fill("12990");
   await page.getByLabel("Stock inicial").fill("4");
-  await page.getByRole("checkbox", { name: "Cuadernos" }).check();
+  await page.getByRole("radio", { name: "Cuaderno" }).check();
   await page.getByRole("button", { name: "Crear producto" }).click();
   await expect(page.getByText("Producto creado.")).toBeVisible();
   await page.getByLabel("Unidades").fill("-9");
@@ -294,15 +400,22 @@ test("un visitante prueba el panel sin afectar a la tienda ni a otros", async ({
 
 test("las páginas principales caben en teléfonos y no registran errores", async ({
   page,
+  context,
 }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  await openDemo(page);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
+    await context.clearCookies();
+    await page.goto("/entrar");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      `/entrar a ${width} px`,
+    ).toBe(width);
+    await openDemo(page);
     for (const path of [
       "/",
       "/catalogo/teclado-forma",
@@ -375,7 +488,9 @@ test("la administradora publica, ajusta y archiva un producto", async ({
   await page.getByLabel("Correo electrónico").fill(email!);
   await page.getByLabel("Contraseña").fill(password!);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Trastienda", exact: true }),
+  ).toBeVisible();
   await page.goto("/admin/productos/nuevo");
   const suffix = randomUUID().slice(0, 8);
   await page
@@ -386,7 +501,7 @@ test("la administradora publica, ajusta y archiva un producto", async ({
     .fill("Producto ficticio para probar la administración.");
   await page.getByLabel("Precio en pesos").fill("12990");
   await page.getByLabel("Stock inicial").fill("4");
-  await page.getByRole("checkbox", { name: "Lámpara gris" }).check();
+  await page.getByRole("radio", { name: "Lámpara" }).check();
   await page.getByRole("button", { name: "Crear producto" }).click();
   await expect(page.getByText("Producto creado.")).toBeVisible();
   const slug = `producto-de-prueba-${suffix}`;

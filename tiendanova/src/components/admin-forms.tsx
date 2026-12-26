@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   adjustStock,
   cancelStoreOrder,
@@ -10,7 +9,7 @@ import {
   saveVariant,
   setProductActive,
 } from "@/app/admin/actions";
-import { gallery } from "@/lib/images";
+import { defaultDrawing, drawings } from "@/lib/pieces";
 import { categories, categoryNames } from "@/lib/validation";
 import type { Product, ProductVariant } from "@prisma/client";
 import {
@@ -21,6 +20,7 @@ import {
   TextField,
   useServerForm,
 } from "./fields";
+import { Piece } from "./piece";
 
 export function ProductForm({
   product,
@@ -30,10 +30,10 @@ export function ProductForm({
   demo: boolean;
 }) {
   const { state, pending, form } = useServerForm(saveProduct);
-  // Una foto guardada que ya no esté en la galería se conserva como opción.
-  const extra = (product?.images ?? [])
-    .filter((src) => !gallery.some((photo) => photo.src === src))
-    .map((src) => ({ src, label: "Foto actual" }));
+  const drawing = product
+    ? (drawings.find(({ src }) => src === product.images[0])?.src ??
+      defaultDrawing)
+    : undefined;
   return (
     <form {...form} className="stack">
       <input type="hidden" name="id" value={product?.id ?? ""} />
@@ -81,16 +81,18 @@ export function ProductForm({
         className="photos"
         aria-describedby={state.fields?.images ? "images-error" : undefined}
       >
-        <legend>Fotos (hasta 5)</legend>
-        {[...gallery, ...extra].map(({ src, label }) => (
+        <legend>Dibujo del catálogo</legend>
+        {drawings.map(({ src, label, art }) => (
           <label key={src}>
             <input
-              type="checkbox"
+              type="radio"
               name="images"
               value={src}
-              defaultChecked={product?.images.includes(src)}
+              defaultChecked={src === drawing}
             />
-            <Image src={src} alt="" width={96} height={72} />
+            <span className="thumb" aria-hidden>
+              <Piece art={art} />
+            </span>
             <span>{label}</span>
           </label>
         ))}
@@ -168,7 +170,13 @@ export function ProductForm({
   );
 }
 
-export function VisibilityForm({ id, active }: { id: string; active: boolean }) {
+export function VisibilityForm({
+  id,
+  active,
+}: {
+  id: string;
+  active: boolean;
+}) {
   const { state, pending, form } = useServerForm(setProductActive);
   return (
     <form {...form} className="stack">
@@ -303,7 +311,7 @@ export function StockForm({
         maxLength={200}
       />
       <Feedback state={state} />
-      <button className="button" disabled={pending}>
+      <button className="button" disabled={pending} data-guia="reponer">
         {pending ? "Actualizando…" : "Actualizar stock"}
       </button>
     </form>
@@ -340,7 +348,11 @@ export function ShipmentForm({
         </div>
       )}
       <Feedback state={state} />
-      <button className="button main" disabled={pending}>
+      <button
+        className="button main"
+        disabled={pending}
+        data-guia={status === "PAID" ? "marcar-enviado" : "marcar-entregado"}
+      >
         {pending
           ? "Actualizando…"
           : status === "PAID"
@@ -397,7 +409,11 @@ export function ReturnDecisionForm({ requestId }: { requestId: string }) {
         hint="Obligatoria si la rechazas."
       />
       <Feedback state={state} />
-      <button className="button main" disabled={pending}>
+      <button
+        className="button main"
+        disabled={pending}
+        data-guia="responder-devolucion"
+      >
         {pending ? "Guardando…" : "Responder solicitud"}
       </button>
     </form>

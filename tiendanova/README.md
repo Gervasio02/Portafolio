@@ -1,8 +1,10 @@
 # TiendaNova
 
-Tienda en línea de demostración para productos de escritorio, con el panel que
-usaría su dueño. Los clientes buscan, eligen variantes y siguen su pedido; el
-panel maneja productos, stock, despachos, devoluciones, clientes y ventas.
+Tienda en línea de demostración para productos de escritorio. Resuelve la duda de
+quien compra a distancia, «¿esto cabe en mi mesa?»: la portada es una mesa a
+escala donde se prueban las piezas antes de comprarlas. Al otro lado del mesón,
+la trastienda le muestra al dueño qué despachar, qué se acaba y qué devoluciones
+esperan respuesta.
 **Todo es ficticio: el pago es simulado y nada se cobra ni se despacha.**
 
 | Capa                   | Tecnología                                         |
@@ -12,18 +14,46 @@ panel maneja productos, stock, despachos, devoluciones, clientes y ventas.
 | Datos                  | PostgreSQL y Prisma                                |
 | Verificación           | ESLint, TypeScript, Vitest y Playwright            |
 
-![Portada de TiendaNova](docs/screenshots/catalogo.jpg)
-![Panel del dueño](docs/screenshots/panel.jpg)
+![Mesa a escala en la portada de TiendaNova](docs/screenshots/catalogo.jpg)
+![Trastienda del dueño](docs/screenshots/panel.jpg)
 
 ## Probarla
 
-- **Como cliente:** crea una cuenta con datos inventados, compra con el pago
-  simulado (puedes aprobarlo o rechazarlo) y usa el cupón `DEMO10`.
-- **Como dueño de la tienda:** entra a `/panel-demo` y pulsa «Abrir el panel».
-  No pide registro ni contraseña. Trae un producto y un pedido de práctica para
-  modificar, además de clientes y pedidos de ejemplo que solo se miran.
+En `/entrar` hay dos usuarios listos, con un botón para entrar sin escribir nada:
+
+| Rol                | Usuario                   | Clave              | Qué probar                                             |
+| ------------------ | ------------------------- | ------------------ | ------------------------------------------------------ |
+| Dueño de la tienda | `dueno@tiendanova.test`   | `Dueno.Demo2026`   | Despachar, responder una devolución y reponer stock    |
+| Cliente            | `cliente@tiendanova.test` | `Cliente.Demo2026` | Armar la mesa, comprar con `DEMO10` y seguir el pedido |
+
+Son alias públicos, no cuentas compartidas: cada ingreso crea una cuenta temporal
+privada con ese rol y nadie puede registrarse con esos correos. La franja
+amarilla muestra el rol, trae la guía y permite cambiar de uno a otro
+sin perder lo hecho: un pedido comprado como cliente se despacha como dueño.
+Cada ingreso con un alias abre una cuenta nueva; al cerrar sesión, la anterior ya
+no se puede recuperar.
+
+- **Con cuenta propia:** regístrate con datos inventados. Desde `/panel-demo`
+  puedes agregarle el panel del dueño.
 - **Como administrador real:** solo con la cuenta que se crea al sembrar con
   `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`. No hay credenciales públicas.
+
+### Armar la mesa
+
+- Se elige el largo (100, 120 o 140 cm, siempre con 60 cm de fondo) y la cubierta.
+- Las piezas se arrastran, se mueven con botones o con el teclado: flechas para
+  1 cm, con Mayúsculas 10 cm, `G` para girar y `Suprimir` para quitar.
+- La hoja del lado dice qué choca, cuánto se ocupa, el hueco más ancho y el total.
+- La mesa queda guardada en el navegador. «Pasar al carrito» completa lo que falta
+  y no duplica lo que ya estaba.
+
+### Guía
+
+Cada rol tiene cinco pasos sobre la tienda real. Un paso avanza cuando la acción
+ocurre, no al pulsar «siguiente»; el último del dueño, que es solo mirar, se marca
+con «Ya lo hice». Se puede saltar, cerrar, retomar y repetir desde la franja.
+Para que el dueño siempre tenga trabajo, su cuenta parte con un pedido pagado, una
+devolución solicitada y una lámpara con poco stock, todos privados.
 
 ### Quién puede hacer qué
 
@@ -35,7 +65,8 @@ panel maneja productos, stock, despachos, devoluciones, clientes y ventas.
 
 Los permisos están en `src/lib/access.ts` y se aplican en cada consulta y en cada
 acción del servidor; el rol se lee de la base, no de la sesión. Las cuentas que
-abre `/panel-demo` se borran a los 7 días, con todo lo que crearon.
+abren los usuarios de demostración y `/panel-demo` dejan de servir a los 2 días y luego se borran con todo lo que crearon. Hay hasta
+500 vigentes a la vez y 30 ingresos diarios (15 por hora) por conexión.
 
 ## Ejecutar en el PC
 
@@ -102,6 +133,8 @@ npm run test:e2e
 
 - `npm test` corre las unitarias y las de integración. Sin una base `_test`, las
   de integración se omiten y la cobertura no alcanza el mínimo.
+- Las e2e incluyen la mesa con teclado a 320 px, el arrastre y las dos guías
+  completas.
 - `npm run test:e2e` levanta la app en `PORT` (3000 si no se define). Con
   `BASE_URL` usa una que ya esté corriendo.
 - `CHROMIUM_PATH` indica un Chromium instalado y `CAPTURE_TN_SCREENSHOTS=1`
@@ -122,10 +155,19 @@ entrega ningún detalle interno.
 
 ## Decisiones técnicas
 
+- **Las medidas viven en el código.** `src/lib/pieces.ts` guarda el tamaño y el
+  dibujo de los productos de ejemplo, así no hizo falta otra migración. Lo que crea
+  el dueño se vende igual, con un dibujo por tipo, pero no se puede poner en la mesa.
+- **Dibujos propios en vez de fotos.** Cada pieza es un SVG hecho a escala, visto
+  desde arriba y de frente (`src/components/piece.tsx`). La base conserva las rutas
+  `/products/*.jpg` solo como clave del dibujo; esos archivos ya no existen.
 - **El stock tiene un solo camino.** Ventas, cancelaciones, devoluciones y
   ajustes pasan por `moveStock`, que condiciona el `UPDATE` a que queden unidades
   y anota el movimiento. Editar la ficha de un producto no toca su stock, así que
   no puede pisar una venta que ocurrió mientras se editaba.
+- **La demo no gasta el stock de todos.** Las compras de cuentas temporales exigen
+  que haya unidades, pero no descuentan las de la tienda. Cada línea guarda si
+  descontó (`tookStock`), y una cancelación o devolución repone solo eso.
 - **La compra es una transacción.** Bloquea el carrito, recalcula los precios,
   descuenta en un orden fijo y guarda una copia del precio y la dirección. Si el
   total cambió desde que el cliente lo vio, avisa en vez de cobrar otro monto.
@@ -137,5 +179,4 @@ entrega ningún detalle interno.
 - **Límites y cabeceras.** Hay tope de intentos para entrar, registrarse, abrir
   demos y comprar. La política de contenido usa un nonce por solicitud.
 
-Más detalles en [arquitectura y rutas](docs/arquitectura.md). Fotos de Unsplash:
-[licencia](https://unsplash.com/license) y [fuentes](docs/imagenes.md).
+Más detalles en [arquitectura y rutas](docs/arquitectura.md).

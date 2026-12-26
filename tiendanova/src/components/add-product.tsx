@@ -5,12 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { addToCart } from "@/app/actions";
 import type { FormState } from "@/lib/form-state";
 import { money } from "@/lib/money";
-import {
-  parseCart,
-  readCartSnapshot,
-  writeLocalCart,
-  type LocalItem,
-} from "@/lib/cart-storage";
+import { addLocalLines, type LocalItem } from "@/lib/cart-storage";
 
 type Variant = {
   id: string;
@@ -102,43 +97,18 @@ export function AddProduct({
         }
         return;
       }
-      const local = parseCart(readCartSnapshot());
-      const same = (line: LocalItem) =>
-        line.productId === product.productId && line.variantId === variantId;
-      const previous = local.find(same)?.quantity ?? 0;
-      const total = previous + units;
-      if (total > available) {
-        setState({
-          error: previous
-            ? `Puedes llevar hasta ${available} y ya tienes ${previous} en tu carrito.`
-            : `Puedes llevar hasta ${available}.`,
-        });
-        return;
-      }
-      if (!previous && local.length >= 20) {
-        setState({
-          error: "Tu carrito puede tener hasta 20 productos distintos.",
-        });
-        return;
-      }
-      const saved = writeLocalCart([
-        ...local.filter((line) => !same(line)),
+      const problem = addLocalLines([
         {
           ...product,
           variantId,
           variantName: variantId === "base" ? undefined : option.name,
           price,
           stock,
-          quantity: total,
+          quantity: units,
         },
       ]);
       setState(
-        saved
-          ? { success: "Agregado al carrito." }
-          : {
-              error:
-                "Este navegador no permite guardar el carrito. Crea una cuenta para usarlo.",
-            },
+        problem ? { error: problem } : { success: "Agregado al carrito." },
       );
     });
   }

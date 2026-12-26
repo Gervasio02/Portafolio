@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SalesChart } from "@/components/sales-chart";
+import { Thumb } from "@/components/thumb";
 import {
   editableOrders,
   editableProducts,
@@ -7,11 +8,12 @@ import {
   panelProducts,
 } from "@/lib/access";
 import { shortId } from "@/lib/commerce";
-import { shortDate } from "@/lib/dates";
+import { longDate, shortDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { money } from "@/lib/money";
 import { parsePeriod, periods, summarizeSales } from "@/lib/sales";
 import { requirePanel } from "@/lib/session";
+import { addressSchema } from "@/lib/validation";
 
 const day = 86_400_000;
 
@@ -26,7 +28,9 @@ export default async function AdminPage({
   const since = new Date(now.getTime() - (2 * period + 1) * day);
   const sold = {
     AND: [panelOrders(panel)],
-    status: { notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[] },
+    status: {
+      notIn: ["CANCELLED", "RETURNED"] as ("CANCELLED" | "RETURNED")[],
+    },
   };
   const [orders, products, toShip, returns] = await Promise.all([
     db.order.findMany({
@@ -37,7 +41,10 @@ export default async function AdminPage({
       where: { active: true, ...panelProducts(panel) },
       select: {
         id: true,
+        slug: true,
         name: true,
+        images: true,
+        ownerId: true,
         stock: true,
         minStock: true,
         variants: {
@@ -50,11 +57,22 @@ export default async function AdminPage({
     db.order.findMany({
       where: { status: "PAID", ...editableOrders(panel) },
       orderBy: { createdAt: "asc" },
-      take: 5,
-      include: { user: { select: { name: true } } },
+      take: 6,
+      include: {
+        user: { select: { name: true } },
+        items: {
+          include: { product: { select: { slug: true, images: true } } },
+        },
+      },
     }),
-    db.returnRequest.count({
+    db.returnRequest.findMany({
       where: { status: "REQUESTED", order: editableOrders(panel) },
+      orderBy: { requestedAt: "asc" },
+      take: 4,
+      include: {
+        user: { select: { name: true } },
+        order: { select: { id: true } },
+      },
     }),
   ]);
   const sales = summarizeSales(orders, period, now);
@@ -76,31 +94,154 @@ export default async function AdminPage({
         .map((place) => ({
           key: place.id + product.id,
           id: product.id,
+          slug: product.slug,
+          image: product.images[0],
+          own: panel.demo && product.ownerId === panel.userId,
           name: place.name ? `${product.name}, ${place.name}` : product.name,
           stock: place.stock,
+          minStock: product.minStock,
         }));
     })
-    .sort((a, b) => a.stock - b.stock);
+    .sort((a, b) => Number(b.own) - Number(a.own) || a.stock - b.stock);
   const editable = await db.product.count({ where: editableProducts(panel) });
   const top = best[0]?._sum.quantity ?? 1;
   return (
     <>
       <div className="heading">
-        <h1>Resumen</h1>
-        <nav className="tabs" aria-label="Período">
-          {periods.map((option) => (
-            <Link
-              key={option}
-              href={`/admin?dias=${option}`}
-              aria-current={option === period ? "page" : undefined}
-            >
-              {option} días
-            </Link>
-          ))}
-        </nav>
+        <h1>Trastienda</h1>
+        <p>{longDate(now)}. Primero lo que alguien está esperando.</p>
       </div>
-      <section aria-labelledby="sales-title" className="block">
-        <h2 id="sales-title">Ventas simuladas de los últimos {period} días</h2>
+      <div className="today">
+        <section aria-labelledby="ship-title" className="to-ship">
+          <h2 id="ship-title">Por despachar hoy</h2>
+          {toShip.length ? (
+            <ul className="slips">
+              {toShip.map((order) => {
+                const address = addressSchema.safeParse(order.address);
+                return (
+                  <li key={order.id}>
+                    <p className="slip-to">
+                      <strong>{order.user.name}</strong>
+                      {address.success &&
+                        ` ${address.data.street}, ${address.data.city}`}
+                    </p>
+                    <ul>
+                      {order.items.map((item) => (
+                        <li key={item.id}>
+                          <Thumb
+                            slug={item.product.slug}
+                            image={item.product.images[0]}
+                          />
+                          {item.quantity} × {item.name}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="slip-foot">
+                      <span>
+                        {shortId(order.id)}, {shortDate(order.createdAt)}
+                      </span>
+                      <Link
+                        href={`/admin/pedidos/${order.id}`}
+                        className="button main"
+                        data-guia="por-despachar"
+                      >
+                        Preparar despacho
+                        <span className="sr-only"> de {shortId(order.id)}</span>
+                      </Link>
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="done-note">
+              Nada por despachar.{" "}
+              {panel.demo && (
+                <>
+                  <Link href="/#mesa">Compra algo en la tienda</Link> y
+                  aparecerá aquí.
+                </>
+              )}
+            </p>
+          )}
+        </section>
+        <section aria-labelledby="low-title">
+          <h2 id="low-title">Se está acabando</h2>
+          {low.length ? (
+            <ul className="shelf">
+              {low.slice(0, 6).map((item) => (
+                <li key={item.key}>
+                  <Link href={`/admin/productos/${item.id}`}>
+                    <Thumb slug={item.slug} image={item.image} />
+                    <span>
+                      <strong>{item.name}</strong>
+                      <span className={item.stock ? "" : "bad-text"}>
+                        {item.stock
+                          ? `${item.stock === 1 ? "Queda" : "Quedan"} ${item.stock}, el aviso está en ${item.minStock}`
+                          : "Agotado"}
+                      </span>
+                    </span>
+                    {item.own && <span className="mark own">Tuyo</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="done-note">Todo está sobre su nivel de aviso.</p>
+          )}
+          {low.length > 6 && (
+            <Link href="/admin/productos?ver=bajo">
+              Ver los {low.length} artículos
+            </Link>
+          )}
+        </section>
+        <section aria-labelledby="back-title">
+          <h2 id="back-title">Devoluciones por responder</h2>
+          {returns.length ? (
+            <ul className="claims">
+              {returns.map((request) => (
+                <li key={request.id}>
+                  <blockquote>{request.reason}</blockquote>
+                  <p>
+                    {request.user.name}, pedido {shortId(request.order.id)}
+                  </p>
+                  <Link href="/admin/devoluciones" className="button">
+                    Responder
+                    <span className="sr-only">
+                      {" "}
+                      la devolución de {shortId(request.order.id)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="done-note">Nadie espera respuesta.</p>
+          )}
+        </section>
+      </div>
+      <section
+        aria-labelledby="sales-title"
+        className="block sales"
+        id="ventas"
+        data-guia="ventas"
+      >
+        <div className="heading">
+          <h2 id="sales-title">
+            Ventas simuladas de los últimos {period} días
+          </h2>
+          <nav className="tabs" aria-label="Período">
+            {periods.map((option) => (
+              <Link
+                key={option}
+                href={`/admin?dias=${option}#ventas`}
+                aria-current={option === period ? "page" : undefined}
+              >
+                {option} días
+              </Link>
+            ))}
+          </nav>
+        </div>
         <dl className="figures">
           <div className="lead-figure">
             <dt>Vendido</dt>
@@ -133,93 +274,27 @@ export default async function AdminPage({
           No incluye pedidos cancelados ni devueltos.
         </p>
       </section>
-      <div className="columns">
-        <section aria-labelledby="ship-title" className="block">
-          <h2 id="ship-title">Por despachar</h2>
-          {toShip.length ? (
-            <ul className="rows">
-              {toShip.map((order) => (
-                <li key={order.id}>
-                  <Link href={`/admin/pedidos/${order.id}`} className="line">
-                    <span>
-                      <strong>{shortId(order.id)}</strong> {order.user.name}
-                    </span>
-                    <span>{money(order.total)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">
-              No tienes pedidos esperando despacho.{" "}
-              {panel.demo && (
-                <>
-                  <Link href="/#catalogo">Compra algo en la tienda</Link> y
-                  aparecerá aquí.
-                </>
-              )}
-            </p>
-          )}
-          {returns > 0 && (
-            <p>
-              <Link href="/admin/devoluciones">
-                {returns === 1
-                  ? "Hay 1 devolución por revisar"
-                  : `Hay ${returns} devoluciones por revisar`}
-              </Link>
-            </p>
-          )}
-        </section>
-        <section aria-labelledby="low-title" className="block">
-          <h2 id="low-title">Stock bajo</h2>
-          {low.length ? (
-            <ul className="rows">
-              {low.slice(0, 6).map((item) => (
-                <li key={item.key}>
-                  <Link href={`/admin/productos/${item.id}`} className="line">
-                    <span>{item.name}</span>
-                    <strong className={item.stock ? "" : "bad-text"}>
-                      {item.stock
-                        ? `${item.stock} ${item.stock === 1 ? "unidad" : "unidades"}`
-                        : "Agotado"}
-                    </strong>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">
-              Ningún producto está bajo su nivel de aviso.
-            </p>
-          )}
-          {low.length > 6 && (
-            <Link href="/admin/productos?ver=bajo">
-              Ver los {low.length} artículos
-            </Link>
-          )}
-        </section>
-        <section aria-labelledby="best-title" className="block">
-          <h2 id="best-title">Más vendidos</h2>
-          {best.length ? (
-            <ol className="ranking">
-              {best.map((item) => (
-                <li key={item.productId + item.name}>
-                  <span>{item.name}</span>
-                  <strong>{item._sum.quantity}</strong>
-                  <i
-                    aria-hidden
-                    style={{
-                      width: `${((item._sum.quantity ?? 0) / top) * 100}%`,
-                    }}
-                  />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="muted">Sin ventas en este período.</p>
-          )}
-        </section>
-      </div>
+      <section aria-labelledby="best-title" className="block">
+        <h2 id="best-title">Más vendidos</h2>
+        {best.length ? (
+          <ol className="ranking">
+            {best.map((item) => (
+              <li key={item.productId + item.name}>
+                <span>{item.name}</span>
+                <strong>{item._sum.quantity}</strong>
+                <i
+                  aria-hidden
+                  style={{
+                    width: `${((item._sum.quantity ?? 0) / top) * 100}%`,
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="muted">Sin ventas en este período.</p>
+        )}
+      </section>
       {!editable && (
         <p>
           <Link href="/admin/productos/nuevo" className="button main">

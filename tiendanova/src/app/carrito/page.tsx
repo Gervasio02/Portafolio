@@ -4,10 +4,10 @@ import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { Cart } from "@/components/cart";
 import { AddressForm, CheckoutForm } from "@/components/customer-forms";
-import { fallbackImage } from "@/lib/images";
+import { defaultDrawing } from "@/lib/pieces";
 
 export const metadata: Metadata = {
-  title: "Carrito",
+  title: "Hoja de pedido",
   robots: { index: false },
 };
 
@@ -41,7 +41,7 @@ export default async function CartPage() {
       variantName: variant?.name,
       slug: product.slug,
       name: product.name,
-      image: product.images[0] ?? fallbackImage,
+      image: product.images[0] ?? defaultDrawing,
       price: product.price + (variant?.priceAdjustment ?? 0),
       stock: variantId === "base" ? product.stock : (variant?.stock ?? 0),
       quantity,
@@ -53,7 +53,10 @@ export default async function CartPage() {
   });
   return (
     <section className="wrap page">
-      <h1>Carrito</h1>
+      <div className="heading">
+        <h1>Hoja de pedido</h1>
+        <p>Compra de prueba: revisa cantidades y medidas antes de pagar.</p>
+      </div>
       <Cart signedIn={!!user} items={items}>
         {addresses.length ? (
           <CheckoutForm

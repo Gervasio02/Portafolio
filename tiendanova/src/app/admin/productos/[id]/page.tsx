@@ -66,6 +66,9 @@ export default async function AdminProductPage({
         </div>
         {editable && <VisibilityForm id={product.id} active={product.active} />}
       </div>
+      {editable && movements.some(({ reason }) => reason === "RESTOCK") && (
+        <span hidden data-hecho="stock-repuesto" />
+      )}
       {creado === "1" && (
         <p role="status" className="notice good">
           Producto creado. Ahora puedes agregarle variantes.
@@ -135,14 +138,15 @@ export default async function AdminProductPage({
               <details key={variant.id} className="fold">
                 <summary>
                   {variant.name} ({variant.sku})
-                  {!variant.active && <span className="mark">Fuera de venta</span>}
+                  {!variant.active && (
+                    <span className="mark">Fuera de venta</span>
+                  )}
                 </summary>
                 <VariantForm productId={product.id} variant={variant} />
               </details>
             ) : (
               <p key={variant.id}>
-                {variant.name}:{" "}
-                {money(product.price + variant.priceAdjustment)}
+                {variant.name}: {money(product.price + variant.priceAdjustment)}
               </p>
             ),
           )}
