@@ -1,0 +1,60 @@
+@page
+@model RomperModel
+@{
+    ViewData["Title"] = "Romper la migración";
+}
+<div class="titulo">
+    <h1>Rompe la migración a propósito</h1>
+    <p>Son cuatro errores que se cometen de verdad al rehacer un sistema. Elige uno y mira si la comparación lo pilla.</p>
+</div>
+<ul class="errores">
+    @foreach (var opcion in ErroresPreparados.Lista)
+    {
+        <li><a href="/romper?error=@opcion.Id#resultado" id="error-@opcion.Id" aria-current="@(Model.Error == opcion ? "true" : null)">
+            <strong>@opcion.Nombre</strong>
+            <span>@Html.Raw(Markdown.EnLinea(opcion.Descripcion))</span>
+        </a></li>
+    }
+</ul>
+@if (Model.Error is { } error && Model.Resumen is { } resumen && Model.Caso is { } caso)
+{
+    <section id="resultado" class="resultado" aria-labelledby="veredicto">
+        <h2 id="veredicto" class="veredicto">Detectado en @resumen.Elegidos.Count de los @Model.Casos.Errores.Elegidos créditos elegidos</h2>
+        <p>También en @resumen.AlAzar de @Model.Casos.Errores.AlAzar al azar. En total cambian @Textos.Plural(resumen.CuotasDistintas, "cuota", "cuotas") y lo que se cobra varía en @Textos.Monto(resumen.CambioEnElTotal).</p>
+        <table class="mapa">
+            <caption>Los créditos elegidos, uno por cuadro. En rojo, los que delatan el error.</caption>
+            <tbody>
+                @foreach (var grupo in Model.Casos.Elegidos.GroupBy(elegido => elegido.Grupo))
+                {
+                    var fallan = grupo.Count(elegido => resumen.Elegidos.Contains(elegido.Id));
+                    <tr>
+                        <th scope="row">@CasosDeLaPagina.Grupo(grupo.Key)</th>
+                        <td><span class="cuadros" aria-hidden="true">@foreach (var elegido in grupo) {<i class="@(resumen.Elegidos.Contains(elegido.Id) ? "falla" : "")"></i>}</span></td>
+                        <td>@fallan de @grupo.Count()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <h2 class="veredicto">Así se ve en un crédito</h2>
+        <p>@Textos.Credito(caso.Credito).</p>
+        @if (Model.Hojas is { } hojas)
+        {
+            <partial name="_Hojas" model="hojas" />
+        }
+        else
+        {
+            <p>El motor antiguo está ocupado. Recarga la página en unos segundos.</p>
+        }
+        <details class="otros">
+            <summary>Ver otro crédito que falla (@Model.Fallan.Count)</summary>
+            <ul>
+                @foreach (var otro in Model.Fallan)
+                {
+                    <li><a href="/romper?error=@error.Id&amp;caso=@Uri.EscapeDataString(otro.Id)#resultado" aria-current="@(otro == caso ? "true" : null)">@otro.Id</a></li>
+                }
+            </ul>
+        </details>
+        <p class="nota">El error se prepara sobre una copia del motor antiguo, con una sola pieza cambiada. El módulo nuevo que está en uso no lo tiene.</p>
+    </section>
+}

@@ -1,0 +1,115 @@
+@page
+@model GradualModel
+@{
+    ViewData["Title"] = "Cambio gradual";
+    var falla = Model.Falla == null ? "" : "&falla=" + Model.Falla.Id;
+    var quien = GradualModel.Clave(Model.Quien);
+    var malas = Model.Respuestas?.Count(respuesta => respuesta.Mala) ?? 0;
+    var turnos = new (QuienResponde Valor, string Nombre, string Que)[]
+    {
+        (QuienResponde.Antiguo, "Responde el antiguo", "El nuevo todavía no recibe créditos."),
+        (QuienResponde.Ambos, "Calculan los dos", "Manda el antiguo. El nuevo calcula aparte y se anotan las diferencias."),
+        (QuienResponde.Nuevo, "Responde el nuevo", "El antiguo queda listo por si hay que volver."),
+    };
+}
+<div class="titulo">
+    <h1>Se cambia la puerta, no la casa</h1>
+    <p>Llegan diez créditos. Tú decides por qué puerta entran: la del motor antiguo, las dos o la del nuevo.</p>
+</div>
+<div class="gradual">
+    <nav class="turnos" aria-label="Quién responde">
+        @foreach (var turno in turnos)
+        {
+            var clave = GradualModel.Clave(turno.Valor);
+            <a href="/gradual?quien=@clave@(falla)" id="turno-@clave" aria-current="@(turno.Valor == Model.Quien ? "true" : null)"><strong>@turno.Nombre</strong><span>@turno.Que</span></a>
+        }
+    </nav>
+    <svg class="puertas-plano" viewBox="0 0 520 300" role="img" aria-label="@turnos[(int)Model.Quien].Nombre">
+        <g class="muros">
+            <path d="M200 6H514V294H200V245M200 185V115M200 55V6M200 150H514" />
+        </g>
+        @if (Model.Quien != QuienResponde.Nuevo)
+        {
+            <path class="hoja-puerta" d="M200 55H260" /><path class="arco" d="M260 55A60 60 0 0 1 200 115" />
+            <path class="paso" d="M20 85H300M286 76l16 9-16 9" />
+        }
+        else
+        {
+            <path class="hoja-puerta" d="M200 55V115" />
+        }
+        @if (Model.Quien != QuienResponde.Antiguo)
+        {
+            <path class="hoja-puerta nueva" d="M200 185H260" /><path class="arco nueva" d="M260 185A60 60 0 0 1 200 245" />
+            <path class="paso @(Model.Quien == QuienResponde.Ambos ? "copia" : "")" d="@(Model.Quien == QuienResponde.Ambos ? "M110 85V215H300M286 206l16 9-16 9" : "M20 215H300M286 206l16 9-16 9")" />
+        }
+        else
+        {
+            <path class="hoja-puerta nueva" d="M200 185V245" />
+        }
+        <text x="325" y="78">Motor antiguo</text>
+        <text x="325" y="102" class="t-chico">@(Model.Quien == QuienResponde.Nuevo ? "en espera" : "responde al cliente")</text>
+        <text x="325" y="208" class="t-nuevo">Módulo nuevo</text>
+        <text x="325" y="232" class="t-chico">@(Model.Quien switch { QuienResponde.Antiguo => "cerrado", QuienResponde.Ambos => "calcula aparte", _ => "responde al cliente" })</text>
+        <text x="20" y="@(Model.Quien == QuienResponde.Nuevo ? 200 : 70)" class="t-chico">10 créditos</text>
+    </svg>
+</div>
+<nav class="fallas" aria-label="Con qué error llega el módulo nuevo">
+    <span>El nuevo llega</span>
+    <a href="/gradual?quien=@quien" id="falla-ninguna" aria-current="@(Model.Falla == null ? "true" : null)">sin errores</a>
+    @foreach (var error in ErroresPreparados.Lista)
+    {
+        <a href="/gradual?quien=@quien&amp;falla=@error.Id" id="falla-@error.Id" aria-current="@(Model.Falla == error ? "true" : null)">con «@error.Nombre.Replace("«", "").Replace("»", "").ToLowerInvariant()»</a>
+    }
+</nav>
+<section id="resultado" class="resultado" aria-labelledby="veredicto">
+    @if (Model.Respuestas is not { } respuestas)
+    {
+        <h2 id="veredicto" class="veredicto">El motor antiguo está ocupado</h2>
+        <p>Atiende un cálculo a la vez y ahora hay otros esperando. Recarga la página en unos segundos.</p>
+        return;
+    }
+    @switch (Model.Quien)
+    {
+        case QuienResponde.Antiguo:
+            <h2 id="veredicto" class="veredicto">Todo sigue como siempre</h2>
+            <p>Los diez clientes reciben la respuesta del motor antiguo. Nadie sabe todavía cómo le iría al nuevo.</p>
+            break;
+        case QuienResponde.Ambos when malas == 0:
+            <h2 id="veredicto" class="veredicto">Los dos responden lo mismo</h2>
+            <p>Los clientes reciben la respuesta del antiguo. El nuevo coincide en todo, salvo en el rechazo ya aprobado, así que puede tomar el mando.</p>
+            break;
+        case QuienResponde.Ambos:
+            <h2 id="veredicto" class="veredicto">@Textos.Plural(malas, "crédito no calza", "créditos no calzan") y ningún cliente lo notó</h2>
+            <p>Recibieron la respuesta del antiguo. El error quedó anotado y se corrige antes de darle el mando al nuevo.</p>
+            break;
+        case QuienResponde.Nuevo when malas == 0:
+            <h2 id="veredicto" class="veredicto">El nuevo ya está al mando</h2>
+            <p>Los diez clientes reciben la respuesta del módulo nuevo. Un crédito sin sentido vuelve con su motivo en vez de una tabla de ceros.</p>
+            break;
+        default:
+            <h2 id="veredicto" class="veredicto">@Textos.Plural(malas, "cliente recibió", "clientes recibieron") una tabla equivocada</h2>
+            <p>Con el antiguo fuera, nadie compara. Aquí lo revisa la página para mostrártelo; en la vida real avisaría un cliente.</p>
+            <p><a class="boton" id="volver" href="/gradual?quien=antiguo&amp;falla=@Model.Falla!.Id">Volver al antiguo</a></p>
+            break;
+    }
+    <table class="llegadas">
+        <caption>Los diez créditos</caption>
+        <thead><tr><th scope="col">Crédito</th><th scope="col">Le respondió</th><th scope="col">Revisión</th></tr></thead>
+        <tbody>
+            @foreach (var respuesta in respuestas)
+            {
+                <tr class="@(respuesta.Mala ? "mala" : "")">
+                    <th scope="row">@Textos.Credito(respuesta.Credito)</th>
+                    <td class="@(Model.Quien == QuienResponde.Nuevo ? "nueva" : "")">@(Model.Quien == QuienResponde.Nuevo ? "Nuevo" : "Antiguo")</td>
+                    <td>@(respuesta switch
+                        {
+                            { Nuevo: null } => "Sin comparar",
+                            { Aceptada: true } => "El nuevo lo rechaza, como se aprobó",
+                            { Diferencias: 0 } => "Calza",
+                            _ => "No calza: " + Textos.Plural(respuesta.Diferencias, "diferencia", "diferencias"),
+                        })</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

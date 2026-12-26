@@ -1,0 +1,17 @@
+@page "{codigo:int}"
+@{
+    var codigo = int.Parse((string)RouteData.Values["codigo"]!);
+    var (titulo, texto) = codigo switch
+    {
+        404 => ("Esta lámina no existe", "La dirección no corresponde a ninguna página. Las seis láminas están en el índice."),
+        429 => ("Muchos cálculos seguidos", "La demostración acepta una cantidad limitada por minuto para que alcance para todos. Espera un minuto y vuelve a calcular."),
+        >= 500 => ("El cálculo no terminó", "Falló algo en el servidor y no se guardó nada. Vuelve a intentarlo."),
+        _ => ("La página no entendió la solicitud", "Vuelve al formulario y revisa los datos."),
+    };
+    ViewData["Title"] = titulo;
+}
+<div class="titulo">
+    <h1>@titulo</h1>
+    <p>@texto</p>
+    <p><a class="boton" href="/comparar">Ir al formulario</a></p>
+</div>

@@ -1,0 +1,96 @@
+@page
+@inject CasosDeLaPagina Casos
+@inject Diagnostico Diagnostico
+@{
+    ViewData["Title"] = "Planta general";
+    // Líneas de C# contadas en la etapa 2. En el dibujo, cada recinto mide lo que pesa.
+    var recintos = new (string Nombre, string Lineas, string Clase)[]
+    {
+        ("Resto del sistema", "98.800", ""),
+        ("Ventanas del programa", "81.748", ""),
+        ("Créditos, clientes y productos", "28.152", ""),
+        ("Servicios", "15.825", ""),
+        ("Dinero, feriados y ajustes", "3.566", ""),
+        ("Listas de opciones", "2.221", ""),
+        ("Cálculo de cuotas", "1.681", "nueva"),
+    };
+}
+<div class="titulo">
+    <h1>Solo se cambia la pieza roja</h1>
+    <p>Este es el plano de OpenCBS Desktop, un programa de créditos para Windows desarrollado entre 2013 y 2017. Cada recinto mide lo que pesa su código. El cálculo de cuotas es menos del 1 % y ya tiene reemplazo en .NET 10. Lo demás sigue funcionando igual.</p>
+</div>
+<div class="planta">
+    <svg class="plano" viewBox="-14 -14 1028 668" role="img" aria-labelledby="plano-titulo">
+        <title id="plano-titulo">Plano del sistema: siete recintos a escala de su cantidad de código. El cálculo de cuotas, en rojo, es el más chico.</title>
+        <g class="muros">
+            <path d="M0 0H1000V580H0V330M0 270V0" />
+            <path d="M352 0V68M352 112V580M573 0V580" />
+            <path d="M402 179H573M402 262H436M476 262H573" />
+            <path d="M509 179V262" />
+        </g>
+        <g class="puertas">
+            <path d="M0 270H60A60 60 0 0 1 0 330" />
+            <path d="M352 68H396A44 44 0 0 1 352 112" />
+            <path d="M436 262V302A40 40 0 0 0 476 262" />
+        </g>
+        <a href="/comparar" id="pieza-motor" aria-label="Cálculo de cuotas: abrir la comparación">
+            <rect class="toque" x="340" y="167" width="74" height="107" />
+            <path class="retiro" d="M361 188H393V253H361Z" />
+            <path class="nuevo" d="M364 179H352V262H364M390 262H402V179H390" />
+        </a>
+        <g class="cota">
+            <path d="M402 220H640" />
+            <circle cx="402" cy="220" r="5" />
+        </g>
+        <g class="cota-total solo-ancho">
+            <path d="M0 625H1000M-9 634 9 616M991 634l18-18M0 606V644M1000 606V644" />
+            <text class="t-chico" x="500" y="633" text-anchor="middle">Todo el programa, unas 232.000 líneas</text>
+        </g>
+        <text class="t-nuevo solo-ancho" x="650" y="214">Cálculo de cuotas</text>
+        <text class="t-chico solo-ancho" x="650" y="246">1.681 líneas, esto se cambia</text>
+        <text class="t-nuevo solo-chico" x="650" y="206">Cálculo<tspan x="650" dy="62">de cuotas</tspan></text>
+        <g class="solo-ancho">
+            <text x="30" y="50">Ventanas del programa</text>
+            <text class="t-chico" x="30" y="82">81.748 líneas</text>
+            <text x="412" y="50">Servicios</text>
+            <text class="t-chico" x="412" y="82">15.825</text>
+            <text x="376" y="400">Créditos,</text>
+            <text x="376" y="430">clientes</text>
+            <text x="376" y="460">y productos</text>
+            <text class="t-chico" x="376" y="492">28.152</text>
+            <text x="603" y="50">Resto del sistema</text>
+            <text class="t-chico" x="603" y="82">unas 98.800 líneas</text>
+        </g>
+    </svg>
+    <table class="recintos">
+        <caption>Cuadro de recintos</caption>
+        <thead><tr><th scope="col">Recinto</th><th scope="col">Líneas</th></tr></thead>
+        <tbody>
+            @foreach (var recinto in recintos)
+            {
+                <tr class="@recinto.Clase"><th scope="row">@recinto.Nombre</th><td>@recinto.Lineas</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<section class="notas" aria-labelledby="notas">
+    <h2 id="notas">Lo que pregunta el dueño antes de tocar algo</h2>
+    <dl>
+        <div>
+            <dt>¿Qué riesgo hay en dejarlo como está?</dt>
+            <dd>Las reglas de cobro viven solo en el código. Aparecieron @Diagnostico.CantidadDeReglas, y varias sorprenden: un crédito que vence el 31 pasa al 28 en febrero y nunca vuelve. <a href="/diagnostico">Leer las reglas</a></dd>
+        </div>
+        <div>
+            <dt>¿Qué se cambia primero?</dt>
+            <dd>El cálculo de cuotas. No abre ventanas ni consulta la base de datos, así que sale sin botar los muros vecinos. Y si queda mal, se nota en pesos.</dd>
+        </div>
+        <div>
+            <dt>¿Cómo sé que cobra lo mismo?</dt>
+            <dd>El programa antiguo calculó 2.232 créditos y el nuevo tiene que repetirlos, cuota por cuota y sin tolerancia. Solo hay @Casos.Aceptadas diferencias, todas aprobadas: créditos sin sentido que ahora se rechazan. <a href="/comparar">Comparar un crédito</a></dd>
+        </div>
+        <div>
+            <dt>¿Y si algo sale mal después?</dt>
+            <dd>Los dos calculan a la vez por un tiempo y el antiguo sigue al mando. Volver atrás es un botón. <a href="/gradual">Probar el cambio gradual</a></dd>
+        </div>
+    </dl>
+</section>

@@ -5,23 +5,23 @@ using OpenCBS.Engine.RoundingPolicy;
 
 namespace Modernizador.Comparador;
 
-internal sealed record ErrorPreparado(string Nombre, string Descripcion, Action<IScheduleConfiguration> Alterar);
+internal sealed record ErrorPreparado(string Id, string Nombre, string Descripcion, Action<IScheduleConfiguration> Alterar);
 
 /// <summary>Cuatro errores típicos de una migración. Cada uno cambia una sola pieza del motor antiguo.</summary>
 internal static class ErroresPreparados
 {
     public static readonly IReadOnlyList<ErrorPreparado> Lista =
     [
-        new("Redondeo bancario",
+        new("redondeo-bancario", "Redondeo bancario",
             "`Math.Round` de .NET lleva el medio al número par; el sistema antiguo lo sube.",
             configuracion => configuracion.RoundingPolicy = new RedondeoBancario(configuracion.RoundingPolicy is TwoDecimalRoundingPolicy ? 2 : 0)),
-        new("Sin ajuste final",
+        new("sin-ajuste", "Sin ajuste final",
             "Falta sumar a una cuota lo que se perdió al redondear las demás.",
             configuracion => configuracion.AdjustmentPolicy = new SinAjuste()),
-        new("Días inhábiles que arrastran",
+        new("arrastre", "Días inhábiles que arrastran",
             "La cuota siguiente se cuenta desde la fecha ya movida, no desde la original.",
             configuracion => configuracion.PeriodPolicy = new Arrastre(configuracion.PeriodPolicy, configuracion.DateShiftPolicy)),
-        new("Fin de mes «arreglado»",
+        new("fin-de-mes", "Fin de mes «arreglado»",
             "Un crédito que vence el 31 vuelve al 31 después de febrero. Parece mejor, pero cambia fechas e intereses.",
             configuracion =>
             {

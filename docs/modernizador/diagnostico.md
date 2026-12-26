@@ -104,7 +104,7 @@ El módulo nuevo tiene que devolver un error claro en vez de eso.
 | Riesgo | Por qué importa | Qué se hace |
 | --- | --- | --- |
 | **La cuota fija se descontrola (R17)** | Entrega una tabla absurda sin avisar. Cada intento multiplica el error por cerca de `1 - ((1 + i)^n - 1) / n`, con `i` como tasa por cuota y `n` como cantidad de cuotas; si pasa de 1 en valor absoluto, crece | Decisión D y casos a ambos lados del límite en la etapa 3 |
-| **La cuota fija es lenta** | Repite la búsqueda completa en cada cuota. Un crédito a 120 meses al 24 % tardó entre 9 y 12 segundos en este PC | La demo limita el plazo; el módulo nuevo busca la cuota una sola vez y debe dar lo mismo |
+| **La cuota fija es lenta** | Repite la búsqueda completa en cada cuota. Un crédito a 120 meses al 24 % tardó entre 9 y 12 segundos en el PC de pruebas | La demo limita el plazo; el módulo nuevo busca la cuota una sola vez y debe dar lo mismo |
 | **Dos cálculos a la vez se mezclan (R22)** | En un servidor web, un visitante podría cambiar las fechas de otro | El motor antiguo atiende un cálculo a la vez en la demo, y se prueba con solicitudes simultáneas |
 | Los ajustes son globales | Días inhábiles y primer interés viven en un objeto compartido, no en el crédito | El módulo nuevo los recibe como datos de entrada |
 | Hay dos motores con distinta tasa (R24) | Usar el equivocado como referencia daría una migración «correcta» de otra cosa | La referencia es el motor que usan las pantallas |

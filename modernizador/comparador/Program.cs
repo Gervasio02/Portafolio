@@ -56,15 +56,16 @@ switch (args)
         Console.WriteLine($"{calculados} casos, {conDiferencias} con diferencias, {reloj.ElapsedMilliseconds} ms");
         return conDiferencias == 0 ? 0 : 1;
 
-    case ["errores", var elegidos, var alAzar, var salida]:
-        var (texto, sinDetectar) = InformeDeErrores.Generar(ArchivoDeCasos.Leer(elegidos).Casos, ArchivoDeCasos.Leer(alAzar).Casos);
+    case ["errores", var elegidos, var alAzar, var salida, var salidaDatos]:
+        var (texto, resumen, sinDetectar) = InformeDeErrores.Generar(ArchivoDeCasos.Leer(elegidos).Casos, ArchivoDeCasos.Leer(alAzar).Casos);
         File.WriteAllText(salida, texto, new UTF8Encoding(false));
+        resumen.Guardar(salidaDatos);
         Console.WriteLine($"{ErroresPreparados.Lista.Count} errores preparados, {sinDetectar.Count} sin detectar, {reloj.ElapsedMilliseconds} ms");
         foreach (var nombre in sinDetectar)
             Console.Error.WriteLine("Sin detectar: " + nombre);
         return sinDetectar.Count == 0 ? 0 : 1;
 
     default:
-        Console.Error.WriteLine("Uso: comparador antiguo <casos>... | comparador nuevo <aceptadas> <casos>... | comparador ambos <semilla> | comparador errores <elegidos> <azar> <informe>");
+        Console.Error.WriteLine("Uso: comparador antiguo <casos>... | comparador nuevo <aceptadas> <casos>... | comparador ambos <semilla> | comparador errores <elegidos> <azar> <informe> <datos>");
         return 2;
 }
