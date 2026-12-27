@@ -1,7 +1,7 @@
 # Etapa 6: publicación
 
-Fecha: 27 de diciembre de 2026. La página queda empaquetada y con su flujo de publicación. **Todavía no está en Azure:** se
-publica cuando esta etapa llegue a `main`.
+Fecha: 27 de diciembre de 2026. La página está publicada en
+<https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/>.
 
 ## Qué se publica
 
@@ -26,12 +26,19 @@ La imagen corre en GitHub Actions limitada a 0,25 de procesador y 512 MB, lo mis
 | Memoria al terminar | 49 MB |
 
 El tope de 48 cuotas se queda como estaba. En Azure hay que sumar el tiempo de bajar la imagen y encender el contenedor
-cuando nadie ha entrado hace rato; eso se mide después de publicar.
+cuando nadie ha entrado hace rato; eso está por medir.
+
+Ya publicada, desde un PC en Chile: el cálculo más lento tardó 4,3 s y, con ocho visitantes a la vez, el último esperó 6 s.
+Las seis páginas y `/health` respondieron bien, sin desbordes a 1440, 390 y 320 px.
 
 ## La dirección del visitante
 
-El límite de 40 cálculos por minuto usa la última dirección de `X-Forwarded-For`, la única que escribe Azure. Las
-anteriores las puede inventar cualquiera. La prueba cambia la primera en cada solicitud y el límite se aplica igual.
+El límite de 40 cálculos por minuto lee `X-Forwarded-For` desde el final, salta los pasos internos de Azure y usa la primera
+dirección pública. Lo que está antes lo puede inventar cualquiera. Se comprobó en Azure: cambiar la dirección en cada
+solicitud no se salta el límite. El flujo repite esa prueba cada vez que publica.
+
+La primera versión publicada usaba la última dirección, fuera cual fuera. Si Azure agregara un paso interno al final, todos
+los visitantes compartirían un solo límite. No se confirmó que ocurriera, porque la prueba necesita dos redes distintas.
 
 ## El segundo revisor
 
@@ -55,11 +62,11 @@ intereses negativos y un crédito de tres centavos con la última cuota negativa
 ## Volver atrás
 
 *Actions → Modernizador → Run workflow*, con el commit de la versión anterior en `volver_a`. Usa la imagen que ya está en el
-registro, así que no compila ni prueba de nuevo, y termina bien solo si la versión pedida responde. El guion se probó con un
-Azure simulado; falta probarlo en el de verdad.
+registro, así que no compila ni prueba de nuevo, y termina bien solo si la versión pedida responde. Se probó
+en Azure reponiendo la única versión publicada: tardó 1 minuto y 22 segundos.
 
 ## Qué falta
 
-- Publicar y comprobar `/health` en Azure.
-- Volver a la versión anterior una vez en Azure, y regresar.
+- Volver en Azure a una versión distinta de la actual, y regresar.
+- Comprobar desde dos redes que el límite de una persona no afecta a otra.
 - Medir el arranque real después de un rato sin visitas.
