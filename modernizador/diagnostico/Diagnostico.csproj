@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ejecuta un caso por cada regla del diagnóstico, con los mismos DLL antiguos que el grabador. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>diagnostico</AssemblyName>
+    <RootNamespace>Modernizador.Diagnostico</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Antiguo Condition="'$(Antiguo)' == ''">$(MSBuildProjectDirectory)/../antiguo/compilado</Antiguo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../grabador/Caso.cs;../grabador/MotorAntiguo.cs" LinkBase="grabador" />
+    <Reference Include="OpenCBS.Engine" HintPath="$(Antiguo)/OpenCBS.Engine.dll" />
+    <Reference Include="OpenCBS.CoreDomain" HintPath="$(Antiguo)/OpenCBS.CoreDomain.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="System.ComponentModel.Composition" Version="10.0.16" />
+  </ItemGroup>
+</Project>
