@@ -167,6 +167,18 @@ jobs:
           REGISTRY_SERVER: ${{ vars.AZURE_REGISTRY_LOGIN_SERVER }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
         run: scripts/azure-desplegar-app.sh modernizador modernizador /health 8080 ASPNETCORE_ENVIRONMENT=Production
+      # Cambiar la dirección que escribe el visitante no puede saltarse el límite de 40 cálculos por minuto.
+      - name: El límite por visitante, ya en Azure
+        run: |
+          sitio=$(az containerapp show -n modernizador-gervasio-std -g "${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}" \
+            --query properties.configuration.ingress.fqdn -o tsv --only-show-errors)
+          # Hasta 81 solicitudes: el minuto puede cambiar justo a la mitad.
+          for n in {1..81}; do
+            estado=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "X-Forwarded-For: 203.0.113.$n" "https://$sitio/comparar")
+            [[ "$estado" == 200 ]] || break
+          done
+          echo "Solicitud $n: $estado"
+          [[ "$estado" == 429 ]]
   volver:
     name: Volver a una versión anterior
     if: inputs.volver_a && github.ref == 'refs/heads/main'

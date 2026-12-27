@@ -248,7 +248,7 @@ public sealed class PruebasDeLaWeb(PruebasDeLaWeb.Sitio sitio) : IClassFixture<P
     }
 
     [Fact]
-    public async Task Detras_de_Azure_el_limite_es_por_la_ultima_direccion()
+    public async Task Detras_de_Azure_el_limite_es_por_la_direccion_real()
     {
         // La imagen enciende este ajuste con ASPNETCORE_FORWARDEDHEADERS_ENABLED.
         await using var publicado = sitio.WithWebHostBuilder(builder => builder
@@ -268,6 +268,12 @@ public sealed class PruebasDeLaWeb(PruebasDeLaWeb.Sitio sitio) : IClassFixture<P
         Assert.Equal(HttpStatusCode.OK, (await Pedir("203.0.113.2, 198.51.100.7")).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Pedir("203.0.113.3, 198.51.100.7")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Pedir("203.0.113.3, 198.51.100.8")).StatusCode);
+
+        // Un paso interno de Azure al final no puede juntar a todos los visitantes en uno solo.
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Pedir("198.51.100.7, 100.100.0.9")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Pedir("198.51.100.9, 100.100.0.9")).StatusCode);
+        // Tampoco sirve inventar una dirección interna.
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Pedir("10.0.0.5, 198.51.100.7")).StatusCode);
     }
 
     [Fact]

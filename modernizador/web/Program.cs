@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.WebEncoders;
 using Modernizador.Web;
 using Modernizador.Web.Datos;
@@ -20,6 +21,16 @@ builder.Services.AddRouting(opciones => opciones.LowercaseUrls = true);
 builder.Services.Configure<WebEncoderOptions>(opciones => opciones.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 // Solo cuentan las páginas que calculan. El resto es contenido fijo.
+// Vale solo con ASPNETCORE_FORWARDEDHEADERS_ENABLED, que enciende la imagen. X-Forwarded-For se lee desde el final:
+// se saltan los pasos internos de Azure y se toma la primera dirección pública. Lo anterior lo puede inventar el visitante.
+builder.Services.PostConfigure<ForwardedHeadersOptions>(opciones =>
+{
+    opciones.ForwardLimit = null;
+    opciones.KnownProxies.Clear();
+    opciones.KnownIPNetworks.Clear();
+    foreach (var interna in new[] { "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10" })
+        opciones.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(interna));
+});
 builder.Services.AddRateLimiter(opciones =>
 {
     opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
