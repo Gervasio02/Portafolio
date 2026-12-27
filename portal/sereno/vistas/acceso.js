@@ -1,8 +1,8 @@
 import { enviar } from "../api.js";
 import { h, s } from "../dom.js";
 import { ESTADOS, glifo } from "../piezas.js";
-import { APPS } from "../datos.js";
-import { estado } from "../simulador.js";
+import { NOTA } from "../real.js";
+import { alMedir, foto } from "../vivo.js";
 
 const CASAS = [[64, 58, "agua"], [84, 44, "nave"], [76, 48, "porton"], [58, 66, "plano"], [72, 52, "toldo"], [54, 46, "agua"], [60, 72, "torre"], [78, 46, "anexo"], [80, 56, "plano"]];
 const TECHOS = {
@@ -28,8 +28,22 @@ function casa([ancho, alto, techo], cual) {
     techo === "toldo" && s("path", { d: `M${x - 2} 82h${ancho + 4}l-4 -9h${4 - ancho}z`, clase: "m-toldo" }), s("path", { d: "M0 104.500h100", clase: "m-vereda" }));
 }
 
+function calle() {
+  const lista = h("ul", { clase: "m-calle", "aria-label": "Las apps del portafolio, medidas ahora" });
+  let visto = "";
+  const pintar = () => {
+    const { apps } = foto();
+    const firma = apps.map((a) => a.estado).join();
+    if (firma === visto) return;
+    visto = firma;
+    lista.replaceChildren(...apps.map(({ nombre, estado }, i) => h("li", null, casa(CASAS[i % CASAS.length], estado), h("strong", null, nombre), h("span", { clase: "estado" }, glifo(estado), ESTADOS[estado]))));
+  };
+  pintar();
+  const dejar = alMedir(() => (visto && !lista.isConnected ? dejar() : pintar()));
+  return lista;
+}
+
 export function acceso(_, alEntrar) {
-  const { apps } = estado();
   const entrar = h("button", { type: "button", clase: "boton principal", onclick: async () => {
     entrar.disabled = true;
     await enviar("/sesion");
@@ -38,6 +52,6 @@ export function acceso(_, alEntrar) {
   return h("main", { clase: "entrada m-entrada", id: "contenido" },
     h("div", { clase: "m-saludo" }, h("h1", null, "Sereno hace la ronda por mis apps"),
       h("p", null, "Los serenos recorrían las calles de noche con un farol y avisaban a viva voz cómo estaba todo. Este vigila las nueve apps de mi portafolio: si una se cae, la muestra primero y le pasa el problema a un agente para que lo repare."),
-      h("p", null, "Es una herramienta de uso personal. Aquí la recorres con datos inventados, sin clave ni registro."), entrar),
-    h("ul", { clase: "m-calle", "aria-label": "Las nueve apps, como las ve Sereno ahora" }, APPS.map(({ id, nombre }, i) => h("li", null, casa(CASAS[i], apps[id].estado), h("strong", null, nombre), h("span", { clase: "estado" }, glifo(apps[id].estado), ESTADOS[apps[id].estado])))));
+      h("p", null, "Es una herramienta de uso personal. Aquí la recorres sin clave ni registro: el estado de las apps es real y los datos personales son inventados."), entrar),
+    calle(), h("p", { clase: "m-nota" }, `Las casas muestran lo que tu navegador mide en este momento. ${NOTA}`));
 }

@@ -108,6 +108,18 @@
     const dimension = modelo.arquitectura.entrada;
     const mapa = modelo.chilenismos || {};
 
+    const conocidos = new Set((modelo.trigramas || "").match(/.{3}/g) || []);
+
+    // La red siempre elige alguna intención, también con letras al azar. Si casi
+    // ningún trigrama aparece en lo aprendido, el texto no se entiende. Las palabras
+    // cortas quedan fuera: «hloa» es un «hola» mal escrito y la red lo resuelve.
+    function seEntiende(texto) {
+      if (!conocidos.size) return true;
+      const trigramas = rasgos(texto, mapa).filter(([r]) => r.startsWith("c:"));
+      if (trigramas.length < 5) return true;
+      return trigramas.filter(([r]) => conocidos.has(r.slice(2))).length * 5 >= trigramas.length;
+    }
+
     function predecir(texto) {
       const x = vector(texto, dimension, mapa);
       // Capa oculta: ReLU(x · W1 + b1). Solo se recorren las entradas no nulas.
@@ -140,7 +152,7 @@
       // El probador sigue mostrando las probabilidades originales de la red.
       const id = modelo.revisadas?.[normalizar(texto)];
       const revisada = id ? resultado.find(p => p.intencion.id === id) : undefined;
-      return { vacio: x.size === 0, resultado, revisada };
+      return { vacio: x.size === 0 || !seEntiende(texto), resultado, revisada };
     }
 
     const informales = new Set(modelo.informales || []);

@@ -1,130 +1,82 @@
 import { leer } from "../api.js";
 import { h } from "../dom.js";
-import { diasHasta, duracion, hora, plural } from "../formato.js";
-import { carril, completar, ejeHoras, encendida, leyenda, unir } from "../graficos.js";
-import { accion, comoTabla, controles, estado, estadoLeido, ESTADOS, frescura, glifo, marca, seccion, vacio } from "../piezas.js";
+import { duracion, hora, numero, plural } from "../formato.js";
+import { controles as deSereno, estado, glifo, marca, seccion } from "../piezas.js";
+import { controles, cuandoSeMidio, dicho, fechaDe, leyendaTira, medirAhora, NOTA, rotulo, tablaTira, tira } from "../real.js";
+import { foto } from "../vivo.js";
 import { enPalabras, situacion } from "./problemas.js";
 
-function ronda({ apps, atencion, conexiones }) {
-  const urgentes = atencion.filter((a) => a.gravedad === 1);
-  const pronto = atencion.filter((a) => a.gravedad === 2);
-  const lahora = `Son las ${hora(Date.now())}`;
-  if (urgentes.length === 1) return `${lahora} y ${urgentes[0].titulo.replace(/^(El|La|Los|Las|Este|Sin) /, (t) => t.toLowerCase())}.`;
-  if (urgentes.length) return `${lahora} y hay ${urgentes.length} cosas urgentes.`;
-  const volviendo = conexiones.filter((c) => c.estado === "reconectando");
-  if (volviendo.length) return `${lahora} y ${volviendo[0].id === "internet" ? "estoy sin internet" : `me estoy reconectando con ${volviendo[0].nombre}`}.`;
-  if (apps.every((a) => a.estado === "sin-datos")) return `${lahora} y todavía no sé cómo están tus apps.`;
-  if (pronto.length) return `${lahora}. Todo funciona, con ${plural(pronto.length, "cosa", "cosas")} por revisar.`;
-  return `${lahora} y todo sereno.`;
-}
+const NUMEROS = ["Cero", "Una", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez"];
+const enLetras = (n) => (NUMEROS[n] ?? String(n)).toLowerCase();
 
+function ronda({ apps }) {
+  const lahora = `Son las ${hora(Date.now())}`;
+  const cuantas = (...cuales) => apps.filter((a) => cuales.includes(a.estado));
+  const bien = cuantas("en-linea").length;
+  const mal = cuantas("con-error", "tarda", "no-responde");
+  if (bien === apps.length) return `${lahora} y las ${enLetras(bien)} apps responden.`;
+  if (cuantas("sin-medir").length === apps.length) return `${lahora} y no pude medir ninguna app.`;
+  if (mal.length === 1) return `${lahora} y ${mal[0].nombre} ${{ "con-error": "responde con error", tarda: "tarda en responder", "no-responde": "no respondió" }[mal[0].estado]}.`;
+  if (mal.length) return `${lahora} y hay ${enLetras(mal.length)} apps que no responden bien.`;
+  return bien ? `${lahora}. ${bien === 1 ? "Una app responde" : `${NUMEROS[bien] ?? bien} apps responden`} y sigo comprobando.` : `${lahora} y estoy comprobando las apps.`;
+}
 function recuento(apps) {
-  const cuenta = (id) => apps.filter((a) => a.estado === id).length;
-  const partes = [["en-linea", "encendidas"], ["despertando", "encendiendo"], ["apagando", "apagando"], ["dormida", "durmiendo"], ["apagada", "apagadas"], ["caida", "con falla"], ["sin-datos", "sin datos"]]
-    .filter(([id]) => cuenta(id)).map(([id, texto]) => `${cuenta(id)} ${cuenta(id) === 1 ? texto.replace(/das$/, "da") : texto}`);
+  const partes = [["en-linea", "encendida", "encendidas"], ["comprobando", "comprobando", "comprobando"], ["tarda", "tarda en responder", "tardan en responder"], ["no-responde", "no respondió", "no respondieron"], ["con-error", "con error", "con error"], ["sin-medir", "sin medir", "sin medir"]]
+    .map(([id, uno, varios]) => [apps.filter((a) => a.estado === id).length, uno, varios]).filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
   return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
 }
+const alertas = (apps) => {
+  const malas = apps.filter((a) => ["con-error", "tarda", "no-responde"].includes(a.estado));
+  return malas.length > 0 && h("section", { clase: "alertas", "aria-label": "Apps que no responden bien" }, malas.map((a) => h("div", { clase: `alerta ${a.estado === "con-error" ? "grave" : ""}` }, glifo(a.estado),
+    h("div", null, h("strong", null, `${a.nombre}: ${estado(a.estado).textContent.toLowerCase()}`), h("p", null, dicho(a))), h("div", { clase: "acciones" }, h("a", { clase: "boton", href: `#/apps/${a.id}`, "data-k": `g-${a.id}` }, "Ver detalle")))));
+};
+const franja = ({ apps, historial }) => h("div", { clase: "franja m-con-tira" },
+  h("div", { clase: "fila cabeza" }, h("span"), h("div", { clase: "eje", "aria-hidden": "true" }, h("span", { clase: "m-desde" }, "hace 30 días"), h("span", { clase: "ahora" }, "hoy")), h("span")),
+  apps.map((a) => h("div", { clase: `fila es-${a.estado === "con-error" ? "caida" : a.estado}` },
+    h("a", { clase: "nombre", href: `#/apps/${a.id}`, "data-k": `fila-${a.id}` }, a.nombre, estado(a.estado), a.momento && a.ms !== null && h("small", null, `${duracion(a.ms)} a las ${hora(a.momento)}`)),
+    tira(a.nombre, historial.servicios[a.id], historial), controles(a, { corto: true }))),
+  h("div", { clase: "pie-franja" }, leyendaTira(), tablaTira("franja", apps, historial)));
 
-function franja(apps, actividad, azure) {
-  const { desde, hasta, tramo } = actividad;
-  const filas = apps.map((app) => {
-    const dato = actividad.apps.find((a) => a.id === app.id);
-    const tramos = azure.estado === "conectado" ? completar(dato.tramos, { estado: app.estado, respuestas: dato.respuestas }, tramo, hasta) : dato.tramos;
-    return { app, bloques: unir(tramos, tramo, desde, hasta), fallas: dato.fallas };
-  });
-  return h("div", { clase: "franja" },
-    h("div", { clase: "fila cabeza" }, h("span"), ejeHoras(desde, hasta), h("span")),
-    filas.map(({ app, bloques, fallas }) => h("div", { clase: `fila es-${app.estado}` },
-      h("a", { clase: "nombre", href: `#/apps/${app.id}`, "data-k": `fila-${app.id}` }, app.nombre, estado(app.estado)),
-      carril(app.nombre, bloques, desde, hasta, fallas), controles(app, { breve: true }))),
-    h("div", { clase: "pie-franja" }, leyenda(),
-      comoTabla("franja", ["App", "Estado", "Tiempo encendida", "Veces que se encendió"],
-        filas.map(({ app, bloques }) => [app.nombre, ESTADOS[app.estado], bloques.length ? duracion(encendida(bloques)) : "Sin datos", bloques.length ? String(bloques.filter((b) => b.encendida).length) : "Sin datos"]), "Actividad de las últimas 24 horas")));
+function lecturas({ apps, sitio, novedades, historial }) {
+  const lectura = (href, titulo, valor, detalle) => h("a", { href, "data-k": `l-${titulo}` }, h("span", null, titulo), h("strong", null, valor), h("small", null, detalle));
+  const sin = (x) => (x.estado === "leyendo" ? "Leyendo" : "Sin datos");
+  const medidas = apps.filter((a) => a.estado === "en-linea");
+  const rapida = medidas.length ? medidas.reduce((a, b) => (b.ms < a.ms ? b : a)) : null;
+  const suma = Object.values(historial.servicios).reduce((n, s) => ({ m: n.m + s.mediciones, ok: n.ok + s.dias.reduce((k, d) => k + d.ok, 0) }), { m: 0, ok: 0 });
+  const nota = novedades.notas[0];
+  return h("div", { clase: "lecturas" },
+    lectura("#/portafolio", "Páginas publicadas", sitio.estado === "listo" ? numero(Math.max(sitio.rutas.length, sitio.paginas.length)) : sin(sitio), sitio.paginas.length ? `${sitio.paginas.filter((p) => p.bien).length} responden` : "según el mapa del sitio"),
+    lectura("#/portafolio", "Último cambio publicado", nota ? fechaDe(nota.fecha) : sin(novedades), nota ? nota.titulo : "novedades del portafolio"),
+    lectura("#/estadisticas", "Respondieron en 30 días", suma.m ? `${numero((suma.ok / suma.m) * 100, 1)} %` : sin(historial), suma.m ? `de ${plural(suma.m, "medición", "mediciones")} de visitantes` : "historial público"),
+    lectura("#/apps", "La más rápida ahora", rapida ? rapida.nombre : "Midiendo", rapida ? duracion(rapida.ms) : "primera medición en curso"));
 }
-
-const enCircuito = ({ agente }) => new Set(agente.abiertos.filter((i) => i.gravedad < 3).map((i) => i.clave));
 
 function delAgente({ agente }) {
-  const lista = agente.abiertos.filter((i) => i.gravedad < 3 && i.estado !== "ayuda");
-  if (!lista.length) return null;
-  const grave = lista.some((i) => i.gravedad === 1 && i.estado !== "comprobando");
+  const [i] = agente.abiertos.filter((x) => x.gravedad < 3);
   const { encargo } = agente;
-  return h("div", { clase: `alerta ${grave ? "grave" : ""}`, role: "status" }, glifo(grave ? "caida" : encargo ? "despertando" : "aviso"),
-    h("div", null, h("strong", null, lista.length === 1 ? lista[0].titulo : `${lista.length} problemas`),
-      h("ul", { clase: "en-curso" }, lista.slice(0, 5).map((i) => h("li", null, lista.length > 1 && h("span", null, i.titulo), marca(...situacion(i, agente)))), lista.length > 5 && h("li", null, `y ${lista.length - 5} más`)),
-      encargo?.estado === "trabajando" && encargo.ultimo && h("p", null, encargo.ultimo.texto),
-      !agente.atento && h("p", null, "El agente no está conectado: abre Claude en el computador.")),
+  if (!i) return agente.resueltos.slice(0, 1).map((x) => h("div", { clase: "alerta resuelta" }, glifo("bien", "en-linea"), h("div", null, h("strong", null, `Resuelto: ${x.titulo}`), h("p", null, x.resultado))));
+  const grave = i.estado !== "comprobando";
+  return h("div", { clase: `alerta ${grave ? "grave" : ""}`, role: "status" }, glifo(grave ? "caida" : "aviso"),
+    h("div", null, h("strong", null, i.titulo), h("p", { clase: "en-curso" }, marca(...situacion(i, agente))), encargo?.estado === "trabajando" && encargo.ultimo && h("p", null, encargo.ultimo.texto)),
     h("div", { clase: "acciones" }, h("a", { clase: "boton", href: "#/problemas", "data-k": "ver-problemas" }, "Ver")));
 }
-const resueltos = ({ agente }) => agente.resueltos.slice(0, 3).map((i) => h("div", { clase: "alerta resuelta" }, glifo("bien", "en-linea"),
-  h("div", null, h("strong", null, `Resuelto: ${i.titulo}`), i.resultado && h("p", null, i.resultado))));
-
-function alertas(resumen) {
-  const { atencion, conexiones, agente } = resumen;
-  const tomados = enCircuito(resumen);
-  const graves = [...agente.abiertos.filter((i) => i.estado === "ayuda").map((i) => ({ id: i.clave, titulo: i.titulo, detalle: i.resultado ?? i.detalle, destino: "#/problemas" })),
-    ...atencion.filter((a) => a.gravedad === 1 && !tomados.has(a.id))];
-  const volviendo = conexiones.filter((c) => c.estado === "reconectando");
-  if (!graves.length && !volviendo.length && !tomados.size && !agente.resueltos.length) return null;
-  const probar = (id) => ["azure", "github", "cloudflare", "hostinger", "sitios", "dominios", "proveedores"].includes(id)
-    && accion("Probar ahora", `/plataformas/${id}/comprobar`, { clave: `probar-${id}`, listo: "Probando la conexión." });
-  return h("section", { clase: "alertas", "aria-label": "Fallas graves" },
-    graves.map((a) => h("div", { clase: "alerta grave" }, glifo("caida"),
-      h("div", null, h("strong", null, a.titulo), h("p", null, a.detalle)),
-      h("div", { clase: "acciones" }, a.id.startsWith("conexion-") && probar(a.id.slice(9)), h("a", { clase: "boton", href: a.destino, "data-k": `g-${a.id}` }, "Ver detalle")))),
-    volviendo.map((c) => h("div", { clase: "alerta", role: "status" }, glifo("despertando"),
-      h("div", null, h("strong", null, c.titulo), h("p", null, `${c.detalle} Va en el intento ${c.fallos} y sigue solo: no tienes que hacer nada.`)))),
-    delAgente(resumen), resueltos(resumen));
-}
-
-function pendientes(resumen) {
-  const tomados = enCircuito(resumen);
-  const lista = resumen.atencion.filter((p) => p.gravedad > 1 && !tomados.has(p.id));
-  if (!lista.length) return h("p", { clase: "nada" }, glifo("bien", "en-linea"), "Nada pendiente.");
-  const tonos = { 2: ["aviso", "Por revisar"], 3: ["nota", "Cuando puedas"] };
-  return h("ol", { clase: "pendientes" }, lista.map((p) => h("li", { clase: `g${p.gravedad}` },
-    glifo(tonos[p.gravedad][0], p.gravedad === 3 ? "sin-datos" : tonos[p.gravedad][0]),
-    h("a", { href: p.destino, "data-k": `p-${p.id}` }, p.titulo), h("span", null, p.detalle), h("em", null, tonos[p.gravedad][1]))));
-}
-
-function lecturas({ revision, pruebas, dominio, sitios, fuentes }) {
-  const deGitHub = fuentes.find((f) => f.id === "github");
-  const conResultado = pruebas?.filter((p) => p.conclusion) ?? [];
-  const otros = sitios?.slice(1) ?? null;
-  const lectura = (href, titulo, valor, detalle) => h("a", { href, "data-k": `l-${titulo}` }, h("span", null, titulo), h("strong", null, valor), h("small", null, detalle));
-  return h("div", { clase: "lecturas" },
-    lectura("#/portafolio", "Páginas del portafolio", revision ? `${revision.paginas - revision.conError} de ${revision.paginas}` : "Revisando",
-      revision ? (revision.rotos ? plural(revision.rotos, "enlace roto", "enlaces rotos") : "sin enlaces rotos") : "tarda cerca de un minuto"),
-    lectura("#/portafolio", "Pruebas en main", conResultado.length ? `${conResultado.filter((p) => p.conclusion === "success").length} de ${conResultado.length}` : "Sin datos",
-      conResultado.length ? "flujos aprobados" : deGitHub.conexion === "pausa" ? "GitHub limitó las consultas" : deGitHub.estado === "error" ? "sin conexión con GitHub" : "leyendo GitHub"),
-    lectura("#/portafolio", "Certificado", dominio?.certificado ? plural(diasHasta(dominio.certificado.vence), "día", "días") : "Sin datos",
-      dominio?.vence ? `el dominio vence en ${plural(diasHasta(dominio.vence), "día", "días")}` : "vencimiento del dominio sin datos"),
-    lectura("#/plataformas", "Otros sitios", !otros ? "Leyendo" : otros.length ? `${otros.filter((s) => s.bien).length} de ${otros.length}` : "Ninguno",
-      !otros ? "su dirección pública" : otros.length ? "responden" : "sin otros sitios"));
-}
+const pendientes = (lista) => lista.length > 0 && h("ol", { clase: "pendientes" }, lista.map((p) => h("li", { clase: `g${p.gravedad}` }, glifo(p.gravedad === 3 ? "nota" : "aviso", p.gravedad === 3 ? "sin-datos" : "aviso"),
+  h("a", { href: p.destino, "data-k": `p-${p.id}` }, p.titulo), h("span", null, p.detalle), h("em", null, p.gravedad === 3 ? "Cuando puedas" : "Por revisar"))));
 
 export const hoy = {
-  temas: ["problemas", "trafico", "suscripciones", "empleo", "apps", "azure", "estados", "github", "sitios", "dominios", "actividad", "revision", "cloudflare", "hostinger", "proveedores", "enlaces"],
-  cargar: async (_, uso) => {
-    const [resumen, actividad] = await Promise.all([leer("/resumen", { uso }), leer("/actividad?horas=24")]);
-    return { resumen, actividad };
-  },
+  temas: ["vivo", "practica", "problemas", "suscripciones", "empleo"],
+  cargar: async () => ({ real: foto(), practica: await leer("/practica") }),
   cadaMinuto: true,
-  dibujar({ resumen, actividad }) {
-    const azure = resumen.fuentes.find((f) => f.id === "azure");
-    const sinHistorial = actividad.apps.every((a) => !a.tramos.length);
+  dibujar({ real, practica }) {
+    const { app } = practica;
     return h("div", null,
-      h("header", { clase: "ronda" },
-        h("div", null, h("h1", null, ronda(resumen)),
-          h("p", null, `${recuento(resumen.apps)}. `, estadoLeido(azure)),
-          h("p", { clase: "agente-hoy" }, "Agente de Claude: ", enPalabras(resumen.agente)))),
-      alertas(resumen),
-      seccion("Tus apps", h("span", { clase: "solo-ancha" }, "Las últimas 24 horas. Sereno solo mira: ninguna se enciende si no lo pides."),
-        azure.estado !== "conectado" && !resumen.conexiones.some((c) => ["azure", "internet"].includes(c.id)) && frescura(azure),
-        sinHistorial && vacio(actividad.fuente.estado === "leyendo" ? "Leyendo el historial de Azure" : "Aún no hay historial",
-          actividad.fuente.error ?? actividad.fuente.motivo ?? "La primera lectura trae 14 días y tarda unos segundos."),
-        franja(resumen.apps, actividad, azure)),
-      seccion("Por revisar", null, pendientes(resumen)),
-      lecturas(resumen));
+      h("header", { clase: "ronda" }, h("div", null, h("h1", null, ronda(real)), h("p", null, `${recuento(real.apps)}. ${cuandoSeMidio(real)} `, medirAhora()))),
+      alertas(real.apps),
+      seccion("Tus apps", [rotulo("Estado real", true), " ", NOTA], franja(real)),
+      lecturas(real),
+      h("section", { clase: "seccion m-inventado" }, h("div", { clase: "titulo" }, h("h2", null, "Caso de práctica"), h("p", null, rotulo("Datos inventados"), " Vivero Quillay no existe: falla para que veas cómo trabaja el agente.")),
+        delAgente(practica),
+        h("div", { clase: "franja" }, h("div", { clase: `fila es-${app.estado}` }, h("a", { clase: "nombre", href: `#/apps/${app.id}`, "data-k": `fila-${app.id}` }, app.nombre, estado(app.estado)), h("p", { clase: "m-de-que" }, "Agente: ", enPalabras(practica.agente)), deSereno(app, { breve: true }))),
+        pendientes(practica.pendientes)));
   },
 };

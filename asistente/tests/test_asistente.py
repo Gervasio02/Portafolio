@@ -186,6 +186,23 @@ def test_modelo_exportado_responde_igual_en_javascript(modelo_exportado):
     assert np.mean([a == b for a, b in zip(ids_js, esperados)]) >= 0.85
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="requiere Node.js")
+def test_reconoce_letras_al_azar_sin_rechazar_preguntas_reales(modelo_exportado):
+    azar = ["xqzv wlpt", "zzxw qqkj", "asdfgh", "kjhgfq zxcwq"]
+    reales = [p for p, _ in PREGUNTAS_NUEVAS] + ["hloa", "ehlo", "¿q proyctos tienes?", "knto cobras", "kubernetes", "¿haces apps en flutter?"]
+    script = (
+        "const red = require(process.argv[1]).crear(require(process.argv[2]));"
+        "console.log(JSON.stringify(JSON.parse(process.argv[3]).map(p => red.predecir(p).vacio)));"
+    )
+    vacios = json.loads(
+        subprocess.run(
+            ["node", "-e", script, str(RED_JS), str(modelo_exportado), json.dumps(azar + reales)],
+            check=True, capture_output=True, text=True,
+        ).stdout
+    )
+    assert vacios == [True] * len(azar) + [False] * len(reales)
+
+
 def test_exporta_botones_formales_y_registro_informal():
     from caracteristicas import informales
 
