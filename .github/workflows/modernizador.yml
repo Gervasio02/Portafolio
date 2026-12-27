@@ -1,6 +1,10 @@
 name: Modernizador
 on:
   workflow_dispatch:
+    inputs:
+      volver_a:
+        description: "Para volver atrás: commit completo (40 caracteres) de una versión ya publicada. Vacío: prueba y publica."
+        default: ""
   push:
     paths: ["modernizador/**", "docs/modernizador/**", ".github/workflows/modernizador.yml"]
   pull_request:
@@ -13,6 +17,7 @@ env:
 jobs:
   referencia:
     name: Motor antiguo en .NET Framework (Windows)
+    if: ${{ !inputs.volver_a }}
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -108,3 +113,81 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm test
+      # La imagen lleva esta misma compilación: no se vuelve a compilar después de probar.
+      - name: Imagen
+        run: |
+          dotnet publish web/Web.csproj -c Release --no-build -o publicado -p:UseAppHost=false
+          docker build -t modernizador:ci .
+      - name: La imagen con el procesador y la memoria que tendrá en Azure
+        run: |
+          partida=$(date +%s%3N)
+          docker run -d --name pagina --cpus 0.25 --memory 512m -p 8080:8080 modernizador:ci
+          node imagen/probar.mjs http://localhost:8080 "$partida" || { docker logs pagina; exit 1; }
+          docker stats --no-stream --format 'Memoria al terminar: {{.MemUsage}}' pagina | tee -a "$GITHUB_STEP_SUMMARY"
+          docker rm -f pagina
+      # Math.Pow depende de la biblioteca matemática de cada Linux, y la de la imagen no es la de este equipo.
+      - name: Los casos grabados, dentro de la imagen
+        run: |
+          dentro() { docker run --rm -v "$PWD/casos:/casos:ro" --entrypoint dotnet modernizador:ci comparador.dll "$@"; }
+          dentro antiguo /casos/elegidos.json /casos/azar.json
+          dentro nuevo /casos/diferencias-aceptadas.json /casos/elegidos.json /casos/azar.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: publicado
+          retention-days: 1
+          if-no-files-found: error
+          path: modernizador/publicado
+  desplegar:
+    name: Publicar en Azure
+    needs: linux
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: modernizador-azure
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: publicado
+          path: modernizador/publicado
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Empaquetar, publicar y verificar
+        env:
+          REGISTRY_NAME: ${{ vars.AZURE_REGISTRY_NAME }}
+          REGISTRY_SERVER: ${{ vars.AZURE_REGISTRY_LOGIN_SERVER }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
+        run: scripts/azure-desplegar-app.sh modernizador modernizador /health 8080 ASPNETCORE_ENVIRONMENT=Production
+  volver:
+    name: Volver a una versión anterior
+    if: inputs.volver_a && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: modernizador-azure
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Poner la imagen de esa versión y verificar
+        env:
+          VERSION: ${{ inputs.volver_a }}
+          REGISTRY_SERVER: ${{ vars.AZURE_REGISTRY_LOGIN_SERVER }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-portafolio-gervasio' }}
+        run: modernizador/imagen/volver.sh
