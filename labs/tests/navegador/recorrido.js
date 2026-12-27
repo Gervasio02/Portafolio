@@ -153,7 +153,7 @@ async function recorrer(navegador, ancho, tema) {
 
   // CloudOps (sin comprobar servicios reales: eso los despertaría)
   await page.getByRole("link", { name: "CloudOps" }).click();
-  await expect(page.locator(".puesto")).toHaveCount(8);
+  await expect(page.locator(".puesto")).toHaveCount(9);
   await expect(page.locator('[data-servicio="flota"] h3')).toHaveText("Rentacar");
   const alerta = page.locator('[data-servicio="snake"]');
   await alerta.locator("summary").click();

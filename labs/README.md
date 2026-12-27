@@ -6,7 +6,7 @@ Tres herramientas pequeñas con datos ficticios, más los servicios que usa la p
 
 **DocFlow: revisar una factura.** Sirve para no copiar datos a mano ni pagar un IVA mal calculado o la misma factura dos veces. Lee texto, PDF con texto (hasta 20 páginas) o imágenes PNG/JPG (hasta 16 megapíxeles, con Tesseract local). Comprueba RUT, fecha, IVA y total, y avisa si el folio se repite. Una persona aprueba o rechaza, y cada decisión queda registrada. No inventa campos ni usa modelos externos. La factura se dibuja como papel, con el recuadro rojo de RUT y folio; las observaciones van marcadas sobre el dato. «Preguntar al proveedor» solo redacta un mensaje para copiar: no envía nada y la factura sigue por revisar.
 
-**CloudOps: saber si los servicios responden.** Comprueba la portada y las siete apps publicadas, con su tiempo de respuesta real, y distingue una app caída de una que venía despertando (espera hasta 25 segundos). Se puede comprobar una vez por minuto entre todos los visitantes y nunca acepta direcciones del visitante. Registra incidentes y permite alertas tras 1 a 10 fallos seguidos. No es un monitoreo continuo ni envía correos. Se ve como un libro de turno: ronda, novedades y un resumen para copiar en la entrega.
+**CloudOps: saber si los servicios responden.** Comprueba la portada y las ocho apps publicadas, con su tiempo de respuesta real, y distingue una app caída de una que venía despertando (espera hasta 25 segundos). Se puede comprobar una vez por minuto entre todos los visitantes y nunca acepta direcciones del visitante. Registra incidentes y permite alertas tras 1 a 10 fallos seguidos. No es un monitoreo continuo ni envía correos. Se ve como un libro de turno: ronda, novedades y un resumen para copiar en la entrega.
 
 ## Inicio
 

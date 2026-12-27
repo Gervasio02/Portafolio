@@ -6,6 +6,7 @@ import { crearGuia } from "./guia.js";
 const NOMBRES = {
   portal: "Portafolio", taskflow: "TaskFlow", reservaya: "ReservaYa", tiendanova: "TiendaNova",
   snake: "Snake", interrogatorio: "Interrogatorio", bodeganet: "BodegaNet", flota: "Rentacar",
+  modernizador: "Modernizador",
 };
 const nombre = (s) => NOMBRES[s] || s;
 const FRIO = 4000;
