@@ -93,6 +93,9 @@ namespace Modernizador.Grabador
                 }
                 // Las dos reglas escondidas: la opción de gracia actúa aunque no haya gracia.
                 yield return Nuevo("gracia", "opcion-sin-gracia", tipo, c => { Desde(c, Dia(2026, 1, 1), Dia(2026, 2, 15)); c.InteresEnGracia = true; });
+                // En base 30/360, un mes exacto cobra 30 días; cualquier otro plazo, los días reales.
+                yield return Nuevo("gracia", "opcion-sin-gracia-mes-exacto", tipo, c => { c.BaseDias = OInterestScheme.Thirty360; c.InteresEnGracia = true; });
+                yield return Nuevo("gracia", "opcion-sin-gracia-45-dias", tipo, c => { c.BaseDias = OInterestScheme.Thirty360; Desde(c, Dia(2026, 1, 1), Dia(2026, 2, 15)); c.InteresEnGracia = true; });
                 yield return Nuevo("gracia", "primer-interes-real", tipo, c => { Desde(c, Dia(2026, 1, 1), Dia(2026, 2, 15)); c.InteresEnGracia = true; c.PrimerInteresReal = true; });
                 yield return Nuevo("gracia", "primer-interes-real-apagado", tipo, c => { Desde(c, Dia(2026, 1, 1), Dia(2026, 2, 15)); c.PrimerInteresReal = true; });
             }
@@ -145,6 +148,9 @@ namespace Modernizador.Grabador
                 yield return Nuevo("invalidos", "monto-cero", tipo, c => c.Monto = 0m);
                 yield return Nuevo("invalidos", "monto-negativo", tipo, c => c.Monto = -1000000m);
                 yield return Nuevo("invalidos", "tasa-negativa", tipo, c => c.TasaAnual = -24m);
+                yield return Nuevo("invalidos", "cuotas-negativas", tipo, c => c.Cuotas = -6);
+                yield return Nuevo("invalidos", "gracia-negativa", tipo, c => c.Gracia = -1);
+                yield return Nuevo("invalidos", "periodo-negativo", tipo, c => Periodo(c, 0, -30));
                 yield return Nuevo("invalidos", "vence-antes-de-la-entrega", tipo, c => Desde(c, Dia(2026, 3, 15), Dia(2026, 2, 15)));
             }
         }

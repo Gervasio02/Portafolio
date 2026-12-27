@@ -11,7 +11,8 @@
     <Antiguo Condition="'$(Antiguo)' == ''">$(MSBuildProjectDirectory)/../antiguo/compilado</Antiguo>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../grabador/Caso.cs;../grabador/MotorAntiguo.cs;../grabador/Nombres.cs" LinkBase="grabador" />
+    <ProjectReference Include="../nuevo/Nuevo.csproj" />
+    <Compile Include="../grabador/Caso.cs;../grabador/CasosAlAzar.cs;../grabador/MotorAntiguo.cs" LinkBase="grabador" />
     <Reference Include="OpenCBS.Engine" HintPath="$(Antiguo)/OpenCBS.Engine.dll" />
     <Reference Include="OpenCBS.CoreDomain" HintPath="$(Antiguo)/OpenCBS.CoreDomain.dll" />
     <PackageReference Include="System.ComponentModel.Composition" Version="10.0.16" />

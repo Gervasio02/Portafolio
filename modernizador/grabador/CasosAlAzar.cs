@@ -13,11 +13,11 @@ namespace Modernizador.Grabador
         public const int Cantidad = 2000;
         public const ulong Semilla = 20261226;
 
-        private ulong _estado = Semilla;
+        private ulong _estado;
 
-        public static List<Caso> Lista()
+        public static List<Caso> Lista(ulong semilla = Semilla)
         {
-            var azar = new CasosAlAzar();
+            var azar = new CasosAlAzar { _estado = semilla };
             var casos = new List<Caso>();
             for (var i = 1; i <= Cantidad; i++)
                 casos.Add(azar.Siguiente(i));

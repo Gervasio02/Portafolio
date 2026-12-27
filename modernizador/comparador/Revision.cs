@@ -1,3 +1,5 @@
+using Modernizador.Cuotas;
+
 namespace Modernizador.Comparador;
 
 internal sealed record CasoRevisado(CasoGrabado Caso, Resultado Obtenido, IReadOnlyList<Diferencia> Diferencias)

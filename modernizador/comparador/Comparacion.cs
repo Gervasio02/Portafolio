@@ -1,4 +1,5 @@
 using System.Globalization;
+using Modernizador.Cuotas;
 
 namespace Modernizador.Comparador;
 

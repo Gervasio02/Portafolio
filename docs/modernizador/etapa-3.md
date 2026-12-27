@@ -3,6 +3,8 @@
 Fecha: 26 de diciembre de 2026. Es la red de seguridad de la migración: lo que calcula el sistema antiguo
 queda grabado y cualquier diferencia del módulo nuevo se ve cuota por cuota.
 
+Las cantidades son las de esta etapa. La [etapa 4](etapa-4.md) sumó 15 casos elegidos.
+
 ## Resultado
 
 | Criterio de la propuesta | Resultado |

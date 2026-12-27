@@ -1,0 +1,37 @@
+{
+  "decision": "El módulo nuevo rechaza con un motivo claro los créditos que el sistema antiguo calcula sin sentido. Aprobado por Gervasio Torres el 26-12-2026.",
+  "rechazos": {
+    "El monto debe ser mayor que cero.": [
+      "invalidos/monto-cero/interes-plano",
+      "invalidos/monto-cero/capital-fijo",
+      "invalidos/monto-cero/cuota-fija",
+      "invalidos/monto-negativo/interes-plano",
+      "invalidos/monto-negativo/capital-fijo",
+      "invalidos/monto-negativo/cuota-fija"
+    ],
+    "La tasa no puede ser negativa.": [
+      "invalidos/tasa-negativa/interes-plano",
+      "invalidos/tasa-negativa/capital-fijo",
+      "invalidos/tasa-negativa/cuota-fija"
+    ],
+    "Las cuotas de gracia no pueden ser negativas.": [
+      "invalidos/gracia-negativa/interes-plano",
+      "invalidos/gracia-negativa/capital-fijo",
+      "invalidos/gracia-negativa/cuota-fija"
+    ],
+    "El período entre cuotas debe durar al menos un día.": [
+      "invalidos/periodo-negativo/interes-plano",
+      "invalidos/periodo-negativo/capital-fijo",
+      "invalidos/periodo-negativo/cuota-fija"
+    ],
+    "La primera cuota no puede vencer antes de la entrega.": [
+      "invalidos/vence-antes-de-la-entrega/interes-plano",
+      "invalidos/vence-antes-de-la-entrega/capital-fijo",
+      "invalidos/vence-antes-de-la-entrega/cuota-fija"
+    ],
+    "Con esta tasa y este plazo, el cálculo no llega a una cuota fija que pague el crédito.": [
+      "limite-cuota-fija/100-por-ciento-60-cuotas/cuota-fija",
+      "limite-cuota-fija/120-por-ciento-48-cuotas/cuota-fija"
+    ]
+  }
+}

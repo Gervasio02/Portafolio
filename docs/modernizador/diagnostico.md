@@ -135,6 +135,9 @@ aprobada en la etapa 4. Ninguna bloquea la etapa 3.
 | C | ¿Se permite una cuota negativa? | Copiar y marcarla en la comparación |
 | D | ¿Qué hace el módulo nuevo con créditos que el antiguo calcula mal o sin sentido (R17 y R19)? | **Rechazarlos con un mensaje claro** y dejarlo como la única diferencia aceptada |
 
+**Decidido el 26 de diciembre de 2026:** D, rechazarlos ([detalle](etapa-4.md#diferencias-aceptadas)). A, B y C se copian,
+como se recomienda, mientras Gervasio no pida otra cosa.
+
 ## Qué no revisé
 
 - Los scripts de cálculo externos: el repositorio permite usarlos, pero no son parte del módulo.
