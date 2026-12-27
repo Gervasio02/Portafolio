@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,6 +11,7 @@ namespace Modernizador.Grabador
     internal sealed class Caso
     {
         public string Id;
+        public string Grupo = "";
         public decimal Monto;
         public decimal TasaAnual;
         public int Cuotas;
@@ -29,7 +31,7 @@ namespace Modernizador.Grabador
 
     /// <summary>
     /// Malla de la prueba de factibilidad: combina todas las opciones del módulo sobre
-    /// cuatro créditos. No reemplaza a los casos elegidos de la etapa 3.
+    /// cuatro créditos. No reemplaza a <see cref="CasosElegidos"/>.
     /// </summary>
     internal static class Malla
     {

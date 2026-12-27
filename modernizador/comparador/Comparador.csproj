@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compara cuota por cuota lo que calcula un motor con lo que grabó el sistema antiguo. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>comparador</AssemblyName>
+    <RootNamespace>Modernizador.Comparador</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Antiguo Condition="'$(Antiguo)' == ''">$(MSBuildProjectDirectory)/../antiguo/compilado</Antiguo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../grabador/Caso.cs;../grabador/MotorAntiguo.cs;../grabador/Nombres.cs" LinkBase="grabador" />
+    <Reference Include="OpenCBS.Engine" HintPath="$(Antiguo)/OpenCBS.Engine.dll" />
+    <Reference Include="OpenCBS.CoreDomain" HintPath="$(Antiguo)/OpenCBS.CoreDomain.dll" />
+    <PackageReference Include="System.ComponentModel.Composition" Version="10.0.16" />
+    <InternalsVisibleTo Include="pruebas" />
+  </ItemGroup>
+</Project>
