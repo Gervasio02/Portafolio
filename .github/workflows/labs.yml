@@ -10,6 +10,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # El mismo motor que en producción: las suscripciones dependen de él.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: solo-para-pruebas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: labs
@@ -27,6 +36,8 @@ jobs:
       # no hay versión corregida. Quitar la excepción cuando salga.
       - run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - run: python -m pytest -q
+        env:
+          LABS_PRUEBAS_POSTGRES: postgresql://postgres:solo-para-pruebas@127.0.0.1:5432/postgres
   imagen:
     name: Imagen Docker
     runs-on: ubuntu-latest
@@ -63,10 +74,13 @@ jobs:
           SECRETOS: >-
             panel-clave:PANEL_CLAVE analitica-db-url:ANALITICA_DB_URL
             asistente-ia-clave:ASISTENTE_IA_CLAVE contacto-webhook:CONTACTO_WEBHOOK
+            suscripciones-firma:SUSCRIPCIONES_FIRMA suscripciones-clave:SUSCRIPCIONES_CLAVE
           PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
           ANALITICA_DB_URL: ${{ secrets.ANALITICA_DB_URL }}
           ASISTENTE_IA_CLAVE: ${{ secrets.ASISTENTE_IA_CLAVE }}
           CONTACTO_WEBHOOK: ${{ secrets.CONTACTO_WEBHOOK }}
+          SUSCRIPCIONES_FIRMA: ${{ secrets.SUSCRIPCIONES_FIRMA }}
+          SUSCRIPCIONES_CLAVE: ${{ secrets.SUSCRIPCIONES_CLAVE }}
         run: |
           if [[ -z "${PANEL_CLAVE:-}" ]]; then
             echo "::warning::Falta el secreto PANEL_CLAVE: el panel privado quedará cerrado."
@@ -76,6 +90,9 @@ jobs:
           fi
           if [[ -z "${ASISTENTE_IA_CLAVE:-}" ]]; then
             echo "::warning::Sin ASISTENTE_IA_CLAVE: el asistente no usará el respaldo con IA."
+          fi
+          if [[ -z "${SUSCRIPCIONES_FIRMA:-}" || -z "${SUSCRIPCIONES_CLAVE:-}" ]]; then
+            echo "::warning::Faltan SUSCRIPCIONES_FIRMA o SUSCRIPCIONES_CLAVE: las apps de Windows no podrán iniciar pruebas ni activarse."
           fi
           scripts/azure-desplegar-app.sh labs labs /health 8001 \
             APP_ENV=production LABS_GUEST_MODE=on RATE_LIMIT=on PORTAL_URL=https://gervasio.sbs \

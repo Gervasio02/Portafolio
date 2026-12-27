@@ -126,6 +126,18 @@ Sin esa clave el chat funciona igual, solo que responde «no estoy seguro» con
 un enlace de búsqueda. Para enseñarle, revisa la sección «Asistente» del panel privado y
 edita `asistente/conocimiento.yml` (detalle en `asistente/README.md`).
 
+## Suscripciones de las apps de Windows
+
+1. En tu PC, una sola vez, crea las claves. No aparecen en pantalla:
+   `python labs/scripts/claves_suscripciones.py --carpeta .local/suscripciones`
+   (necesita `pip install cryptography`).
+2. En GitHub → *Settings → Secrets and variables → Actions* crea dos secretos:
+   `SUSCRIPCIONES_FIRMA` con el contenido de `firma-privada.txt` y `SUSCRIPCIONES_CLAVE`
+   con el de `clave-sereno.txt`.
+3. Guarda una copia de esa carpeta fuera del computador. Sin la firma privada, las apps ya
+   instaladas no podrían recibir permisos nuevos.
+4. *Actions → Laboratorios → Run workflow* (rama `main`).
+
 ## Publicar la versión de la auditoría de diciembre de 2026
 
 1. **Respaldar** la base de PostgreSQL: TaskFlow, ReservaYa, TiendaNova y Snake

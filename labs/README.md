@@ -109,6 +109,13 @@ En producción las claves salen de los secretos de GitHub con el mismo nombre
 (ver `PUBLICACION.md`). Cinco claves erradas bloquean esa IP 15 minutos.
 Los eventos se borran solos a los 180 días.
 
+### Suscripciones de las apps de Windows
+
+Las apps de escritorio piden aquí su permiso firmado y Sereno las activa. El contrato, los
+secretos (`SUSCRIPCIONES_FIRMA`, `SUSCRIPCIONES_CLAVE`) y los límites están en
+[SUSCRIPCIONES.md](SUSCRIPCIONES.md). Exigen PostgreSQL en producción: sin él responden 503.
+Las pruebas también corren en PostgreSQL con `LABS_PRUEBAS_POSTGRES=<cadena de una base vacía>`.
+
 ### Propuestas para el agente
 
 `POST /api/asistente/preguntas` admite el motivo `propuesta` con `pregunta`

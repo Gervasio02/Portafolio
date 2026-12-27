@@ -32,6 +32,7 @@ from .analitica import _origenes, registrar as registrar_analitica
 from .red import ip_cliente, podar, vigentes
 from .turnos import Descarga, Presupuesto, Turno
 from .publico import registrar as registrar_publico
+from .suscripciones import registrar as registrar_suscripciones
 from .asistente_ia import registrar as registrar_ia
 
 Ident = Annotated[int, Ruta(ge=1, le=2**53)]
@@ -356,7 +357,7 @@ def create_app(database=None, targets=None):  # noqa: C901 - fábrica única de 
                 headers={"Retry-After": "60"},
             )
         public = path == "/api/guest" or path in DE_LA_PORTADA or path.startswith(
-            ("/api/panel/", "/api/publico/")
+            ("/api/panel/", "/api/publico/", "/api/suscripciones/")
         )
         if (
             request.url.path.startswith("/api/")
@@ -461,6 +462,7 @@ def create_app(database=None, targets=None):  # noqa: C901 - fábrica única de 
     # Contacto, disponibilidad medida por visitantes y métricas públicas.
     registrar_publico(app, almacen_portada, ip_cliente, allowed)
     registrar_ia(app, ip_cliente, allowed)
+    registrar_suscripciones(app, almacen_portada, ip_cliente)
     registrar_administracion(
         app,
         db=db,
