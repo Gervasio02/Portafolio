@@ -1362,8 +1362,8 @@ intenciones:
       app está encendida, cuál duerme y cuál falló. Un agente investiga las
       fallas y espera su visto bueno para publicar. Está hecho en Node.js con
       SQLite, sin dependencias. El real es solo suyo; hay una [muestra para
-      entrar como invitado](sereno/), con datos inventados, y una
-      [ficha](casos/sereno/).
+      entrar como invitado](sereno/), que mide en vivo el estado de las apps y
+      trae inventados los datos personales, y una [ficha](casos/sereno/).
     sugerencias: [agente_empleo, hosting]
 
   - id: agente_empleo

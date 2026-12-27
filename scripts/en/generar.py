@@ -29,7 +29,7 @@ P=[
  ("Cuadra","Windows program","../cuadra/",None,"../casos/cuadra/",
   "Puts a small shop's bank statement next to its sales and invoices, matches whatever has a single explanation and shows what is still missing. Works offline. Try it here with a made-up café; the code is private.","C# · .NET 10 · WPF · SQLite"),
  ("Sereno","Personal tool","../sereno/",None,"../casos/sereno/",
-  "The private panel I use to watch over this portfolio: which app is up, asleep or failing. An agent investigates failures and waits for my approval before publishing a fix. This is a guest tour with made-up data.","Node.js 24 · SQLite · JavaScript"),
+  "The private panel I use to watch over this portfolio: which app is up, asleep or failing. An agent investigates failures and waits for my approval before publishing a fix. The guest tour measures the real apps live; personal data is made up.","Node.js 24 · SQLite · JavaScript"),
  ("Job agent","Personal tool","../empleo/",None,"../casos/empleo/",
   "Reads job ads, explains which ones fit and prepares each application. Nothing goes out until the person reads and approves that exact text. The demo follows a fictional designer.","Python · SQLite · JavaScript"),
  ("AI lab","Lab","../laboratorio-ia/",None,None,

@@ -23,7 +23,7 @@ export const registro = {
       if (siguientes.length < 50) e.target.remove();
     } }, "Ver anteriores");
     return h("div", null,
-      encabezado("Registro", "Lo que hiciste desde el panel y lo que el panel notó por su cuenta."),
+      encabezado("Registro", "Lo que hiciste desde el panel y lo que el panel notó por su cuenta. Lo que mides o enciendes ahora es de verdad; lo anterior a tu visita es inventado."),
       h("div", { clase: "filtros", role: "group", "aria-label": "Filtrar" }, opcion("", "Todo"), opcion("accion", "Mis acciones"), opcion("suceso", "Sucesos")),
       filas.length ? [lista, mas] : vacio("Nada anotado todavía", "Aquí queda, por ejemplo, cada vez que enciendes o apagas una app."));
   },
