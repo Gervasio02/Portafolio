@@ -19,9 +19,6 @@ public enum ModoApp
     /// <summary>Cada visitante recibe una copia privada con datos ficticios (predeterminado).</summary>
     Demo,
 
-    /// <summary>Las cuentas de demo comparten la base principal. Solo para pruebas en un equipo propio.</summary>
-    Compartida,
-
     /// <summary>Uso real: sin cuentas de demo ni acceso de invitado.</summary>
     Empresa,
 }
@@ -39,9 +36,10 @@ public static class ConfiguracionApp
         return valor.Trim().ToLowerInvariant() switch
         {
             "demo" => ModoApp.Demo,
-            "compartida" => ModoApp.Compartida,
+            // Existió para pruebas: abría la base principal con las claves públicas.
+            "compartida" => throw new InvalidOperationException("BODEGANET_MODO=compartida se retiró: las claves públicas abrían una base común. Usa demo o empresa."),
             "empresa" => ModoApp.Empresa,
-            _ => throw new InvalidOperationException($"BODEGANET_MODO no admite «{valor}». Usa demo, compartida o empresa."),
+            _ => throw new InvalidOperationException($"BODEGANET_MODO no admite «{valor}». Usa demo o empresa."),
         };
     }
 

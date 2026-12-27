@@ -4,45 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Acceso | Control de Flota</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <script src="/js/tema.js"></script>
-  <link rel="stylesheet" href="/tema.css?v=1.1.0">
-  <link rel="stylesheet" href="/portal.css?v=1.1.0">
-  <link rel="stylesheet" href="/acceso.css?v=1.1.0">
-  <link rel="stylesheet" href="/contrasena.css?v=1.1.0">
-  <link rel="stylesheet" href="/avisos.css?v=1.1.0">
+  <title>Acceso | Rentacar</title>
+  <script src="/js/tema.js?v=4"></script>
+  <link rel="stylesheet" href="/tema.css?v=4">
+  <link rel="stylesheet" href="/portal.css?v=2.0.0">
+  <link rel="stylesheet" href="/acceso.css?v=5">
+  <link rel="stylesheet" href="/contrasena.css?v=2.0.0">
+  <link rel="stylesheet" href="/avisos.css">
   <script src="/js/contrasena.js" defer></script>
-  <script src="/js/humano.js?v=1.1.0" defer></script>
+  <script src="/js/humano.js?v=3" defer></script>
   <script src="/js/avisos.js" defer></script>
-  <script src="/js/publico.js?v=1.1.0" defer></script>
+  <script src="/js/comunas-arriendo.js?v=1" defer></script>
+  <script src="/js/borrador-cotizacion.js?v=1" defer></script>
+  <script src="/js/publico.js?v=5" defer></script>
+  <link rel="stylesheet" href="/asistente.css?v=3">
+  <script src="/js/asistente-guia.js?v=9" defer></script>
+  <script src="/js/asistente.js?v=7" defer></script>
+  <link rel="stylesheet" href="/firma.css?v=6">
+  <script defer src="/js/luz.js?v=7"></script>
+  <link rel="stylesheet" href="/temporadas.css?v=7">
+  <link rel="stylesheet" href="/papeles.css?v=1">
+  <script defer src="/js/temporadas-catalogo.js?v=2"></script>
+  <script defer src="/js/temporadas.js?v=4"></script>
 </head>
 <body class="access">
+  <div class="road-scenery" aria-hidden="true"><div class="road-art"></div></div>
   <header class="site-header">
     <div class="wrap bar">
-      <a class="brand-lockup" href="/" aria-label="Inicio de Control de Flota"><span class="brand-mark" aria-hidden="true">CF</span> Control de Flota</a>
+      <a class="brand-lockup" href="/" aria-label="Inicio de Rentacar"><span>Renta<b>car</b></span></a>
       <div class="header-controls">
-        <label class="theme-picker"><span>Tema</span><select name="tema" aria-label="Tema" data-theme-control><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
-        <a class="support-link" href="https://gervasio.sbs/casos/flota/">← Portafolio</a>
         <a class="support-link access-header-contact" href="/#contacto">Contacto</a>
       </div>
     </div>
   </header>
   <main class="account wrap">
-    <div class="account-image" aria-hidden="true"></div>
-    <div class="account-card">
+    <div class="account-card hoja">
       <h1 id="accessTitle" tabindex="-1">Iniciar sesión</h1>
       <p id="accessDescription">Ingrese con su nombre de usuario.</p>
-      <div class="demo-acceso" id="demoAccess" hidden>
-        <div class="perfiles">
-          <button type="button" class="perfil" data-entrar="admin"><strong>Administrador</strong><span>Registra, elimina, administra usuarios y ve quién hizo qué.</span></button>
-          <button type="button" class="perfil" data-entrar="editor"><strong>Operador</strong><span>Carga gastos, kilometraje, incidentes y fechas de documentos. No elimina.</span></button>
-          <button type="button" class="perfil" data-entrar="lector"><strong>Consulta</strong><span>Mira indicadores y descarga reportes, sin cambiar datos.</span></button>
-        </div>
-        <p>La flota es ficticia. Usted recibe su propia copia: nadie más ve sus cambios y se borran al salir o tras 45 minutos sin uso.</p>
-      </div>
-      <details class="login-demo" id="loginDemo">
-      <summary>Entrar con un usuario que creó en la demostración</summary>
+      <p class="turnstile-notice" id="quoteDraftNotice" hidden>Su selección de vehículo está guardada. Podrá retomarla después de iniciar sesión.</p>
       <form method="post" action="/acceso" id="loginForm">
         <label><span id="loginIdentifier">Usuario</span><input name="usuario" autocomplete="username" autocapitalize="none" maxlength="254" required></label>
         <div>
@@ -56,7 +55,6 @@
         <div class="account-links" id="emailLinks" hidden><a href="#registrar">Crear cuenta</a><a href="#recuperar">Olvidé mi contraseña</a></div>
         <p class="turnstile-notice" id="managedAccess" hidden>Para crear una cuenta o recuperar el acceso, solicite un enlace a su administrador.</p>
       </form>
-      </details>
       <form method="post" action="/acceso" id="registerForm" hidden>
         <label>Correo electrónico<input name="email" type="email" autocomplete="email" autocapitalize="none" maxlength="254" required></label>
         <button class="button primary" type="submit">Enviar enlace de verificación</button>
@@ -92,11 +90,19 @@
     </div>
   </main>
   <footer class="site-footer"><div class="wrap footer-content">
-    <p class="copyright">© 2026 Gervasio Torres. Todos los derechos reservados.</p>
+    <p class="copyright">© 2026 Rentacar, arriendo de vehículos en Santiago<br><span class="credito-sitio">Proyecto de portafolio de Gervasio Torres</span></p>
     <nav class="access-footer-links" aria-label="Enlaces de acceso">
       <a href="/" aria-label="Volver a la portada">Volver a la portada</a>
       <a class="access-footer-contact" href="/#contacto">Contacto</a>
     </nav>
   </div></footer>
+  <dialog class="login-progress" id="loginProgress" aria-label="Inicio de sesión en curso" closedby="none">
+    <span class="login-progress-spinner" aria-hidden="true"></span>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <h2 id="loginProgressTitle" tabindex="-1" autofocus>Verificando el acceso</h2>
+      <p id="loginProgressMessage">Estamos comprobando la seguridad de la conexión. Espere un momento.</p>
+    </div>
+    <div id="loginChallenge"></div>
+  </dialog>
 </body>
 </html>

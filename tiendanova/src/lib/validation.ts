@@ -134,11 +134,11 @@ export const productSchema = z.object({
         .string()
         .regex(
           /^\/products\/[\w.-]+\.(?:png|jpe?g|webp)$/i,
-          "Selecciona fotos de la galería.",
+          "Elige un dibujo de la lista.",
         ),
     )
-    .min(1, "Selecciona al menos una foto.")
-    .max(5, "Selecciona hasta 5 fotos."),
+    .min(1, "Elige el dibujo que más se parece.")
+    .max(5, "Elige hasta 5 dibujos."),
   minStock: wholeNumber(0, 1000, "El aviso va de 0 a 1.000 unidades."),
   restockTo: z.preprocess(
     (value) => (value === "" || value === undefined ? null : value),

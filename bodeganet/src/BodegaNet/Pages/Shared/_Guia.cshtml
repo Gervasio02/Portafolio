@@ -1,0 +1,25 @@
+@model PerfilDemo
+@using System.Text.Json
+@{
+    var pasos = JsonSerializer.Serialize(Model.Pasos, JsonSerializerOptions.Web);
+    var copia = PerfilesDemo.Marca(User.FindFirst(ServicioAcceso.ClaimEspacio)!.Value);
+}
+<section id="guia" class="orden" aria-labelledby="guia-titulo" data-rol="@Model.Rol" data-copia="@copia" data-faena="@Model.Faena" data-pasos="@pasos" hidden>
+    <ol class="orden-casillas" aria-hidden="true">
+        @foreach (var _ in Model.Pasos)
+        {
+            <li></li>
+        }
+    </ol>
+    <div class="orden-texto" aria-live="polite">
+        <h2 id="guia-titulo" tabindex="-1"></h2>
+        <p class="orden-haz"></p>
+        <p class="orden-porque"></p>
+    </div>
+    <div class="orden-acciones">
+        <button type="button" class="boton" data-guia="principal"></button>
+        <a class="boton" data-guia="ir" href="/"></a>
+        <button type="button" class="boton-texto" data-guia="saltar">Saltar paso</button>
+        <button type="button" class="boton-texto" data-guia="cerrar">Cerrar</button>
+    </div>
+</section>

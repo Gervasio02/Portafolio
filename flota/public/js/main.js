@@ -1,25 +1,27 @@
-// Control de Flota — arranque, navegación y menú rápido
+// Rentacar — arranque, navegación y menú rápido
 
 async function router() {
+  detenerSoporte();
   if (!ME) return;
   const [path, query] = (location.hash.slice(2) || 'panel').split('?');
   const [r, id] = path.split('/');
-  if (r === 'usuarios' && !puede('admin')) {
+  const soloAdmin = ['usuarios', 'publicaciones', 'cotizaciones', 'pedidos', 'entregas', 'soporte', 'empresas', 'apariencia'];
+  if (soloAdmin.includes(r) && !puede('admin')) {
     toast('Solo un Administrador puede gestionar usuarios y aprobar solicitudes. Puede seguir usando las funciones disponibles para su rol.', 'aviso', 'Permiso insuficiente');
     location.replace('#/panel');
     return;
   }
   const params = new URLSearchParams(query || '');
-  $$('#nav a').forEach((a) => { a.classList.toggle('active', a.dataset.r === r); a.toggleAttribute('aria-current', a.dataset.r === r); });
-  cerrarModal();
+  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === r));
   mostrarMenuMovil(false);
   Charts.hideTip(); $('#tip').hidden = true;
-  const titulos = { panel: 'Panel', alertas: 'Alertas', vehiculos: 'Vehículos', conductores: 'Conductores', incidentes: 'Incidentes', gastos: 'Gastos', kilometraje: 'Kilometraje', datos: 'Importar / Exportar', usuarios: 'Usuarios', ayuda: 'Ayuda' };
+  const titulos = { panel: 'Hoy', alertas: 'Alertas', vehiculos: 'Vehículos', conductores: 'Conductores', incidentes: 'Incidentes', gastos: 'Gastos', kilometraje: 'Kilometraje', datos: 'Importar / Exportar', usuarios: 'Usuarios', ayuda: 'Ayuda',
+    publicaciones: 'Publicaciones', cotizaciones: 'Cotizaciones', pedidos: 'Pedidos', entregas: 'Entregas y devoluciones', soporte: 'Soporte', empresas: 'Empresas', apariencia: 'Apariencia' };
   if (!Object.hasOwn(titulos, r)) {
     view.innerHTML = '<div class="aviso" data-variante="aviso"><strong>Pantalla no encontrada</strong><p>El enlace ya no está disponible. <a href="#/panel">Volver al panel</a>.</p></div>';
     return;
   }
-  document.title = `${titulos[r]} · Control de Flota`;
+  document.title = `${titulos[r]}, Rentacar`;
   try {
     if (r === 'vehiculos' && id) await viewDetalle(id, params);
     else if (r === 'vehiculos') await viewVehiculos(params);
@@ -31,7 +33,14 @@ async function router() {
     else if (r === 'datos') viewDatos();
     else if (r === 'usuarios') await viewUsuarios();
     else if (r === 'ayuda') viewAyuda();
-    else await viewPanel();
+    else if (r === 'publicaciones') await viewPublicaciones(params);
+    else if (r === 'cotizaciones') await viewCotizaciones(params, id);
+    else if (r === 'pedidos') await viewPedidos(params, id);
+    else if (r === 'entregas') await viewEntregas();
+    else if (r === 'soporte') await viewSoporte();
+    else if (r === 'empresas') await viewEmpresas();
+    else if (r === 'apariencia') viewApariencia();
+    else { await viewPanel(); montarResumenComercial(); }
   } catch (e) {
     if (e.status === 401) return;
     const titulo = e.codigo === 'SIN_PERMISO' ? 'Permiso insuficiente' : 'No se pudo abrir ' + (titulos[r] || 'esta pantalla');
@@ -41,10 +50,10 @@ async function router() {
 let ultimaRuta = '';
 window.addEventListener('hashchange', () => {
   const r = location.hash.split('?')[0];
+  cerrarTodosLosModales();
   if (r !== ultimaRuta) window.scrollTo(0, 0);
-  const cambio = r !== ultimaRuta;
   ultimaRuta = r;
-  void router().then(() => { if (cambio && $('#modal').hidden) view.focus({ preventScroll: true }); });
+  router();
 });
 
 
@@ -56,45 +65,24 @@ $('#bLogout').addEventListener('click', async () => {
 });
 $('#bPass').addEventListener('click', passwordForm);
 
-// ---------- barra de la demostración ----------
-async function cambiarDemo(body) {
-  const botones = $$('#demoBarra button');
-  botones.forEach((b) => { b.disabled = true; });
-  try {
-    await api('/demo/entrar', { method: 'POST', body });
-    if (body.reiniciar) location.hash = '#/panel';
-    location.reload();
-  } catch (error) { toastError(error, 'No se pudo cambiar la demostración'); botones.forEach((b) => { b.disabled = false; }); }
-}
-$$('#demoBarra [data-perfil]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.perfil !== ME.rol) void cambiarDemo({ perfil: b.dataset.perfil }); }));
-$('#demoReiniciar').addEventListener('click', async () => {
-  if (await confirmDialog('Reiniciar los datos de prueba', 'Se borra lo que registró en esta visita y la flota ficticia vuelve a su estado inicial. Nadie más se ve afectado.', 'Reiniciar', false)) void cambiarDemo({ perfil: ME.rol, reiniciar: true });
-});
-
 async function iniciarApp() {
   try { ME = await api('/me', { noAuthRedirect: true }); }
   catch (error) { mostrarLogin(error.status === 401 ? 'sesion-vencida' : 'conexion'); return; }
   aplicarUsuario();
   $('.layout').hidden = false;
   try { await refrescarDatos(); } catch (error) { toastError(error, 'No se pudieron cargar los datos de búsqueda'); }
+  refrescarInsigniasComerciales();
   await router();
 }
 
 // ---------- menú rápido "＋ Registrar" ----------
 const qm = $('#quickMenu');
-function mostrarRapido(abrir) { qm.hidden = !abrir; $('#bQuick').setAttribute('aria-expanded', String(abrir)); }
-$('#bQuick').addEventListener('click', (e) => { e.stopPropagation(); mostrarRapido(qm.hidden); if (!qm.hidden) $('button', qm).focus(); });
-document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) mostrarRapido(false); });
-qm.addEventListener('keydown', (e) => {
-  if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
-  e.preventDefault();
-  const items = $$('button', qm);
-  items.at((items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)) % items.length).focus();
-});
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !qm.hidden) { mostrarRapido(false); $('#bQuick').focus(); } });
+$('#bQuick').addEventListener('click', (e) => { e.stopPropagation(); qm.hidden = !qm.hidden; });
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) qm.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') qm.hidden = true; });
 qm.addEventListener('click', (e) => {
   const b = e.target.closest('[data-q]'); if (!b) return;
-  mostrarRapido(false);
+  qm.hidden = true;
   // si estamos en la ficha de un vehículo, lo usamos como vehículo por defecto
   const m = location.hash.match(/^#\/vehiculos\/(\d+)/);
   const vid = m ? Number(m[1]) : null;
@@ -131,8 +119,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('pagehide', () => { $('.layout').hidden = true; });
+window.addEventListener('pagehide', () => { detenerSoporte(); $('.layout').hidden = true; });
 window.addEventListener('pageshow', (event) => { if (event.persisted) iniciarApp(); });
-$$('[data-ico]').forEach((x) => { x.innerHTML = ico(x.dataset.ico); });
 view.innerHTML = '<div class="loading">Cargando…</div>';
 iniciarApp();

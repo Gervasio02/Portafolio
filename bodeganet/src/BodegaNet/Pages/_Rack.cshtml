@@ -1,0 +1,65 @@
+@model IndexModel
+@{
+    // Con pocas bodegas cada hueco es ancho; con muchas se angosta y se dibujan menos cajas por fila.
+    var porFila = Model.Bodegas.Count <= 3 ? 10 : 6;
+}
+<div class="rack-marco" tabindex="0" role="region" aria-labelledby="rack-titulo">
+    <table class="rack" role="table">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th scope="col" role="columnheader">Producto</th>
+                @foreach (var b in Model.Bodegas)
+                {
+                    <th scope="col" role="columnheader" class="letrero"><a href="/Bodegas?bodegaId=@b.Id"><b>@b.Codigo</b> @b.Nombre</a></th>
+                }
+                <th scope="col" role="columnheader" class="contra">Contra el mínimo</th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            @foreach (var f in Model.Plano)
+            {
+                var presentes = Dibujo.CajasDelTotal(f.Total, f.StockMinimo);
+                <tr role="row" class="@(f.BajoMinimo ? "falta" : null)">
+                    <th scope="row" role="rowheader"><a class="etiqueta-rack" asp-page="/Kardex" asp-route-productoId="@f.ProductoId">@Dibujo.Barras(f.Sku)<b>@f.Sku</b> <span>@f.Producto</span></a></th>
+                    @for (var i = 0; i < Model.Bodegas.Count; i++)
+                    {
+                        var cantidad = f.Celdas[i] ?? 0;
+                        <td role="cell" class="hueco">
+                            <span class="hueco-bodega" aria-hidden="true">@Model.Bodegas[i].Codigo</span>
+                            @Dibujo.Cajas(Dibujo.CajasPara(cantidad, f.StockMinimo, porFila * 2), 0, porFila, 2)
+                            <span class="viga">
+                                @if (f.Celdas[i] is null)
+                                {
+                                    <span class="cartela cartela-cero">0</span>
+                                }
+                                else
+                                {
+                                    <a class="cartela @(cantidad == 0 ? "cartela-cero" : null)" href="/Kardex?productoId=@f.ProductoId&amp;bodegaId=@Model.Bodegas[i].Id">@Formato.Numero(cantidad)<span class="oculto"> de @f.Sku en @Model.Bodegas[i].Nombre: ver kardex</span></a>
+                                }
+                            </span>
+                        </td>
+                    }
+                    <td role="cell" class="contra"><div class="contra-dentro">
+                        @Dibujo.Cajas(presentes, Dibujo.CajasDelMinimo - presentes)
+                        <p>
+                            @if (f.BajoMinimo)
+                            {
+                                <strong class="rojo">Faltan @Formato.Numero(f.StockMinimo - f.Total)</strong>
+                                <span>Hay @Formato.Numero(f.Total) de @Formato.Numero(f.StockMinimo) (@f.Unidad)</span>
+                            }
+                            else
+                            {
+                                <strong>@Formato.Numero(f.Total)</strong>
+                                <span>@f.Unidad, mínimo @Formato.Numero(f.StockMinimo)</span>
+                            }
+                        </p>
+                        @if (f.BajoMinimo && User.PuedeMover())
+                        {
+                            <a class="boton boton-chico" data-recibir asp-page="/Movimientos/Entrada" asp-route-productoId="@f.ProductoId">Recibir<span class="oculto"> @f.Sku</span></a>
+                        }
+                    </div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

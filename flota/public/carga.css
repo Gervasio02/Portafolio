@@ -1,0 +1,16 @@
+/* Pantalla de carga de la portada: cubre la página mientras llegan la foto, las fuentes y los efectos. */
+.pantalla-carga{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;
+  background:radial-gradient(900px 480px at 50% 38%,color-mix(in srgb,var(--shine,#e8c27a) 14%,transparent),transparent 70%),var(--season,#0d0e10);
+  color:#f4ecdd;font-family:"Playfair Display",Georgia,serif;transition:opacity .45s ease,visibility 0s linear .45s;
+  /* Respaldo sin JavaScript: se oculta sola */
+  animation:carga-respaldo .45s ease 9s forwards}
+.pantalla-carga.lista{opacity:0;visibility:hidden;animation:none}
+:root[data-sin-carga] .pantalla-carga{display:none}
+.carga-marca{font-size:clamp(30px,5vw,44px);font-weight:600;letter-spacing:.01em;padding:8px 18px;border:1px solid color-mix(in srgb,var(--shine,#e8c27a) 60%,transparent);border-radius:8px}
+.carga-marca b{color:var(--shine,#e8c27a);font-weight:600}
+.carga-barra{width:min(220px,60vw);height:2px;border-radius:2px;background:#ffffff1f;overflow:hidden}
+.carga-barra span{display:block;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--shine,#e8c27a),transparent);animation:carga-avance 1.3s ease-in-out infinite}
+.pantalla-carga p{margin:0;font:400 16px/1.4 "Libre Franklin","Segoe UI",sans-serif;color:#cfc6b6}
+@keyframes carga-avance{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+@keyframes carga-respaldo{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.carga-barra span{animation:none;width:100%}.pantalla-carga{transition:none}}

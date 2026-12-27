@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { errorText, json } from "./api";
+import { Llavero, Retrato } from "./Objetos";
 
 type Enter = (token: string) => void;
 
@@ -8,6 +9,8 @@ export function Acceso(props: {
   token?: string;
   start?: "login" | "register";
   done?: () => void;
+  /** Atiende un usuario de demostración; con null sigue el ingreso normal. */
+  shortcut?: (username: string, password: string) => Promise<void> | null;
 }) {
   const [kind, setKind] = useState(props.start ?? "login");
   const [username, setUsername] = useState("");
@@ -20,6 +23,8 @@ export function Acceso(props: {
     setBusy(true);
     setError("");
     try {
+      const demo = creating ? null : props.shortcut?.(username, password);
+      if (demo) return await demo;
       const { token } = await json<{ token: string }>(
         `/auth/${kind}`,
         props.token,
@@ -55,8 +60,7 @@ export function Acceso(props: {
       </label>
       {creating && (
         <p className="ayuda" id="ayuda-usuario">
-          De 3 a 40 letras sin tilde, números o guion bajo. Se verá en el
-          ranking.
+          De 3 a 40 letras sin tilde, números o guion bajo. Se verá en el ranking.
         </p>
       )}
       <label>
@@ -99,11 +103,55 @@ export function Acceso(props: {
   );
 }
 
-const ROOMS = ["204", "211", "305", "317", "402", "408"];
+/** Muestra para la portada: una sola versión no calza con las demás. */
+const HUESPEDES = [
+  {
+    pieza: "204",
+    nombre: "Elena Rojas",
+    dice: "A las 22:00 estaba en el salón de té con Tomás. No nos movimos hasta la alarma.",
+    respuesta: "Tomás confirma lo que dice Elena. Compara las otras versiones.",
+  },
+  {
+    pieza: "211",
+    nombre: "Tomás Vidal",
+    dice: "Tomaba té con Elena. Desde la ventana se ve la terraza: a oscuras y sin nadie.",
+    respuesta: "Elena confirma dónde estaba Tomás. Fíjate en lo que él vio.",
+  },
+  {
+    pieza: "305",
+    nombre: "Rafael Montt",
+    dice: "Tocaba el piano en el bar. Olga me pidió tres veces la misma canción.",
+    respuesta: "Olga lo escuchaba a esa hora. Compara las otras versiones.",
+  },
+  {
+    pieza: "317",
+    nombre: "Nicolás Ferrer",
+    dice: "Su llave no volvió al tablero. Lo encontraron a las 22:10.",
+    respuesta: "",
+  },
+  {
+    pieza: "402",
+    nombre: "Olga Krauss",
+    dice: "Estaba en el bar oyendo a Rafael. Nunca toca bien lo que le pido.",
+    respuesta: "Rafael la recuerda muy bien. Compara las otras versiones.",
+  },
+  {
+    pieza: "408",
+    nombre: "Bruno Leiva",
+    dice: "Salí a la terraza a tomar aire. Estuve ahí desde las 21:50.",
+    respuesta:
+      "Sí. Tomás vio la terraza a oscuras y vacía: Bruno no estaba ahí. Ahora falta saber si lo hizo.",
+  },
+];
+const MIENTE = "408";
+const VICTIMA = "317";
 
 export function Portada({ enter }: { enter: Enter }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pieza, setPieza] = useState(VICTIMA);
+  const [juicio, setJuicio] = useState("");
+  const h = HUESPEDES.find((x) => x.pieza === pieza)!;
   async function guest() {
     setBusy(true);
     setError("");
@@ -115,62 +163,67 @@ export function Portada({ enter }: { enter: Enter }) {
     }
   }
   return (
-    <>
-      <section className="portada">
-        <div>
-          <h1>Alguien del Hotel Ónix miente</h1>
-          <p className="bajada">
-            A las 22:00 una tarjeta abrió la puerta equivocada. Diez minutos
-            después había un cuerpo. Tienes 25 preguntas y tres pruebas para
-            descubrir quién fue.
-          </p>
-          <div className="fila">
-            <button className="boton grande" disabled={busy} onClick={guest}>
-              {busy ? "Abriendo el hotel…" : "Jugar como invitado"}
-            </button>
+    <div className="portada">
+      <h1>Alguien del Hotel Ónix miente</h1>
+      <p className="bajada">
+        A las 22:00 una tarjeta abrió la puerta equivocada. Diez minutos después había un
+        cuerpo. Toma las llaves y escucha qué dice cada huésped.
+      </p>
+      <div className="tablero" role="group" aria-label="Llaves del hotel">
+        {HUESPEDES.map((x) => (
+          <button
+            key={x.pieza}
+            className={x.pieza === VICTIMA ? "gancho sin-llave" : "gancho"}
+            aria-pressed={x.pieza === pieza}
+            onClick={() => {
+              setPieza(x.pieza);
+              setJuicio("");
+            }}
+          >
+            <Llavero>{x.pieza}</Llavero>
+            <span>{x.nombre}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mostrador">
+        <div className="testimonio">
+          <div className="arco">
+            <Retrato nombre={h.nombre} />
           </div>
+          <div aria-live="polite">
+            <h2>
+              {h.nombre}, habitación {h.pieza}
+            </h2>
+            <p>{pieza === VICTIMA ? h.dice : `«${h.dice}»`}</p>
+            {juicio === pieza && (
+              <p className={pieza === MIENTE ? "acierto" : "desacierto"}>{h.respuesta}</p>
+            )}
+          </div>
+          {pieza !== VICTIMA && juicio !== pieza && (
+            <button className="boton suave" onClick={() => setJuicio(pieza)}>
+              Creo que miente
+            </button>
+          )}
+        </div>
+        <div className="entrar">
+          <p>
+            En un caso completo tienes 25 preguntas y tres pruebas para saber quién fue.
+          </p>
+          <button className="boton grande" disabled={busy} onClick={guest}>
+            {busy ? "Abriendo el hotel…" : "Jugar como invitado"}
+          </button>
+          <a href="#/ingresar">Ver usuarios e ingresar</a>
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
           <p className="ayuda">
-            Sin registro ni datos personales. Tus casos quedan asociados a este
-            navegador por 30 días.
+            Sin registro ni datos personales. Tus casos quedan en este navegador por 30
+            días.
           </p>
         </div>
-        <div className="tablero" aria-hidden="true">
-          {ROOMS.map((r) => (
-            <span key={r} className={r === "317" ? "gancho vacio" : "gancho"}>
-              <i>{r}</i>
-            </span>
-          ))}
-        </div>
-      </section>
-      <section className="hoja explicacion">
-        <div>
-          <h2>Cómo se resuelve un caso</h2>
-          <ol className="pasos">
-            <li>
-              <strong>Mira las pruebas.</strong> El color de una tarjeta, la mano
-              con que alguien escribe y una pisada. Ninguna trae un nombre.
-            </li>
-            <li>
-              <strong>Interroga.</strong> Pregunta dónde estaban, qué vieron y
-              cómo se llevaban con la víctima.
-            </li>
-            <li>
-              <strong>Coteja.</strong> Muestra una prueba a alguien y tendrá que
-              decir la verdad sobre ese detalle.
-            </li>
-            <li>
-              <strong>Acusa.</strong> Solo una persona calza con las tres
-              pruebas. Si culpas a otra, el caso se cierra con 0 puntos.
-            </li>
-          </ol>
-        </div>
-        <Acceso enter={enter} />
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

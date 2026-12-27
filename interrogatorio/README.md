@@ -14,8 +14,8 @@ React y un motor de reglas determinista, sin servicios de IA.
    calzado. Ninguna prueba nombra a nadie.
 2. **Interrogar.** Se pregunta por temas o con palabras propias. Repetir una
    pregunta, o hacer una que no se entiende, no gasta.
-3. **Cotejar.** Con la prueba a la vista nadie miente sobre ese rasgo. El cuadro
-   de cotejo se llena solo; descartar personas es trabajo del jugador.
+3. **Cotejar.** Con la prueba a la vista nadie miente sobre ese rasgo. La libreta
+   se llena sola; descartar personas es trabajo del jugador.
 4. **Acusar.** Solo una persona calza con las tres pruebas. Hacen falta al menos
    3 preguntas y la acusación es definitiva.
 
@@ -33,7 +33,7 @@ cotejar con la persona acusada (mínimo 10). Una acusación equivocada vale 0.
 Python 3.12 y Node.js 20 o superior. Desde esta carpeta, en PowerShell:
 
 ```powershell
-cd frontend; npm ci; $env:VITE_API_URL=""; npm run build; cd ..
+cd frontend; npm ci; npm run build; cd ..
 cd backend; python -m pip install -r requirements.txt
 $env:STATIC_DIR="../frontend/dist"; $env:ADMIN_CLAVE="clave-local-de-pruebas"
 python -m uvicorn app.main:app --port 4105
@@ -41,6 +41,10 @@ python -m uvicorn app.main:app --port 4105
 
 Abre <http://localhost:4105>. Usa SQLite en `backend/interrogatorio.db`. Sin
 `JWT_SECRET` las sesiones se pierden al reiniciar.
+
+La interfaz compilada llama a la API en su mismo dominio. `VITE_API_URL` solo
+hace falta si la API está en otra dirección; en ese caso, agrega el dominio de la
+interfaz a `CORS_ORIGINS`.
 
 Para desarrollar con recarga: `python -m uvicorn app.main:app --reload` en
 `backend` y `npm run dev` en `frontend` (la interfaz llama a
@@ -50,17 +54,51 @@ Con Docker: `docker compose up --build` y <http://localhost:8080> (PostgreSQL).
 
 ## Usuarios
 
-No hay cuentas de demostración.
+`#/ingresar` es el libro de registro del hotel, con los usuarios listos para probar:
+
+| Usuario de demostración | Clave | Entra como |
+| ----------------------- | ----- | ---------- |
+| Jugador (botón) | No usa | Invitado |
+| `observador` | `Observador.Demo2026` | Observador de la administración |
+
+La clave del observador es pública: no es una cuenta de la base, sino un atajo de
+la interfaz a `POST /admin/demo`, que entrega una sesión de solo consulta. Solo
+mira porque el panel contiene partidas de otras personas. Nadie puede registrar
+una cuenta con ese nombre.
 
 | Rol | Cómo entra | Qué puede hacer |
 | --- | ---------- | --------------- |
-| Invitado | «Jugar como invitado» | Jugar; sus casos duran 30 días en ese navegador |
+| Invitado | «Jugar como invitado» o «Entrar como jugador» | Jugar; sus casos duran 30 días en ese navegador |
 | Cuenta | Registro propio | Lo mismo, desde cualquier equipo, y entrar al ranking |
-| Observador | `#/admin`, sin clave | Ver estadísticas, partidas y expedientes; no cambia nada |
+| Observador | `#/ingresar`, o `#/admin` sin clave | Ver estadísticas, partidas y expedientes; no cambia nada |
 | Administrador | `#/admin` con `ADMIN_CLAVE` | Además borra partidas y cuentas, limpia invitados antiguos y gestiona expedientes |
 
 El observador no ve nombres de cuentas, notas ni la solución de casos abiertos.
 Los permisos se comprueban en el servidor en cada petición.
+
+## Guía
+
+Al entrar, un recado rosado de conserjería ofrece la guía. Va dentro de la página,
+al lado del control que explica, y avanza cuando la persona hace la acción.
+
+- **Jugador (7 pasos):** abre un caso fácil de práctica y lo acompaña hasta la
+  acusación. Es una partida normal pedida por número, así que el servidor no la
+  suma al ranking y sus 25 preguntas son aparte de las de otros casos. La guía no
+  pregunta por el jugador ni compara respuestas: el navegador no conoce la solución.
+- **Observador (5 pasos):** recorre el libro del turno, de los aciertos por
+  dificultad a los expedientes.
+
+«Guía» la retoma o la repite. El avance se guarda en `localStorage`
+(`interrogatorio_guia`). Los pasos están en `frontend/src/pasos.ts`.
+
+## Diseño
+
+Tres objetos del Hotel Ónix ordenan la interfaz: el **tablero de llaves** (personas
+y casos), el **libro de registro** en papel verde de contabilidad (ingreso, libreta,
+ranking y turno) y el **recado** rosado (solo la guía). Limelight se usa en títulos y
+números de habitación; el resto, en Atkinson Hyperlegible. Retratos y pruebas son SVG
+propios de `frontend/src/Objetos.tsx` y no muestran manos, zapatos ni tarjetas de las
+personas, para no parecer pistas.
 
 ## API
 
@@ -127,9 +165,10 @@ El flujo `.github/workflows/interrogatorio.yml` prueba y, en `main`, publica.
 
 ## Pruebas
 
-- `backend`: `python -m pytest` (312 pruebas, con base temporal). Para correrlas
+- `backend`: `python -m pytest` (319 pruebas, con base temporal). Para correrlas
   en PostgreSQL, define `INTERROGATORIO_PRUEBAS_DB` con una base vacía.
-- `frontend`: `npm run build` (comprueba tipos y compila).
+- `frontend`: `npm test` (pasos de la guía, requiere Node.js 22.18 o superior) y
+  `npm run build` (comprueba tipos y compila).
 
 Tipografías Limelight y Atkinson Hyperlegible, servidas desde la app (licencia
 SIL OFL).

@@ -253,7 +253,7 @@ const APPS = {
     salud: "/salud",
     carpeta: enApp("flota"),
     entorno: () => ({
-      FLOTA_DEMO: "1",
+      RENTACAR_DEMO: "1",
       EMAIL_ENABLED: "0",
       HOST: "127.0.0.1",
       PORT: "4107",

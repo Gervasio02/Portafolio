@@ -1,0 +1,30 @@
+@model IndexModel
+<table class="apilable">
+    <thead>
+        <tr>
+            <th scope="col">Producto</th>
+            @foreach (var b in Model.Bodegas)
+            {
+                <th scope="col" class="num">@b.Nombre</th>
+            }
+            <th scope="col" class="num">Total</th>
+            <th scope="col" class="num">Mínimo</th>
+            <th scope="col" class="num">Falta</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var f in Model.Plano)
+        {
+            <tr>
+                <td class="principal"><a class="con-sku" asp-page="/Kardex" asp-route-productoId="@f.ProductoId"><span class="sku">@f.Sku</span> @f.Producto</a></td>
+                @for (var i = 0; i < Model.Bodegas.Count; i++)
+                {
+                    <td class="num" data-t="@Model.Bodegas[i].Nombre">@Formato.Numero(f.Celdas[i] ?? 0)</td>
+                }
+                <td class="num" data-t="Total"><strong>@Formato.Numero(f.Total)</strong> @f.Unidad</td>
+                <td class="num" data-t="Mínimo">@Formato.Numero(f.StockMinimo)</td>
+                <td class="num @(f.BajoMinimo ? "rojo" : null)" data-t="Falta">@(f.BajoMinimo ? Formato.Numero(f.StockMinimo - f.Total) : "Nada")</td>
+            </tr>
+        }
+    </tbody>
+</table>

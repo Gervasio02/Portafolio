@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arrienda o compra directamente con Rentacar. Explora nuestra flota y solicita una cotización.">
+  <title>Rentacar | Arriendo y venta de vehículos</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rentacar">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:title" content="Rentacar | Arriendo y venta de vehículos">
+  <meta property="og:description" content="Arrienda o compra directamente con Rentacar. Explora nuestra flota y solicita una cotización.">
+  <script src="/js/tema.js?v=4"></script>
+  <link rel="stylesheet" href="/carga.css?v=1">
+  <script src="/js/carga.js?v=1"></script>
+  <link rel="preload" href="/fuentes/playfair-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fuentes/franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/tema.css?v=4">
+  <link rel="stylesheet" href="/mercado.css?v=22">
+  <script src="/js/calendario-arriendo.js?v=1" defer></script>
+  <script src="/js/comunas-arriendo.js?v=1" defer></script>
+  <script src="/js/borrador-cotizacion.js?v=1" defer></script>
+  <script src="/js/humano.js?v=3" defer></script>
+  <script src="/js/validacion.js?v=2" defer></script>
+  <script src="/js/papeles.js?v=2" defer></script>
+  <script src="/js/mercado.js?v=29" defer></script>
+  <link rel="stylesheet" href="/asistente.css?v=3">
+  <script src="/js/asistente-guia.js?v=9" defer></script>
+  <script src="/js/asistente.js?v=7" defer></script>
+  <link rel="stylesheet" href="/firma.css?v=6">
+  <link rel="stylesheet" href="/portada3d.css?v=4">
+  <script defer src="/js/portada3d.js?v=3"></script>
+  <script defer src="/js/luz.js?v=7"></script>
+  <link rel="stylesheet" href="/temporadas.css?v=7">
+  <link rel="stylesheet" href="/papeles.css?v=1">
+  <script defer src="/js/temporadas-catalogo.js?v=2"></script>
+  <script defer src="/js/temporadas.js?v=4"></script>
+</head>
+<body class="market-page">
+  <div class="pantalla-carga" id="pantallaCarga" role="status" aria-busy="true" aria-label="Cargando Rentacar">
+    <div class="carga-marca">Renta<b>car</b></div>
+    <div class="carga-barra" aria-hidden="true"><span></span></div>
+    <p>Buscando los autos disponibles…</p>
+  </div>
+  <div class="road-scenery" aria-hidden="true"><div class="road-art"></div></div>
+  <div class="portada3d" id="portada3d"><canvas aria-label="Vehículo 3D interactivo. Arrastra la portada para girarlo."></canvas></div>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="market-header">
+    <div class="wrap header-row">
+      <a class="market-brand" href="/" aria-label="Inicio de Rentacar">
+        <span>Renta<b>car</b></span>
+      </a>
+      <nav id="menuPublico" class="top-nav" aria-label="Navegación principal">
+        <a href="/?seccion=flota&amp;tipo=arriendo#catalogo" data-nav-mode="arriendo">Arrendar</a>
+        <a href="/?seccion=flota&amp;tipo=venta#catalogo" data-nav-mode="venta">Comprar</a>
+        <a href="/#como-funciona">Los papeles</a>
+        <a href="/#preguntas">Preguntas</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-outline account-link" id="accountLink" href="/acceso">Mi cuenta</a>
+        <button id="navToggle" type="button" aria-expanded="false" aria-controls="menuPublico" >Menú</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div id="marketHome">
+      <div class="showroom con-3d">
+      <section class="market-hero" aria-labelledby="heroTitle">
+        <div class="hero-media" aria-hidden="true">
+          <img id="heroImage" src="/mercado/cordillera.webp" alt="" fetchpriority="high" width="1536" height="1024"><canvas id="goldLight"></canvas>
+        </div>
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <h1 id="heroTitle">Arrienda con los <em>papeles claros</em></h1>
+            <p>El total que cotizas es el que pagas, y la cotización vale 48 horas.</p>
+          </div>
+          <div class="search-wrap" id="cotizar">
+            <form class="search-panel hoja" id="searchForm" aria-label="Cotizar un vehículo">
+              <div class="search-modes" role="group" aria-label="Operación">
+                <button type="button" class="mode-button" data-mode="arriendo" aria-pressed="true">Arrendar</button>
+                <button type="button" class="mode-button" data-mode="venta" aria-pressed="false">Comprar</button>
+              </div>
+              <div class="search-grid">
+                <label><span>Lugar de entrega</span>
+                  <select id="searchCity" name="comuna">
+                    <option value="Macul">Macul, sin costo</option>
+                    <option value="Las Condes">Las Condes, $50.000</option>
+                    <option value="Providencia">Providencia, $50.000</option>
+                    <option value="Lo Barnechea">Lo Barnechea, $50.000</option>
+                    <option value="Santiago">Santiago Centro, $50.000</option>
+                    <option value="Ñuñoa">Ñuñoa, $50.000</option>
+                    <option value="La Reina">La Reina, $50.000</option>
+                    <option value="Peñalolén">Peñalolén, $50.000</option>
+                    <option value="Maipú">Maipú, $50.000</option>
+                    <option value="Pudahuel">Aeropuerto AMB, $50.000</option>
+                  </select>
+                  <datalist id="marketCities"></datalist>
+                </label>
+                <label class="search-date"><span>Retiro</span>
+                  <input type="date" id="searchStart" name="desde" lang="es-CL">
+                </label>
+                <label class="search-date"><span>Devolución</span>
+                  <input type="date" id="searchEnd" name="hasta" lang="es-CL">
+                </label>
+                <button class="btn btn-amber search-submit" type="submit">Ver autos con el total</button>
+              </div>
+              <p class="date-summary" id="searchDuration" aria-live="polite" hidden></p>
+              <p class="form-message" id="searchMessage" role="alert" hidden></p>
+              <a class="resume-link" id="resumeQuote" href="/?seccion=flota" hidden>Retomar la cotización que dejaste a medias</a>
+            </form>
+          </div>
+        </div>
+        <div class="estudio3d" id="estudio3d" hidden>
+          <div class="selector3d" id="selector3d" role="group" aria-label="Modelo de auto"></div>
+          <div class="selectores3d" role="group" aria-label="Personalizar el auto">
+            <div class="sel-cab"><small class="titulo">Personalizar el auto</small>
+              <button type="button" class="chip plegar" id="btnPlegar3d" aria-expanded="false" aria-controls="selCuerpo3d" title="Ocultar o mostrar opciones" aria-label="Mostrar opciones de personalización">+</button></div>
+            <div class="sel-cuerpo" id="selCuerpo3d" hidden>
+              <div class="sel-fila"><small>Diseño de llanta</small><div class="muestras" id="op3dDiseno"></div></div>
+              <div class="sel-fila"><small>Color de llanta</small><div class="muestras" id="op3dLlanta"></div></div>
+              <div class="sel-fila"><small>Frenos y línea</small><div class="muestras" id="op3dDetalle"></div></div>
+              <div class="sel-fila"><small>Color del auto</small><div class="muestras" id="op3dPintura"></div></div>
+              <div class="sel-fila"><small>Efectos</small><div class="chips">
+                <button type="button" class="chip" id="btn3dLuces" aria-pressed="true">Luces</button>
+                <button type="button" class="chip" id="btn3dHolo" aria-pressed="false">Holograma</button>
+                <button type="button" class="chip" id="btn3dGiro" aria-pressed="true">Giro</button>
+              </div></div>
+            </div>
+            <span class="pista">Arrastra para girarlo. Modelos 3D referenciales.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="fleet-intro" id="fleetIntro" hidden aria-labelledby="fleetIntroTitle"><div class="wrap"><h1 id="fleetIntroTitle">Autos en arriendo</h1></div></section>
+      </div>
+      <section class="wrap catalog section-space" id="catalogo" aria-labelledby="catalogTitle">
+        <div class="section-heading">
+          <h2 id="catalogTitle">Elige el auto</h2>
+          <p id="catalogPricing"></p>
+        </div>
+        <div class="catalog-toolbar">
+          <label>Categoría <select id="catalogCategory"><option value="">Todas</option></select></label>
+          <label>Ordenar <select id="catalogSort"><option value="recent">Para qué sirve</option><option value="price">Menor precio</option><option value="year">Más nuevos</option></select></label>
+          <p id="catalogCount" role="status"></p>
+        </div>
+        <div class="vehicle-list" id="vehicleList" aria-busy="true">
+          <p>Cargando el catálogo…</p>
+        </div>
+      </section>
+
+      <section class="papeles" id="como-funciona" aria-labelledby="processTitle">
+        <div class="wrap">
+          <div class="papeles-intro">
+            <h2 id="processTitle">Cuatro papeles, de la cotización a la devolución</h2>
+            <p>Cada arriendo se guarda en una carpeta. Estos son los papeles que recibes, con un arriendo de ejemplo.</p>
+          </div>
+          <div class="archivador">
+            <div class="lenguetas" role="tablist" aria-label="Papeles de un arriendo">
+              <button type="button" role="tab" id="lengueta-1" aria-controls="papel-1" aria-selected="true">Cotización</button>
+              <button type="button" role="tab" id="lengueta-2" aria-controls="papel-2" aria-selected="false" tabindex="-1">Comprobante</button>
+              <button type="button" role="tab" id="lengueta-3" aria-controls="papel-3" aria-selected="false" tabindex="-1">Acta de entrega</button>
+              <button type="button" role="tab" id="lengueta-4" aria-controls="papel-4" aria-selected="false" tabindex="-1">Acta de devolución</button>
+            </div>
+            <div class="papel hoja" role="tabpanel" id="papel-1" aria-labelledby="lengueta-1" tabindex="0">
+              <div><h3>Cotización</h3><p>Llega a tu correo apenas la pides. El total no cambia durante 48 horas y no te obliga a nada.</p><p>Si te sirve, abres el enlace del correo y la confirmas con tu nombre y teléfono.</p></div>
+              <dl class="renglones"><dt>Kia Niro 1.6 híbrido</dt><dd>3 días</dd><dt>Arriendo, $68.900 por día</dt><dd>$206.700</dd><dt>Entrega en Ñuñoa</dt><dd>$50.000</dd><dt class="total">Total a pagar</dt><dd class="total">$256.700</dd></dl>
+            </div>
+            <div class="papel hoja" role="tabpanel" id="papel-2" aria-labelledby="lengueta-2" tabindex="0" hidden>
+              <div><h3>Comprobante</h3><p>Al confirmarse el pago, el auto queda reservado para tus fechas y el comprobante queda en tu carpeta.</p><p>Lo puedes imprimir o pedir de nuevo con el correo que usaste al cotizar.</p></div>
+              <dl class="renglones"><dt>Pago</dt><dd>Confirmado</dd><dt>Total pagado</dt><dd>$256.700</dd><dt>Garantía</dt><dd>$350.000, por separado</dd><dt>Reserva</dt><dd>Kia Niro 1.6 híbrido, 3 días</dd></dl>
+            </div>
+            <div class="papel hoja" role="tabpanel" id="papel-3" aria-labelledby="lengueta-3" tabindex="0" hidden>
+              <div><h3>Acta de entrega</h3><p>Antes de pasarte las llaves revisamos el auto contigo: golpes, combustible, luces y documentos.</p><p>Recién entonces se registra la entrega y empieza el arriendo.</p></div>
+              <figure class="estado-auto">
+                <svg viewBox="0 0 320 150" role="img" aria-label="Dibujo de un auto visto desde arriba con dos marcas de ejemplo: una raya en la puerta y un golpe en el parachoques trasero">
+                  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M34 40Q40 24 70 22H250Q288 26 294 52V98Q288 124 250 128H70Q40 126 34 110Q28 75 34 40Z"/><path d="M96 38Q86 75 96 112L124 102V48Z"/><path d="M226 40L206 50V100L226 110Q234 75 226 40Z"/><path d="M124 48H206M124 102H206M165 48V22M165 102V128M108 30H214M108 120H214"/><path d="M40 44Q50 40 56 32M40 106Q50 110 56 118M286 48Q276 44 272 34M286 102Q276 106 272 116"/></g>
+                  <g class="marca"><circle cx="146" cy="121" r="11"/><text x="146" y="125.5" text-anchor="middle">1</text><circle cx="291" cy="75" r="11"/><text x="291" y="79.5" text-anchor="middle">2</text></g>
+                </svg>
+                <figcaption>1. Raya en la puerta. 2. Golpe leve en el parachoques.</figcaption>
+              </figure>
+            </div>
+            <div class="papel hoja" role="tabpanel" id="papel-4" aria-labelledby="lengueta-4" tabindex="0" hidden>
+              <div><h3>Acta de devolución</h3><p>Al volver se repasa la misma lista. Se compara con la entrega para no cobrarte algo que ya estaba.</p><p>Con la devolución registrada, la carpeta queda cerrada en tu cuenta.</p></div>
+              <dl class="renglones"><dt>Combustible</dt><dd>Igual que al salir</dd><dt>Kilómetros</dt><dd>Dentro de los 300 diarios</dd><dt>Marcas nuevas</dt><dd>Ninguna</dd><dt>Llaves y documentos</dt><dd>Recibidos</dd></dl>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="wrap section-space faq-section" id="preguntas" aria-labelledby="faqTitle">
+        <h2 id="faqTitle">Preguntas antes de arrendar</h2>
+        <div class="faq-list">
+          <details><summary>¿Cómo puedo cotizar un arriendo?</summary><p>Selecciona las fechas, la comuna y el vehículo. Ingresa tu correo en la ficha para recibir el precio referencial y un enlace para continuar con la reserva.</p></details>
+          <details><summary>¿Puedo comprar un vehículo?</summary><p>Sí. Selecciona «Comprar» para ver las publicaciones disponibles para venta y revisar el precio y sus condiciones.</p></details>
+          <details><summary>¿Necesito una cuenta?</summary><p>Puedes explorar la flota y cotizar con tu correo. Si decides reservar o comprar, abre el enlace de la cotización y completa tus datos antes de pagar.</p></details>
+          <details><summary>¿Qué debo revisar antes de arrendar?</summary><p>Consulta la disponibilidad, el lugar de entrega, la tarifa y la garantía. Si necesitas confirmar los requisitos, contacta a nuestro equipo.</p></details>
+          <details><summary>¿Con quién coordino la entrega?</summary><p>Retira el vehículo en nuestra sucursal de Macul. Si prefieres entrega a domicilio, selecciona tu comuna e ingresa la calle y el número. El servicio cuesta $50.000 CLP por arriendo.</p></details>
+          <details><summary>¿Cómo reviso mi comprobante?</summary><p>Cuando confirmemos el pago, podrás <a href="/?recuperar=1">solicitar un enlace al comprobante</a> con el correo de la cotización.</p></details>
+        </div>
+      </section>
+    </div>
+
+    <section class="market-account" id="marketAccount" hidden aria-labelledby="accountTitle">
+      <div class="account-banner">
+        <div class="wrap account-banner-row">
+          <div><h1 id="accountTitle">Mi cuenta</h1><p id="accountIntro"></p></div>
+          <div class="section-actions" id="accountActions"></div>
+        </div>
+      </div>
+      <div class="wrap section-space">
+        <p class="lo-proximo" id="accountMetrics" hidden></p>
+        <nav class="account-tabs" id="accountTabs" aria-label="Secciones de la cuenta"></nav>
+        <p class="form-message" id="accountMessage" role="status" hidden></p>
+        <div id="accountContent" tabindex="-1"></div>
+      </div>
+    </section>
+
+    <section class="wrap receipt" id="printReceipt" aria-labelledby="receiptTitle" hidden></section>
+  </main>
+
+  <footer class="market-footer" id="contacto">
+    <div class="wrap footer-row">
+      <a class="market-brand" href="/" aria-label="Inicio de Rentacar"><span>Renta<b>car</b></span></a>
+      <div class="footer-texto" id="nosotros"><p>Rentacar arrienda y vende vehículos en Santiago. La sucursal está en Macul y la entrega a domicilio llega a las comunas del buscador.</p>
+        <p>© <span id="copyrightYear">2026</span> Rentacar. <span class="credito-sitio">Proyecto de portafolio, desarrollado por Gervasio Torres.</span></p></div>
+      <div class="footer-links"><a href="/?recuperar=1">Recuperar comprobante</a><a id="marketContact" hidden></a><a href="/?seccion=flota#catalogo">Ver catálogo</a></div>
+    </div>
+  </footer>
+
+  <dialog class="market-dialog" id="marketDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-head"><h2 id="dialogTitle" tabindex="-1"></h2><button class="icon-button" id="dialogClose" type="button" aria-label="Cerrar ventana"></button></div>
+    <div id="dialogBody"></div>
+  </dialog>
+  <div class="market-toast" id="marketToast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="wrap">Activa JavaScript para buscar vehículos y gestionar tus pedidos.</p></noscript>
+</body>
+</html>

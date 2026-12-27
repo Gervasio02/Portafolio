@@ -27,7 +27,9 @@ export default async function AdminOrderPage({
     where: { AND: [{ id }, panelOrders(panel)] },
     include: {
       user: { select: { id: true, name: true, email: true, temporary: true } },
-      items: true,
+      items: {
+        include: { product: { select: { slug: true, images: true } } },
+      },
       returnRequest: true,
       events: { orderBy: { createdAt: "asc" } },
     },
@@ -35,6 +37,13 @@ export default async function AdminOrderPage({
   if (!order) notFound();
   const editable = !panel.demo || order.userId === panel.userId;
   const request = order.returnRequest;
+  const mark =
+    order.userId === panel.userId || !panel.demo
+      ? {
+          SHIPPED: "pedido-enviado",
+          DELIVERED: "pedido-enviado pedido-entregado",
+        }[order.status as string]
+      : undefined;
   return (
     <>
       <nav aria-label="Ruta" className="crumbs">
@@ -55,7 +64,7 @@ export default async function AdminOrderPage({
           {statusNames[order.status]}
         </span>
       </div>
-      <div className="split">
+      <div className="split torn">
         <div className="stack loose">
           {!editable ? (
             <p className="notice info">
@@ -109,6 +118,7 @@ export default async function AdminOrderPage({
         </div>
         <OrderItems order={order} />
       </div>
+      <span hidden data-hecho={mark} />
     </>
   );
 }

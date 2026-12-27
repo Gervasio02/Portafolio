@@ -26,12 +26,13 @@
     </div>
     <div class="acciones">
         <button type="submit" class="boton boton-secundario">Buscar</button>
-        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
+        <button type="submit" class="boton-texto" data-exportar name="handler" value="Csv">Exportar CSV</button>
     </div>
 </form>
 @if (Model.Filas.Count == 0)
 {
     <section class="vacio">
+        <partial name="_Vacio" />
         <h2>@(Model.HayFiltro ? "Ningún producto coincide" : "Todavía no hay productos")</h2>
         @if (Model.HayFiltro)
         {
@@ -76,15 +77,15 @@ else
                     <td data-t="Estado">
                         @if (!p.Activo)
                         {
-                            <span class="etiqueta">Inactivo</span>
+                            <span class="estado estado-apagado">Inactivo</span>
                         }
                         else if (p.BajoMinimo)
                         {
-                            <span class="etiqueta etiqueta-alerta">Por reponer</span>
+                            <span class="estado estado-falta">Por reponer</span>
                         }
                         else
                         {
-                            <span class="etiqueta etiqueta-ok">Suficiente</span>
+                            <span class="estado">Suficiente</span>
                         }
                     </td>
                     @if (User.EsAdministrador())

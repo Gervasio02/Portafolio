@@ -1,5 +1,10 @@
 import type { Request, Response } from "express";
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { User } from "@prisma/client";
 import type { Mode } from "../src/engine";
@@ -45,8 +50,8 @@ const read = (audience: string, token: string) =>
 const ACCESS = "snake:acceso";
 const TICKET = "snake:partida";
 
-const accessFor = (user: PublicUser) =>
-  sign(ACCESS, 15 * 60, { sub: user.id, role: user.role });
+const accessFor = (user: PublicUser, extra: object = {}) =>
+  sign(ACCESS, 15 * 60, { sub: user.id, role: user.role, ...extra });
 
 export async function openSession(user: User, res: Response) {
   const token = randomBytes(32).toString("base64url");
@@ -73,7 +78,10 @@ export async function openSession(user: User, res: Response) {
 }
 
 /** Sesión de demostración: no toca la base ni deja cookie. */
-export const openDemo = () => ({ user: DEMO, accessToken: accessFor(DEMO) });
+export const openDemo = () => ({
+  user: DEMO,
+  accessToken: accessFor(DEMO, { sid: randomBytes(16).toString("base64url") }),
+});
 
 const cookieToken = (req: Request) =>
   typeof req.cookies?.[COOKIE] === "string" ? req.cookies[COOKIE] : "";
@@ -133,17 +141,63 @@ export async function requirePanel(req: Request): Promise<PublicUser> {
   return toPublic(user);
 }
 
-/** Rol de quien mira una partida retirada: su dueño o el panel. */
-export async function viewerOfHidden(
+/** Una partida retirada solo la siguen viendo su dueño y la administración. */
+export async function canSeeRemoved(
   req: Request,
   ownerId: string,
-): Promise<Role | null> {
+): Promise<boolean> {
   const payload = accessPayload(req);
-  if (payload?.role === "demo") return "demo";
-  if (!payload?.sub) return null;
+  if (!payload?.sub || payload.role === "demo") return false;
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-  if (user?.role === "admin") return "admin";
-  return user?.id === ownerId ? "player" : null;
+  return user !== null && (user.role === "admin" || user.id === ownerId);
+}
+
+// La demostración recibe los id de partidas cifrados y atados a su sesión: no
+// se pueden comparar con los del ranking ni usar desde otra sesión.
+const SEALED = "v.";
+const sealKey = createHash("sha256").update(`snake:id-opaco:${secret}`).digest();
+const demoSession = (req: Request) => {
+  const payload = accessPayload(req);
+  return payload?.role === "demo" && typeof payload.sid === "string"
+    ? Buffer.from(payload.sid)
+    : null;
+};
+
+export function sealId(req: Request, id: string): string | null {
+  const session = demoSession(req);
+  if (!session) return null;
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", sealKey, iv).setAAD(session);
+  const body = Buffer.concat([cipher.update(id, "utf8"), cipher.final()]);
+  return (
+    SEALED +
+    Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url")
+  );
+}
+
+export const isSealed = (id: string) => id.startsWith(SEALED);
+
+/** El id original, o null si el sello no es de esta sesión de demostración. */
+export function unsealId(req: Request, sealed: string): string | null {
+  const session = demoSession(req);
+  const data = Buffer.from(sealed.slice(SEALED.length), "base64url");
+  if (!session || data.length < 29) return null;
+  try {
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      sealKey,
+      data.subarray(0, 12),
+      { authTagLength: 16 },
+    )
+      .setAAD(session)
+      .setAuthTag(data.subarray(12, 28));
+    return Buffer.concat([
+      decipher.update(data.subarray(28)),
+      decipher.final(),
+    ]).toString("utf8");
+  } catch {
+    return null;
+  }
 }
 
 export async function requireAdmin(req: Request): Promise<PublicUser> {

@@ -4,24 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="DataLab, DocFlow y CloudOps: tres herramientas de demostración para limpiar planillas, revisar facturas y vigilar servicios, con datos ficticios.">
-  <meta name="theme-color" content="#0b0812">
   <title>Laboratorios · Gervasio Torres</title>
   <link rel="icon" href="/web/marca/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/web/fuentes/fuentes.css">
+  <link rel="stylesheet" href="/web/fuentes/oficios.css">
   <link rel="stylesheet" href="/web/labs.css">
+  <link rel="stylesheet" href="/web/mesas.css">
+  <link rel="stylesheet" href="/web/datalab.css">
+  <link rel="stylesheet" href="/web/docflow.css">
+  <link rel="stylesheet" href="/web/cloudops.css">
   <script src="/web/tema.js"></script>
   <script type="module" src="/web/labs.js"></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <header class="barra">
-    <a class="marca" href="/"><img src="/web/marca/emblema.svg" width="32" height="32" alt="">Laboratorios</a>
+    <a class="marca" href="/"><img src="/web/marca/emblema.svg" width="30" height="30" alt="">Laboratorios</a>
     <nav aria-label="Laboratorios">
       <a href="/datalab" data-lab="datalab">DataLab</a>
       <a href="/docflow" data-lab="docflow">DocFlow</a>
       <a href="/cloudops" data-lab="cloudops">CloudOps</a>
     </nav>
-    <button type="button" id="tema" class="icono" aria-label="Usar tema claro">☀</button>
+    <button type="button" id="abrir-guia" class="discreto" hidden>Guía</button>
+    <a class="volver-portafolio" href="https://gervasio.sbs/#laboratorios" title="Volver al portafolio de Gervasio Torres">Portafolio</a>
   </header>
 
   <main id="contenido" tabindex="-1">
@@ -33,8 +38,7 @@
 
   <footer class="pie">
     <p id="sesion"></p>
-    <p>Demostración con datos ficticios: no subas documentos reales. <a href="/docs">Ver la API</a></p>
+    <p>Demostración con datos ficticios: no subas documentos reales. <a href="/docs">Ver la API</a> <button type="button" id="tema" class="discreto">Ver de noche</button></p>
   </footer>
-  <a class="volver-portafolio" href="https://gervasio.sbs/#laboratorios" title="Volver al portafolio de Gervasio Torres"><span aria-hidden="true">←</span> Portafolio</a>
 </body>
 </html>

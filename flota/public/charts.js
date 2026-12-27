@@ -47,8 +47,8 @@
           if (h <= 0) return;
           if (top && h > 4) {
             const r = 4;
-            s += `<path d="M${x0},${y0} V${y1 + r} Q${x0},${y1} ${x0 + r},${y1} H${x0 + bw - r} Q${x0 + bw},${y1} ${x0 + bw},${y1 + r} V${y0} Z" style="fill:${k.color}"/>`;
-          } else s += `<rect x="${x0}" y="${y1 + (top ? 0 : 2)}" width="${bw}" height="${h}" style="fill:${k.color}"/>`;
+            s += `<path d="M${x0},${y0} V${y1 + r} Q${x0},${y1} ${x0 + r},${y1} H${x0 + bw - r} Q${x0 + bw},${y1} ${x0 + bw},${y1 + r} V${y0} Z" data-relleno="${k.color}"/>`;
+          } else s += `<rect x="${x0}" y="${y1 + (top ? 0 : 2)}" width="${bw}" height="${h}" data-relleno="${k.color}"/>`;
         });
         s += `</g>`;
         if (i % every === 0 || i === data.length - 1) s += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>`;
@@ -59,7 +59,7 @@
       el.querySelectorAll('.hit').forEach((h) => {
         h.addEventListener('mousemove', (ev) => {
           const d = data[h.dataset.i];
-          const rows = keys.slice().reverse().filter((k) => d[k.key] > 0).map((k) => `<div class="row"><span><i style="background:${k.color}"></i>${esc(k.name || k.key)}</span><span class="num">${esc(fmt(d[k.key]))}</span></div>`).join('');
+          const rows = keys.slice().reverse().filter((k) => d[k.key] > 0).map((k) => `<div class="row"><span><i data-fondo="${k.color}"></i>${esc(k.name || k.key)}</span><span class="num">${esc(fmt(d[k.key]))}</span></div>`).join('');
           showTip(`<b>${esc(d.fullLabel || d.label)}</b>${rows}<div class="row tot"><span>Total</span><span class="num">${esc(fmt(d.total))}</span></div>`, ev);
         });
         h.addEventListener('mouseleave', hideTip);
@@ -80,7 +80,7 @@
     el.innerHTML = items.map((it, idx) => `
       <div class="hbar" data-i="${idx}">
         <span class="name" title="${esc(it.name)}">${it.href ? `<a href="${it.href}">${esc(it.name)}</a>` : esc(it.name)}</span>
-        <span class="track"><span class="fill" style="display:block;width:${(it.value / max) * 100}%;background:${it.color || opts.color || 'var(--s1)'}"></span></span>
+        <span class="track"><span class="fill bloque" data-ancho="${(it.value / max) * 100}" data-fondo="${it.color || opts.color || 'var(--s1)'}"></span></span>
         <span class="num">${esc(fmt(it.value))}</span>
       </div>`).join('') || '<div class="empty">Sin datos</div>';
     if (opts.tip) el.querySelectorAll('.hbar').forEach((row) => {

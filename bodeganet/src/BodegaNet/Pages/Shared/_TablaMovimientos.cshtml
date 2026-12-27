@@ -18,9 +18,9 @@
             <tr>
                 <td class="nowrap" data-t="Fecha">@Formato.Fecha(m.Fecha)</td>
                 <td class="principal"><a class="con-sku" href="/Kardex?productoId=@m.ProductoId&amp;bodegaId=@m.BodegaId"><span class="sku">@m.Sku</span> @m.Producto</a></td>
-                <td data-t="Tipo"><span class="etiqueta tipo-@m.Tipo.ToString().ToLowerInvariant()">@Formato.Tipo(m.Tipo)</span></td>
+                <td data-t="Tipo"><span class="tipo tipo-@m.Tipo.ToString().ToLowerInvariant()">@Formato.Tipo(m.Tipo)</span></td>
                 <td data-t="Bodega">@m.Bodega</td>
-                <td class="num @(m.Cantidad < 0 ? "negativo" : "positivo")" data-t="Cantidad">@(m.Cantidad > 0 ? "+" : "")@Formato.Numero(m.Cantidad)</td>
+                <td class="num" data-t="Cantidad"><strong>@(m.Cantidad > 0 ? "+" : "")@Formato.Numero(m.Cantidad)</strong></td>
                 <td class="num" data-t="Costo unitario">@Formato.Costo(m.CostoUnitario)</td>
                 <td data-t="Referencia">@(m.Referencia ?? "Sin referencia")</td>
                 <td data-t="Registró">@m.Usuario</td>

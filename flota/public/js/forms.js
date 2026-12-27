@@ -1,4 +1,4 @@
-// Control de Flota — formularios (vehículo, gasto, km, incidente, conductor, documentos, usuarios, contraseña)
+// Rentacar — formularios (vehículo, gasto, km, incidente, conductor, documentos, usuarios, contraseña)
 
 const opt = (arr, sel, vacio) => (vacio !== undefined ? `<option value="">${vacio}</option>` : '') + arr.map((x) => {
   const [v, t] = Array.isArray(x) ? x : [x, x];
@@ -13,7 +13,7 @@ function resolverVeh(texto) {
 function contextoVeh(v) {
   if (!v) return '<span class="muted">Escriba la patente y elíjala de la lista.</span>';
   const c = v.conductor_id ? OPC.conductores.find((x) => x.id === v.conductor_id) : null;
-  return `<b>${esc(v.patente)}</b> · km actual: <b>${v.km_actual ? nf(v.km_actual) : 'sin dato'}</b> · conductor: ${c ? esc(c.nombre) : '<span class="missing">sin asignar</span>'}`;
+  return `<b>${esc(v.patente)}</b>, km actual: <b>${v.km_actual ? nf(v.km_actual) : 'sin dato'}</b>, conductor: ${c ? esc(c.nombre) : '<span class="missing">sin asignar</span>'}`;
 }
 const campo = (label, input, hint = '', cls = '') => `<label class="${cls}"><span>${label}</span>${input}${hint ? `<span class="hint">${hint}</span>` : ''}</label>`;
 const numInput = (name, val, extra = '') => `<input name="${name}" inputmode="numeric" autocomplete="off" value="${val != null ? esc(nf(val)) : ''}" ${extra}>`;
@@ -32,15 +32,15 @@ async function vehiculoForm(v = null, seccion = null) {
     <p class="lead">${v ? 'Corrija o complete los datos. ' : ''}Solo la <b>patente</b> es obligatoria: lo que no sepa puede dejarlo en blanco y completarlo después.</p>
     <form class="form" autocomplete="off">
       <details class="form-sec" ${abierta('id')}><summary>1. Identificación <span>patente, marca, modelo</span></summary><div class="form">
-        ${campo('Patente / placa <span class="req">*</span>', `<input name="patente" required value="${val('patente')}" maxlength="14" style="text-transform:uppercase">`, 'Solo letras y números, sin guiones.')}
+        ${campo('Patente / placa <span class="req">*</span>', `<input name="patente" required value="${val('patente')}" maxlength="14" class="mayus">`, 'Solo letras y números, sin guiones.')}
         ${campo('Tipo', `<select name="tipo">${opt(o.tipos, v?.tipo, '— Elegir —')}</select>`)}
         ${campo('Marca', `<input name="marca" list="dl-marcas" value="${sinDato(v?.marca) ? '' : val('marca')}" placeholder="Ej: Toyota">`, 'Vacío si no la conoce.')}
         ${campo('Modelo', `<input name="modelo" value="${val('modelo')}" placeholder="Ej: Hilux">`)}
         ${campo('Año', `<input name="anio" inputmode="numeric" value="${val('anio')}" placeholder="Ej: 2021">`)}
         ${campo('Combustible', `<select name="combustible">${opt(o.combustibles, v?.combustible, '— Elegir —')}</select>`)}
         ${campo('Color', `<input name="color" value="${val('color')}">`)}
-        ${campo('N° de chasis (VIN)', `<input name="vin" value="${val('vin')}" style="text-transform:uppercase">`, 'Aparece en el padrón.')}
-        ${campo('N° de motor', `<input name="num_motor" value="${val('num_motor')}" style="text-transform:uppercase">`)}
+        ${campo('N° de chasis (VIN)', `<input name="vin" value="${val('vin')}" class="mayus">`, 'Aparece en el padrón.')}
+        ${campo('N° de motor', `<input name="num_motor" value="${val('num_motor')}" class="mayus">`)}
       </div></details>
       <details class="form-sec" ${abierta('asig')}><summary>2. Asignación <span>estado, sede, conductor</span></summary><div class="form">
         ${campo('Estado', `<select name="estado">${opt(o.estados, v?.estado || 'Activo')}</select>`, '“Inactivo” deja de generar alertas.')}
@@ -52,19 +52,19 @@ async function vehiculoForm(v = null, seccion = null) {
       </div></details>
       <details class="form-sec" ${abierta('mant')}><summary>3. Kilometraje y mantención <span>cada cuánto se hace la mantención</span></summary><div class="form">
         ${campo('Kilometraje actual', numInput('km_actual', v?.km_actual || null, 'placeholder="Ej: 85.000"'), v ? 'Para el día a día use mejor “Registrar km”.' : 'Lo que marca el odómetro hoy.')}
-        ${campo(`Rendimiento esperado (km/l) ${help('Cuántos km debería recorrer con 1 litro según fábrica o su experiencia. Si el vehículo rinde 20% menos, el sistema avisa: puede ser una falla o mal uso del combustible.')}`, `<input name="rendimiento_ref" inputmode="decimal" value="${val('rendimiento_ref').replace('.', ',')}" placeholder="Ej: 10,5">`)}
+        ${campo(`Rendimiento esperado (km/l) ${help('Cuántos km debería recorrer con 1 litro según fábrica o su experiencia. Si el vehículo rinde 20% menos, el sistema avisa: puede ser una falla o mal uso del combustible.')}`, `<input name="rendimiento_ref" inputmode="decimal" value="${val('rendimiento_ref')}" placeholder="Ej: 10,5">`)}
         ${campo('Mantención cada (km)', numInput('intervalo_km', v?.intervalo_km ?? null, 'placeholder="10.000"'), 'Según el manual. Normalmente 10.000.')}
         ${campo('…o cada (meses)', `<input name="intervalo_meses" inputmode="numeric" value="${val('intervalo_meses')}" placeholder="6">`, 'Lo que ocurra primero.')}
         ${campo('Km de la última mantención', numInput('km_ult_servicio', v?.km_ult_servicio ?? null))}
         ${campo('Fecha de la última mantención', `<input name="fecha_ult_servicio" type="date" value="${val('fecha_ult_servicio')}">`)}
-        <p class="full hint" style="margin:0">Al registrar un gasto de “Mantenimiento” marcado como preventivo, estos datos se actualizan solos.</p>
+        <p class="full hint m-0">💡 Al registrar un gasto de “Mantenimiento” marcado como preventivo, estos datos se actualizan solos.</p>
       </div></details>
       <details class="form-sec" ${abierta('docs')}><summary>4. Documentos <span>fechas de vencimiento</span></summary><div class="form">
         ${campo('Permiso de circulación vence', `<input name="venc_permiso" type="date" value="${val('venc_permiso')}">`)}
         ${campo('SOAP vence', `<input name="venc_soap" type="date" value="${val('venc_soap')}">`)}
         ${campo('Revisión técnica vence', `<input name="venc_revision" type="date" value="${val('venc_revision')}">`)}
         ${campo('Seguro vence', `<input name="venc_seguro" type="date" value="${val('venc_seguro')}">`)}
-        <p class="full hint" style="margin:0">El sistema avisa 30 días antes de cada vencimiento.</p>
+        <p class="full hint m-0">El sistema avisa 30 días antes de cada vencimiento.</p>
       </div></details>
       <details class="form-sec" ${abierta('otros')}><summary>5. Compra y notas</summary><div class="form">
         ${campo('Fecha de compra', `<input name="fecha_compra" type="date" value="${val('fecha_compra')}">`)}
@@ -81,7 +81,7 @@ async function vehiculoForm(v = null, seccion = null) {
       for (const k of ['km_actual', 'intervalo_km', 'km_ult_servicio', 'valor_compra']) data[k] = data[k] ? String(parseNum(data[k]) ?? data[k]) : '';
       if (v) {
         if (String(parseNum(data.km_actual) || 0) === String(v.km_actual || 0)) delete data.km_actual;
-        await conConfirmacion((confirmar) => api('/vehiculos/' + v.id, { method: 'PUT', body: { ...data, confirmar } }));
+        await api('/vehiculos/' + v.id, { method: 'PUT', body: data });
         await despuesDeGuardar('Vehículo actualizado');
       } else {
         const r = await api('/vehiculos', { method: 'POST', body: data });
@@ -105,15 +105,15 @@ async function gastoForm(pre = {}) {
       ${campo('Vehículo <span class="req">*</span>', `<input name="veh" list="dl-veh" required value="${vPre ? esc(etiquetaVeh(vPre)) : ''}" placeholder="Escriba la patente…">`, '', 'full')}
       <div class="full ctx" id="ctxVeh">${contextoVeh(vPre)}</div>
       <div class="full field"><span>¿Qué se pagó? <span class="req">*</span></span>
-        <div class="seg" role="radiogroup">${o.categorias.map((c) => `<label><input type="radio" name="categoria" value="${esc(c)}" ${c === cat ? 'checked' : ''}><i style="background:${CAT_COLOR[c]}"></i>${esc(c)}</label>`).join('')}</div>
+        <div class="seg" role="radiogroup">${o.categorias.map((c) => `<label><input type="radio" name="categoria" value="${esc(c)}" ${c === cat ? 'checked' : ''}><i data-fondo="${CAT_COLOR[c]}"></i>${esc(c)}</label>`).join('')}</div>
       </div>
       ${campo('Monto total (CLP) <span class="req">*</span>', `<input name="monto" inputmode="numeric" required placeholder="Ej: 45.000">`, '<span id="montoFmt">Sin puntos o con puntos, da igual.</span>')}
       ${campo('Fecha <span class="req">*</span>', `<input name="fecha" type="date" required value="${todayISO()}" max="${todayISO()}">`)}
       ${campo('Litros cargados', `<input name="litros" inputmode="decimal" placeholder="Ej: 40,5">`, '<span id="precioL">Permite calcular el rendimiento (km/l).</span>', 'solo-comb')}
       ${campo('Kilometraje del odómetro', `<input name="km" inputmode="numeric" placeholder="Ej: 85.300">`, 'Opcional. Si es mayor al actual, también actualiza el km.')}
-      <label class="full check solo-mant" style="flex-direction:row;padding:10px 12px;border:1px solid var(--border);border-radius:10px">
+      <label class="full check solo-mant check-caja">
         <input type="checkbox" name="preventivo" value="1" ${pre.preventivo === true ? 'checked' : ''}>
-        <span><b style="color:var(--text)">Es la mantención programada</b> (cambio de aceite, filtros, revisión). Si es la mantención más reciente, actualiza la fecha y el kilometraje de referencia.</span>
+        <span><b class="txt-fuerte">Es la mantención programada</b> (cambio de aceite, filtros, revisión). Si es la mantención más reciente, actualiza la fecha y el kilometraje de referencia.</span>
       </label>
       ${campo('Proveedor', `<input name="proveedor" list="dl-prov" maxlength="120">`)}
       ${campo('N° de boleta / factura', `<input name="comprobante" maxlength="80">`)}
@@ -170,7 +170,7 @@ async function kmForm(vPre = null) {
       const el = $('#kmDiff', d);
       if (!v || !k || !v.km_actual) { el.textContent = ''; return; }
       const dif = k - v.km_actual;
-      el.innerHTML = dif < 0 ? `<span style="color:var(--bad)">Es menor al último registro (${nf(v.km_actual)})</span>` : `+${nf(dif)} km desde el último registro`;
+      el.innerHTML = dif < 0 ? `<span class="txt-bad">Es menor al último registro (${nf(v.km_actual)})</span>` : `+${nf(dif)} km desde el último registro`;
     };
     f.veh.addEventListener('input', diff); f.km.addEventListener('input', diff);
     if (v0) setTimeout(() => f.km.focus(), 50);
@@ -193,7 +193,7 @@ async function documentoForm(vehiculoId, campoDoc) {
     <h2>Documentos de ${esc(v.patente)}</h2>
     <p class="lead">Cuando renueve un documento, ingrese la <b>nueva fecha de vencimiento</b>. La alerta desaparece sola.</p>
     <form class="form" autocomplete="off">
-      ${docs.map((x) => campo(`${esc(x.nombre)} vence`, `<input name="${x.campo}" type="date" value="${x.fecha || ''}">`, diasBadge(x.dias))).join('')}
+      ${docs.map((x) => campo(`${esc(x.nombre)} vence ${x.campo === campoDoc ? '⬅' : ''}`, `<input name="${x.campo}" type="date" value="${x.fecha || ''}">`, diasBadge(x.dias))).join('')}
       <div class="full"><div class="form-error" role="alert"></div><div class="form-actions"><button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar fechas</button></div></div>
     </form>`, (d) => {
     if (campoDoc) setTimeout(() => $(`[name=${campoDoc}]`, d)?.focus(), 50);
@@ -221,7 +221,7 @@ async function incidenteForm(inc = null, pre = {}) {
       ${campo('Estado', `<select name="estado">${opt([['Abierto', 'Abierto — pendiente de resolver'], ['Cerrado', 'Cerrado — resuelto']], inc?.estado || 'Abierto')}</select>`)}
       ${datalistVeh()}
       <div class="full"><div class="form-error" role="alert"></div><div class="form-actions">
-        ${inc ? '<button type="button" class="btn-danger" id="bDelInc" data-perm="eliminar" style="margin-right:auto">Eliminar</button>' : ''}
+        ${inc ? '<button type="button" class="btn-danger empuja" id="bDelInc" data-perm="eliminar">Eliminar</button>' : ''}
         <button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">${inc ? 'Guardar cambios' : 'Registrar incidente'}</button></div></div>
     </form>`, (d) => {
     const f = $('form', d);
@@ -258,24 +258,17 @@ async function conductorForm(c = null) {
       ${campo('Teléfono', `<input name="telefono" type="tel" value="${val('telefono')}" maxlength="24" autocomplete="tel">`)}
       ${campo('Correo', `<input name="email" type="email" maxlength="254" value="${val('email')}">`)}
       ${campo('Sede', `<input name="sede" list="dl-sedes" value="${val('sede')}">`)}
-      ${campo('Clase de licencia', `<select name="licencia_clase">${opt(o.licencias, c?.licencia_clase, '— Elegir —')}</select>`, 'B: autos y camionetas · A4/A5: camiones · C: motos')}
+      ${campo('Clase de licencia', `<select name="licencia_clase">${opt(o.licencias, c?.licencia_clase, '— Elegir —')}</select>`, 'B: autos y camionetas, A4/A5: camiones, C: motos')}
       ${campo('Licencia vence', `<input name="venc_licencia" type="date" value="${val('venc_licencia')}">`)}
       ${c ? campo('Estado', `<select name="activo">${opt([['1', 'Activo'], ['0', 'Inactivo (ya no trabaja / sin acceso a vehículos)']], c.activo ? '1' : '0')}</select>`, 'Al desactivarlo se libera su vehículo.') : ''}
-      ${campo('Asignar a vehículo', `<input name="veh" list="dl-veh2" placeholder="Opcional: escriba la patente">`, c?.vehiculos ? `<span id="avisoAsig">Actualmente: <b>${esc(c.vehiculos)}</b></span>` : '<span id="avisoAsig">Puede hacerlo después desde la ficha del vehículo.</span>')}
+      ${campo('Asignar a vehículo', `<input name="veh" list="dl-veh2" placeholder="Opcional: escriba la patente">`, c?.vehiculos ? `Actualmente: <b>${esc(c.vehiculos)}</b>` : 'Puede hacerlo después desde la ficha del vehículo.')}
       ${campo('Notas', `<textarea name="notas" rows="2">${val('notas')}</textarea>`, '', 'full')}
       <datalist id="dl-sedes">${o.sedes.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
       <datalist id="dl-veh2">${libres.map((v) => `<option value="${esc(etiquetaVeh(v))}">`).join('')}</datalist>
       <div class="full"><div class="form-error" role="alert"></div><div class="form-actions">
-        ${c ? '<button type="button" class="btn-danger" id="bDelC" data-perm="eliminar" style="margin-right:auto">Eliminar</button>' : ''}
+        ${c ? '<button type="button" class="btn-danger empuja" id="bDelC" data-perm="eliminar">Eliminar</button>' : ''}
         <button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">${c ? 'Guardar cambios' : 'Agregar conductor'}</button></div></div>
     </form>`, (d) => {
-    // Asignar un vehículo que ya tiene conductor lo reemplaza: se avisa antes de guardar.
-    const avisoOriginal = $('#avisoAsig', d).innerHTML;
-    $('[name=veh]', d).addEventListener('input', (e) => {
-      const v = resolverVeh(e.target.value);
-      const actual = v?.conductor_id && v.conductor_id !== c?.id ? OPC.conductores.find((x) => x.id === v.conductor_id) : null;
-      $('#avisoAsig', d).innerHTML = actual ? `Hoy ${esc(v.patente)} está a cargo de <b>${esc(actual.nombre)}</b>. Al guardar cambia de conductor.` : avisoOriginal;
-    });
     if (c) $('#bDelC', d).onclick = async () => {
       if (!(await confirmDialog('Eliminar conductor', `Se eliminará a <b>${esc(c.nombre)}</b>. Sus vehículos quedarán sin conductor y sus incidentes pasados quedarán sin conductor asociado. Si ya no trabaja, es mejor marcarlo como <i>Inactivo</i>.`))) return;
       await api('/conductores/' + c.id, { method: 'DELETE' }); await despuesDeGuardar('Conductor eliminado');
@@ -339,21 +332,19 @@ function aprobarRegistroForm(usuario, alGuardar) {
     <h2>Aprobar acceso</h2>
     <p class="lead"><strong>${esc(usuario.nombre)}</strong> ${usuario.email_verificado ? 'verificó su correo.' : 'ya eligió su contraseña.'} Confirme el rol para habilitar su acceso.</p>
     <form class="form">
-      ${campo('Rol', '<select name="rol" required><option value="">Seleccione un rol</option>' + opt([['lector', 'Consulta'], ['editor', 'Operador']], usuario.alta_manual ? usuario.rol : '') + '</select>', '', 'full')}
+      ${campo('Rol', '<select name="rol" required><option value="">Seleccione un rol</option>' + opt([['lector', 'Cliente'], ['editor', 'Vendedor']], usuario.alta_manual ? usuario.rol : '') + '</select>', '', 'full')}
       <div class="full"><div class="form-error" role="alert"></div><div class="form-actions"><button type="button" data-close>Cancelar</button><button type="submit" class="btn-primary">Aprobar acceso</button></div></div>
     </form>`, (d) => bindForm(d, async (body) => {
-      const result = await api('/usuarios/' + usuario.id + '/aprobar', { method: 'POST', body });
+      await api('/usuarios/' + usuario.id + '/aprobar', { method: 'POST', body });
       cerrarModal();
-      toast(result.correo_enviado ? 'Acceso aprobado. Se notificó por correo.' : result.correo_enviado === false
-        ? 'El acceso quedó habilitado, pero el correo falló. Avise a la persona por el canal habitual.'
-        : 'Acceso aprobado. Avise a la persona que ya puede entrar.', result.correo_enviado === false ? 'aviso' : 'exito', 'Aprobación de cuenta');
+      toast('Acceso aprobado. Avise a la persona que ya puede entrar.', 'exito', 'Aprobación de cuenta');
       alGuardar();
     }));
 }
 
 function usuarioForm(u = null, alGuardar) {
   const usaCorreo = ME.correo_habilitado;
-  const roles = u?.rol === 'admin' ? [['admin', 'Administrador']] : [['editor', 'Operador'], ['lector', 'Consulta']];
+  const roles = u?.rol === 'admin' ? [['admin', 'Administrador']] : [['editor', 'Vendedor'], ['lector', 'Cliente']];
   const correoBloqueado = u && (u.id === ME.id || (!usaCorreo && u.email_verificado && !u.alta_manual));
   openModal(`
     <h2>${u ? 'Editar usuario ' + esc(u.usuario) : usaCorreo ? 'Invitar usuario' : 'Enrolar usuario'}</h2>
@@ -386,7 +377,7 @@ function usuarioForm(u = null, alGuardar) {
 function mostrarEnlaceUsuario(enlace, usuario) {
   openModal(`
     <h2>Enlace privado de acceso</h2>
-    <p class="lead">Comparta el enlace y el usuario <strong>${esc(usuario)}</strong> por un canal privado. El enlace vence en 24 horas y se puede usar una sola vez.${ME.demo ? ' En la demostración funciona solo en este navegador, mientras no cierre la sesión.' : ''}</p>
+    <p class="lead">Comparta el enlace y el usuario <strong>${esc(usuario)}</strong> por un canal privado. El enlace vence en 24 horas y se puede usar una sola vez.</p>
     <div class="form">
       ${campo('Enlace', `<input id="enlace-usuario" type="text" readonly value="${esc(enlace)}">`, '', 'full')}
       <div class="full"><p id="estado-copia" class="small" role="status"></p><div class="form-actions"><button type="button" data-close>Cerrar</button><button type="button" class="btn-primary" id="copiar-enlace">Copiar enlace</button></div></div>
@@ -410,11 +401,11 @@ async function resolverAlerta(a) {
     case 'mantencion': return gastoForm({ vehiculo_id: a.vehiculo_id, categoria: 'Mantenimiento', preventivo: true });
     case 'documento': return documentoForm(a.vehiculo_id, a.campo);
     case 'km': { const o = await opciones(); return kmForm(o.vehiculos.find((v) => v.id === a.vehiculo_id)); }
-    case 'ficha': { const d = await api('/vehiculos/' + a.vehiculo_id); return vehiculoForm(d.vehiculo, a.seccion || (a.mensaje.includes('conductor') ? 'asig' : 'id')); }
+    case 'ficha': { const d = await api('/vehiculos/' + a.vehiculo_id); return vehiculoForm(d.vehiculo, a.mensaje.includes('conductor') ? 'asig' : 'id'); }
     case 'gastos': location.hash = `#/vehiculos/${a.vehiculo_id}?tab=gastos`; return;
     case 'licencia': { const cs = await api('/conductores'); return conductorForm(cs.find((c) => c.id === a.conductor_id)); }
     case 'incidente': { const is = await api('/incidentes?vehiculo_id=' + a.vehiculo_id); return incidenteForm(is.find((i) => i.id === a.incidente_id)); }
   }
 }
-const botonAccion = (a, i) => a.accion && (puede('editar') || a.accion === 'gastos') ? `<button class="btn-sm" data-accion="${i}">${ACCIONES[a.accion]} →</button>` : '';
+const botonAccion = (a, i) => a.accion && (puede('editar') || a.accion === 'gastos') ? `<button class="btn-sm" data-accion="${i}">${ACCIONES[a.accion]}</button>` : '';
 function enlazarAcciones(cont, lista) { $$('[data-accion]', cont).forEach((b) => b.onclick = (e) => { e.stopPropagation(); e.preventDefault(); resolverAlerta(lista[b.dataset.accion]); }); }

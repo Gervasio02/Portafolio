@@ -197,7 +197,11 @@ export function zonaArchivo({ id, titulo, detalle, acepta, alElegir }) {
   return zona;
 }
 
-export const entrada = (titulo, bajada, empresa) =>
-  h("div", { class: "entrada" },
-    h("div", {}, h("h1", {}, titulo), h("p", { class: "bajada" }, bajada)),
-    h("p", { class: "empresa" }, h("strong", {}, "Para una empresa: "), empresa));
+/** Copia un texto; si el navegador no deja, lo dice para copiarlo a mano. */
+export async function copiar(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    throw new Error("El navegador no me dejó copiar. Selecciona el texto y cópialo a mano.");
+  }
+}

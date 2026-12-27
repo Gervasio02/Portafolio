@@ -142,11 +142,18 @@ async function returnUnits(
   tx: Tx,
   order: {
     id: string;
-    items: { productId: string; variantId: string | null; quantity: number }[];
+    items: {
+      productId: string;
+      variantId: string | null;
+      quantity: number;
+      tookStock: boolean;
+    }[];
   },
   reason: "CANCELLATION" | "RETURN",
 ) {
-  for (const item of [...order.items].sort(stockOrder)) {
+  // Solo vuelve lo que salió: las compras de demostración no descuentan.
+  const taken = order.items.filter((item) => item.tookStock);
+  for (const item of taken.sort(stockOrder)) {
     const moved = await moveStock(tx, {
       productId: item.productId,
       variantId: item.variantId,
@@ -160,6 +167,9 @@ async function returnUnits(
       );
   }
 }
+
+const soldOut = (quantity: number, name: string) =>
+  `Ya no quedan ${quantity} unidades de ${name}. Ajusta la cantidad en tu carrito.`;
 
 export async function placeOrder(
   db: PrismaClient,
@@ -188,7 +198,9 @@ export async function placeOrder(
   try {
     return await db.$transaction(async (tx) => {
       // Bloquea al cliente: su carrito y sus compras pasan de a una.
-      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const [buyer] = await tx.$queryRaw<
+        { temporary: boolean }[]
+      >`SELECT temporary FROM "User" WHERE id = ${userId} FOR UPDATE`;
       const existing = await tx.order.findUnique({ where });
       if (existing) return existing;
 
@@ -227,11 +239,12 @@ export async function placeOrder(
         quantity: number;
         variantId: string | null;
         variantName: string | null;
+        tookStock: boolean;
       }[] = [];
       for (const line of lines) {
         const product = await tx.product.findFirst({
           where: { id: line.productId, ...visibleTo(userId) },
-          select: { name: true, price: true },
+          select: { name: true, price: true, stock: true, ownerId: true },
         });
         const variant = line.variantId
           ? await tx.productVariant.findFirst({
@@ -240,14 +253,20 @@ export async function placeOrder(
                 productId: line.productId,
                 active: true,
               },
-              select: { name: true, priceAdjustment: true },
+              select: { name: true, priceAdjustment: true, stock: true },
             })
           : null;
         if (!product || (line.variantId && !variant))
           throw new CommerceError(
             "Un producto de tu carrito ya no está a la venta. Quítalo para continuar.",
           );
+        // Una cuenta de demostración exige que haya unidades, como cualquier
+        // compra, pero no gasta las de la tienda: son de todos los visitantes.
+        const tookStock = !(buyer?.temporary && product.ownerId === null);
+        if (!tookStock && (variant ?? product).stock < line.quantity)
+          throw new CommerceError(soldOut(line.quantity, product.name));
         items.push({
+          tookStock,
           productId: line.productId,
           variantId: line.variantId,
           variantName: variant?.name ?? null,
@@ -282,6 +301,7 @@ export async function placeOrder(
         },
       });
       for (const item of items) {
+        if (!item.tookStock) continue;
         const moved = await moveStock(tx, {
           productId: item.productId,
           variantId: item.variantId,
@@ -289,10 +309,7 @@ export async function placeOrder(
           reason: "SALE",
           orderId,
         });
-        if (!moved)
-          throw new CommerceError(
-            `Ya no quedan ${item.quantity} unidades de ${item.name}. Ajusta la cantidad en tu carrito.`,
-          );
+        if (!moved) throw new CommerceError(soldOut(item.quantity, item.name));
       }
       await record(tx, orderId, "PAID", "CUSTOMER");
       await tx.cartItem.deleteMany({ where: { userId } });
@@ -453,8 +470,7 @@ export async function resolveReturn(
         resolvedAt: new Date(),
       },
     });
-    if (decision === "APPROVED")
-      await returnUnits(tx, request.order, "RETURN");
+    if (decision === "APPROVED") await returnUnits(tx, request.order, "RETURN");
     const status = decision === "APPROVED" ? "RETURNED" : "DELIVERED";
     await tx.order.update({
       where: { id: request.orderId },

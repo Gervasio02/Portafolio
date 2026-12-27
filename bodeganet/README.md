@@ -7,13 +7,42 @@ bodega con **costo promedio ponderado**, avisa cuando un producto baja de su
 stock mínimo y exporta el kardex a CSV. Todos los datos son ficticios.
 
 Demo: <https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/>
-(botón **Entrar como invitado**). Cada visitante recibe **una copia privada** de
+(elige uno de los tres usuarios de demostración). Cada visitante recibe **una copia privada** de
 los datos de ejemplo: puede administrar, equivocarse y empezar de nuevo sin que
 nadie más lo vea. La copia se borra tras dos horas sin uso o cuando la app se
 apaga.
 
-La página de acceso (`/Login`) funciona como portada: además del botón de
-invitado explica el objetivo, las funciones y por qué cuadran los números.
+La página de acceso (`/Login`) funciona como portada: propone contar los cascos de
+un rack y compararlos con una planilla desactualizada, y luego muestra los tres
+usuarios de demostración. Las cifras del ejemplo son las de `SEG-002` en los datos
+de la demo; una prueba avisa si dejan de coincidir.
+
+## La interfaz
+
+La app se ve como un rack industrial: montantes azules, vigas naranjas, piso de
+hormigón y etiquetas blancas. El rojo indica lo que falta; el amarillo, la guía y el foco.
+
+- **Inicio** dibuja cada bodega como un pasillo y cada producto como un nivel. Diez
+  cajas equivalen al stock mínimo y las punteadas son lo que falta. La cifra exacta
+  va en la viga, y `/?vista=tabla` muestra lo mismo en una tabla.
+- **Recibir, entregar, mover y corregir conteo** se llenan como una hoja de bodega y
+  muestran cómo queda el saldo antes de guardar.
+- **Kardex** es la tarjeta clásica: entradas, salidas y saldo, con cantidad, costo y total.
+- Las etiquetas llevan el SKU en **Code 39**, generado en `Ayudas/Dibujo.cs`. Si el SKU
+  tiene caracteres que ese código no admite, la etiqueta va sin barras.
+- Sin JavaScript se puede usar todo, salvo la guía paso a paso y el cálculo previo del saldo.
+
+### Guía por rol
+
+En la demo, cada rol tiene una faena guiada de 4 o 5 pasos que avanza al hacer la acción
+de verdad. Se ofrece al entrar y se puede saltar, cerrar, retomar y repetir desde el
+botón «Guía». El avance queda en el navegador (`localStorage`), separado por copia y rol.
+
+- Los pasos están en `Servicios/PerfilesDemo.cs`: qué hacer, por qué importa y qué
+  controles señalar.
+- `wwwroot/js/guia.js` los muestra. Tras guardar, el servidor confirma la faena una
+  sola vez en `data-hecho`; una operación rechazada no hace avanzar la guía.
+- En modo `empresa` no aparece.
 
 ## Stack
 
@@ -73,10 +102,17 @@ invitado explica el objetivo, las funciones y por qué cuadran los números.
 | Administrador | `admin@bodeganet.test` | `Admin.Demo2026` | Todo: usuarios y roles, bodegas, productos, registro de actividad y movimientos |
 | Bodeguero | `bodega@bodeganet.test` | `Bodega.Demo2026` | Registrar movimientos y consultar |
 | Consulta | `consulta@bodeganet.test` | `Consulta.Demo2026` | Solo consultar y exportar |
-| Invitado | botón **Entrar como invitado** | — | Entra como Administrador de su copia y puede cambiar de perfil desde la barra superior |
 
-Las claves son públicas a propósito: en modo `demo` siempre abren una copia
-privada, y en modo `empresa` esas cuentas quedan desactivadas.
+En modo `demo`, `/Login` muestra los tres con su clave y un botón para entrar sin
+escribirla. Ya adentro, la barra superior permite cambiar de perfil sin perder lo
+hecho, empezar de nuevo y abrir la guía del rol.
+
+- Las claves son públicas a propósito: siempre abren una copia privada, nunca una
+  cuenta compartida.
+- Cada botón abre exactamente el rol que dice. Si dentro de tu copia cambias el rol
+  de un usuario o lo desactivas, su botón lo avisa en vez de entrar con otro rol.
+- En modo `empresa` esas cuentas no se muestran y quedan desactivadas. No hay un modo
+  en que las claves públicas abran la base principal.
 
 ## Administración
 
@@ -123,7 +159,6 @@ docker compose up --build
 | --- | --- | --- |
 | `demo` (predeterminado) | La demo pública | Una copia SQLite privada por visitante (hasta 150 a la vez). La base principal no recibe datos de ejemplo. |
 | `empresa` | Uso real | Base principal, vacía al comenzar. Sin invitado ni cuentas de demo. Exige un administrador inicial. |
-| `compartida` | Pruebas en un equipo propio | Todas las cuentas de demo sobre la base principal. **No la publiques**: cualquiera podría cambiar los datos de los demás. |
 
 Para usarla de verdad, con PostgreSQL:
 
@@ -143,9 +178,9 @@ La clave inicial solo se usa si esa cuenta no existe: reiniciar no la repone.
 | `DATABASE_URL` | PostgreSQL en formato `postgres://usuario:clave@host:5432/base?sslmode=require` o como cadena de Npgsql. Si existe, se usa PostgreSQL. |
 | `ConnectionStrings__Default` | Alternativa a `DATABASE_URL` (cadena de Npgsql). |
 | `SQLITE_RUTA` | Ruta del archivo SQLite cuando no hay PostgreSQL. En el contenedor: `/datos/bodeganet.db`. |
-| `BODEGANET_MODO` | `demo`, `empresa` o `compartida`. Un valor desconocido impide arrancar. |
+| `BODEGANET_MODO` | `demo` o `empresa`. Un valor desconocido impide arrancar. |
 | `BODEGANET_ADMIN_CORREO`, `BODEGANET_ADMIN_CLAVE` | Primer administrador del modo `empresa`. |
-| `BODEGANET_LIMITE_ACCESO` | Intentos de acceso por dirección IP cada cinco minutos (30; `0` lo desactiva). |
+| `BODEGANET_LIMITE_ACCESO` | Ingresos, cambios de perfil, copias nuevas y cambios de clave por dirección IP, en total, cada cinco minutos (30; `0` lo desactiva). |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` en la imagen: detrás del proxy de Azure la IP y el HTTPS llegan en cabeceras. Desactívala si expones el contenedor sin proxy. |
 | `ASPNETCORE_HTTP_PORTS` | Puerto HTTP. El contenedor escucha en `8080`. |
 
@@ -207,8 +242,8 @@ se registra dos veces: la segunda responde 409 «Operación repetida».
 | `POST` | `/api/movimientos/entrada`, `/api/movimientos/salida`, `/api/movimientos/ajuste`, `/api/movimientos/transferencia` | Administrador o Bodeguero |
 
 Los formularios de movimiento muestran las unidades
-disponibles al seleccionar un producto y una bodega. La vista «Historial por
-producto» conserva la exportación del kardex.
+disponibles al seleccionar un producto y una bodega. La página «Kardex» conserva la
+exportación a CSV.
 
 ## Despliegue
 

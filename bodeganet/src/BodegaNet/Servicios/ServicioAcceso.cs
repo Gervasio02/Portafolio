@@ -23,14 +23,15 @@ public sealed class ServicioAcceso(
     /// <summary>Perfiles que se pueden probar sin clave en la demo.</summary>
     public static readonly (string Rol, string Correo)[] Perfiles =
     [
-        (Roles.Administrador, ServicioUsuarios.CorreoInvitado),
+        (Roles.Administrador, SemillaDemo.CorreoAdministrador),
         (Roles.Bodeguero, SemillaDemo.CorreoBodeguero),
         (Roles.Consulta, SemillaDemo.CorreoConsulta),
     ];
 
     private readonly IDataProtector protector = proteccion.CreateProtector("BodegaNet.Espacio");
 
-    public bool PermiteInvitado => config.Modo() != ModoApp.Empresa;
+    /// <summary>Solo la demo con espacios privados deja elegir administrador, bodeguero o consulta.</summary>
+    public bool PermiteElegirPerfil => config.Modo() == ModoApp.Demo;
 
     public async Task<Usuario?> EntrarConClaveAsync(HttpContext http, string correo, string clave, CancellationToken ct)
     {
@@ -58,24 +59,32 @@ public sealed class ServicioAcceso(
         return await ValidarYFirmarAsync(http, null, normalizado, clave, ct);
     }
 
-    /// <summary>Entra a la demo con un perfil, reutilizando el espacio del navegador si sigue vigente.</summary>
+    /// <summary>
+    /// Entra a la demo con un perfil, reutilizando el espacio del navegador si sigue
+    /// vigente. Devuelve <c>null</c> si el rol no existe o si en esa copia la cuenta
+    /// ya no está activa con ese rol: un botón nunca abre un rol distinto del que dice.
+    /// </summary>
     public async Task<Usuario?> EntrarComoInvitadoAsync(HttpContext http, string? rol, CancellationToken ct)
     {
-        if (!PermiteInvitado)
+        if (!PermiteElegirPerfil)
         {
             return null;
         }
 
-        if (config.Modo() == ModoApp.Compartida)
+        rol = string.IsNullOrEmpty(rol) ? Roles.Administrador : rol;
+        if (Perfiles.FirstOrDefault(p => p.Rol == rol).Correo is not { } correo)
         {
-            // Con la base compartida no se eligen perfiles: el invitado es siempre el mismo bodeguero.
-            return await EnBaseAsync(null, u => u.EntrarDemoAsync(ServicioUsuarios.CorreoInvitado, ct), http);
+            return null;
         }
 
-        var correo = Perfiles.FirstOrDefault(p => p.Rol == rol).Correo ?? ServicioUsuarios.CorreoInvitado;
         // Quien ya practica sigue en su espacio: cambiar de perfil nunca gasta uno nuevo.
         var espacio = http.User.FindFirstValue(ClaimEspacio) ?? EspacioDelNavegador(http) ?? await espacios.CrearAsync(ct);
-        return await EnBaseAsync(espacio, u => u.EntrarDemoAsync(correo, ct), http);
+        var usuario = await EnBaseAsync(espacio, u => u.EntrarDemoAsync(correo, rol, ct), http);
+
+        // Si en la copia se cerró la cuenta de administrador, el invitado evita quedar sin salida.
+        return usuario is null && rol == Roles.Administrador
+            ? await EnBaseAsync(espacio, u => u.EntrarDemoAsync(ServicioUsuarios.CorreoInvitado, rol, ct), http)
+            : usuario;
     }
 
     /// <summary>Descarta lo hecho en el espacio y entra a uno nuevo con los datos de ejemplo.</summary>
@@ -83,7 +92,7 @@ public sealed class ServicioAcceso(
     {
         var anterior = http.User.FindFirstValue(ClaimEspacio);
         var nuevo = await espacios.CrearAsync(ct);
-        await EnBaseAsync(nuevo, u => u.EntrarDemoAsync(ServicioUsuarios.CorreoInvitado, ct), http);
+        await EnBaseAsync(nuevo, u => u.EntrarDemoAsync(SemillaDemo.CorreoAdministrador, Roles.Administrador, ct), http);
         if (anterior is not null)
         {
             espacios.Eliminar(anterior);

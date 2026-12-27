@@ -1,6 +1,7 @@
 /*
- * Identidad: el amarillo del espino en flor como página y el terreno de juego
- * como único bloque oscuro. Sin tarjetas: las secciones se separan con espacio.
+ * Identidad: el amarillo del espino en flor como página y el suelo del
+ * matorral como terreno de juego. Lo que explica o decide va en letreros de
+ * madera; lo que se anota, en papel de libreta. El largo de la culebra mide.
  */
 :root {
   --espino: #f2c230;
@@ -11,6 +12,9 @@
   --terreno: #24301c;
   --sobre-terreno: #fff3c9;
   --copihue: #9c1230;
+  --madera: #4a2c15;
+  --madera-veta: #42270f;
+  --papel: #fff8e1;
   --titulos: "Sansita", Georgia, serif;
   font-family: "Asap Variable", system-ui, sans-serif;
   font-size: 100%;
@@ -18,7 +22,7 @@
   color: var(--tinta);
   background: var(--espino);
   accent-color: var(--tinta);
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
 }
 * {
   box-sizing: border-box;
@@ -31,7 +35,8 @@ body {
   min-height: 100vh;
 }
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--titulos);
   font-weight: 800;
   line-height: 1.1;
@@ -44,6 +49,9 @@ h1 {
 }
 h2 {
   font-size: 1.4rem;
+}
+h3 {
+  font-size: 1.2rem;
 }
 p {
   margin: 0;
@@ -77,19 +85,23 @@ button:disabled {
 }
 
 /* ------------------------------------------------ Cabecera y pie */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
 #root > header,
-#root > footer,
 #root > main {
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1440px;
   margin-inline: auto;
-  padding-inline: clamp(12px, 4vw, 40px);
+  padding-inline: clamp(12px, 3vw, 40px);
 }
 #root > header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 10px;
+  gap: 4px 20px;
+  padding-block: 8px;
 }
 .brand {
   display: grid;
@@ -99,40 +111,74 @@ button:disabled {
   color: inherit;
   text-decoration: none;
 }
-nav {
+.volver-portafolio {
+  order: 3;
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 4px;
+}
+header nav {
   display: flex;
   gap: 2px;
+  margin-left: auto;
 }
 header nav a {
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding: 0 14px;
-  border-radius: 22px;
+  padding: 0 12px;
   color: inherit;
   font-weight: 600;
   text-decoration: none;
 }
 header nav a:hover {
-  background: var(--espino-claro);
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
+/* La sección abierta se subraya con una culebra. */
 header nav a[aria-current] {
-  background: var(--tinta);
-  color: var(--sobre-terreno);
+  text-decoration: underline wavy 3px;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
 }
 #root > footer {
-  padding-block: 40px 88px;
-  color: var(--tinta-suave);
+  margin-top: auto;
+  padding-top: 56px;
+}
+.hills {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 14vw, 200px);
+}
+.hills-far {
+  fill: var(--espino-hondo);
+}
+.hills-mid {
+  color: #96791a;
+  fill: #96791a;
+}
+.hills-near {
+  color: var(--tinta);
+  fill: var(--tinta);
 }
 #root > footer p {
-  max-width: 60ch;
+  padding: 4px clamp(12px, 4vw, 40px) 24px;
+  background: var(--tinta);
+  color: var(--sobre-terreno);
+  text-align: center;
+  text-wrap: balance;
 }
 .toast {
   max-width: 1160px;
   margin: 0 auto 12px;
-  padding: 12px 20px;
+  padding: 6px 20px;
   background: var(--copihue);
   color: #fff;
+}
+.toast .link {
+  margin-left: 8px;
 }
 
 /* ------------------------------------------------ Botones */
@@ -167,6 +213,7 @@ header nav a[aria-current] {
   opacity: 0.45;
 }
 .link {
+  min-height: 44px;
   padding: 4px 0;
   border: 0;
   background: none;
@@ -180,22 +227,142 @@ header nav a[aria-current] {
   color: var(--copihue);
 }
 
+p .link {
+  min-height: 0;
+}
+.book > p .link {
+  min-height: 44px;
+}
+
+/* ------------------------------------------------ Letreros y libreta */
+.sign,
+.arrow {
+  color: var(--sobre-terreno);
+  background: repeating-linear-gradient(
+    var(--madera) 0 46px,
+    var(--madera-veta) 46px 48px
+  );
+}
+.sign {
+  position: relative;
+  padding: 18px 20px 12px;
+  border-radius: 4px;
+}
+.sign h2 {
+  font-size: 1.75rem;
+  margin: 0 0 6px;
+}
+.sign :focus-visible,
+.arrow :focus-visible {
+  outline-color: var(--espino-claro);
+}
+.sign h2:focus {
+  outline: none;
+}
+.sign .button,
+.arrow .button {
+  background: var(--espino);
+  border-color: var(--espino);
+  color: var(--tinta);
+}
+.sign .button:hover:not(:disabled),
+.arrow .button:hover:not(:disabled) {
+  background: var(--espino-claro);
+}
+.sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 12px;
+}
+.sign > .sign-actions:first-child {
+  margin-top: 0;
+}
+.sign .keys,
+.sign .touch {
+  margin-top: 8px;
+}
+.sign .touch {
+  display: none;
+}
+.sign .result {
+  font: 800 2.4rem/1.1 var(--titulos);
+  color: var(--espino);
+}
+.sign .record {
+  font-weight: 700;
+}
+.button.go {
+  min-height: 52px;
+  padding-inline: 32px;
+  border-radius: 28px;
+  font-size: 1.125rem;
+}
+.notebook {
+  padding: 20px 24px 20px 44px;
+  border-radius: 4px;
+  color: var(--tinta);
+  background:
+    linear-gradient(
+        90deg,
+        transparent 30px,
+        rgb(156 18 48 / 45%) 30px 32px,
+        transparent 32px
+      ),
+    var(--papel);
+}
+
+.notebook > .help {
+  margin: 4px 0 16px;
+}
+
+/* El largo de la culebra es la cantidad. */
+.tail {
+  display: block;
+  min-width: 0;
+}
+.tail-body {
+  --largo: 0;
+  display: flex;
+  width: calc(108px + (100% - 108px) * var(--largo));
+  height: 22px;
+}
+.tail-body > svg {
+  flex: none;
+  width: 34px;
+  height: 22px;
+}
+.tail-body > .tail-head {
+  width: 30px;
+}
+.tail-wave {
+  flex: 1;
+  margin-inline: -0.5px;
+  background: url("./img/culebra.svg") 0 0 / 44px 22px round;
+}
+.sign .tail {
+  margin-block: 6px 12px;
+}
+
 /* ------------------------------------------------ Juego */
 .play {
-  --lado: min(100%, max(300px, calc(100vh - 150px)));
+  --lado: min(100%, max(300px, calc(100vh - 84px)));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-columns: 236px minmax(0, 1fr) 300px;
   grid-template-rows: auto auto 1fr;
-  grid-template-areas: "field hud" "field modes" "field extra";
-  gap: 28px clamp(24px, 4vw, 56px);
-  padding-top: 8px;
+  grid-template-areas:
+    "terrains field hud"
+    "terrains field sign"
+    "terrains field legend";
+  gap: 20px clamp(20px, 2.4vw, 36px);
 }
 .hud {
   grid-area: hud;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 4px 28px;
+  gap: 4px 24px;
 }
 .hud-label {
   display: block;
@@ -203,7 +370,7 @@ header nav a[aria-current] {
 }
 .hud strong {
   display: block;
-  font: 800 2.2rem/1 var(--titulos);
+  font: 800 2rem/1 var(--titulos);
   font-variant-numeric: tabular-nums;
 }
 .hud .hud-main strong {
@@ -221,7 +388,7 @@ header nav a[aria-current] {
 }
 .effects span {
   padding: 2px 12px;
-  border-radius: 15px;
+  border-radius: 4px;
   background: var(--espino-claro);
   font-weight: 600;
 }
@@ -229,86 +396,34 @@ header nav a[aria-current] {
   background: var(--copihue);
   color: #fff;
 }
-
+.sign {
+  grid-area: sign;
+}
 .field {
   grid-area: field;
 }
 .board {
   position: relative;
-  width: var(--lado);
+  width: var(--lado, 100%);
   aspect-ratio: 1;
   margin-inline: auto;
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
-  background: var(--terreno);
-  touch-action: none;
+  background: #3b2b1c;
   user-select: none;
   -webkit-user-select: none;
+}
+/* Solo al jugar se captura el dedo; antes se puede desplazar la página. */
+.board.is-live {
+  touch-action: none;
 }
 .board canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 10px;
-  padding: 16px;
-  overflow-y: auto;
-  text-align: center;
-  color: var(--sobre-terreno);
-  background: rgb(27 37 20 / 86%);
-  touch-action: auto;
-}
-.overlay :focus-visible {
-  outline-color: var(--espino-claro);
-}
-.overlay h2 {
-  font-size: clamp(1.7rem, 5vw, 2.6rem);
-}
-.overlay p {
-  max-width: 34ch;
-}
-.overlay .button {
-  background: var(--espino);
-  border-color: var(--espino);
-  color: var(--tinta);
-}
-.overlay .button:hover:not(:disabled) {
-  background: var(--espino-claro);
-}
-.button.go {
-  min-height: 52px;
-  padding-inline: 32px;
-  border-radius: 28px;
-  font-size: 1.125rem;
-}
-.overlay .result {
-  font: 800 clamp(1.6rem, 5vw, 2.4rem) / 1 var(--titulos);
-  color: var(--espino);
-}
-.overlay .record {
-  font-weight: 700;
-}
-.overlay-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 20px;
-}
-.overlay .link {
-  min-height: 40px;
-}
-.overlay .save .link {
-  min-height: 0;
-}
-.overlay .touch {
-  display: none;
+.board.is-dim canvas {
+  opacity: 0.55;
 }
 .count {
   position: absolute;
@@ -317,30 +432,20 @@ header nav a[aria-current] {
   place-items: center;
   font: 800 clamp(6rem, 24vw, 11rem) / 1 var(--titulos);
   color: var(--espino);
-  text-shadow: 0 0 24px rgb(27 37 20 / 90%);
+  text-shadow: 0 0 24px rgb(27 20 10 / 90%);
   pointer-events: none;
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  width: var(--lado);
-  margin: 12px auto 0;
-}
-.bar > :last-child {
-  margin-left: auto;
 }
 .speeds button {
   min-width: 44px;
   min-height: 44px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 4px;
   background: none;
   font-weight: 600;
 }
 .speeds button[aria-pressed="true"] {
-  background: var(--espino-claro);
+  background: var(--espino);
+  color: var(--tinta);
 }
 .pad {
   display: none;
@@ -355,70 +460,87 @@ fieldset {
 legend {
   padding: 0;
 }
-.modes {
-  grid-area: modes;
+.terrains {
+  grid-area: terrains;
 }
-.modes legend {
-  font: 800 1.4rem/1.1 var(--titulos);
+.terrains h2 {
   margin-bottom: 8px;
 }
+.modes {
+  display: grid;
+  gap: 10px;
+}
 .modes label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 14px;
-  margin-inline: -12px;
-  border-radius: 10px;
+  position: relative;
+  display: block;
   cursor: pointer;
 }
-.modes label:hover {
-  background: var(--espino-claro);
-}
-.modes label:has(:checked) {
-  background: var(--espino-claro);
-}
-.modes:disabled label {
-  cursor: not-allowed;
-}
-.modes:disabled label:not(:has(:checked)) {
-  background: none;
-  opacity: 0.6;
-}
 .modes input {
-  width: 20px;
-  height: 20px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  flex: none;
+  opacity: 0;
+  cursor: inherit;
 }
-.modes b,
-.modes small {
+.miniature {
   display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+  border-radius: 4px;
+}
+.modes label:hover .miniature {
+  outline: 2px solid var(--tinta);
+}
+.modes :checked + .miniature {
+  outline: 4px solid var(--tinta);
+  outline-offset: 2px;
+}
+.modes :focus-visible + .miniature {
+  outline: 4px solid var(--copihue);
+  outline-offset: 2px;
+}
+.modes label > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding-top: 4px;
 }
 .modes small,
 .hint {
   color: var(--tinta-suave);
 }
-.hint {
-  margin-top: 8px;
+.modes:disabled label {
+  cursor: not-allowed;
 }
-.extra {
-  grid-area: extra;
-  display: grid;
-  align-content: start;
-  gap: 28px;
+.modes:disabled label:not(:has(:checked)),
+.play.is-active .daily {
+  opacity: 0.5;
+}
+.daily {
+  margin-top: 16px;
+}
+.daily h3 {
+  margin-top: 6px;
 }
 .daily p {
-  margin: 6px 0 12px;
+  margin: 2px 0 8px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
 }
 .daily .done {
-  margin: 8px 0 0;
   font-weight: 600;
+}
+.legend {
+  grid-area: legend;
 }
 .legend ul {
   display: grid;
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -426,33 +548,71 @@ legend {
   display: flex;
   align-items: center;
   gap: 12px;
+  line-height: 1.25;
 }
 .legend b {
   display: block;
 }
 .fruit {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border-radius: 8px;
-  background: var(--terreno);
+  border-radius: 50%;
+  background: #3b2b1c;
+}
+/* Pantallas bajas: miniatura al lado del nombre para que todo quepa. */
+@media (min-width: 1101px) and (max-height: 860px) {
+  .play {
+    grid-template-columns: 220px minmax(0, 1fr) 290px;
+    gap: 12px 24px;
+  }
+  .modes label {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .modes label > span {
+    display: block;
+    padding: 0;
+  }
+  .modes small {
+    display: block;
+  }
+  .hud .hud-main strong {
+    font-size: 3.4rem;
+  }
+  .hud strong {
+    font-size: 1.7rem;
+  }
+  .sign {
+    padding: 12px 18px 8px;
+  }
+  .sign-actions {
+    column-gap: 14px;
+  }
+  .sign .button.go {
+    padding-inline: 24px;
+  }
+  .legend li {
+    gap: 10px;
+    font-size: 0.9375rem;
+  }
+  .fruit {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 /* ------------------------------------------------ Páginas */
 #root > .page {
-  max-width: 980px;
+  max-width: 1060px;
   padding-top: 24px;
 }
-#root > .page.narrow {
-  max-width: 520px;
-}
 .page .lead {
-  max-width: 60ch;
+  max-width: 62ch;
   margin: 12px 0 24px;
   font-size: 1.0625rem;
-}
-.page h2 {
-  margin-bottom: 12px;
 }
 .page-head {
   display: flex;
@@ -465,9 +625,8 @@ legend {
 .notice {
   max-width: 68ch;
   margin: 16px 0 24px;
-  padding: 14px 18px;
-  border-radius: 10px;
-  background: var(--espino-claro);
+  padding: 4px 0 4px 16px;
+  border-left: 5px solid var(--tinta);
 }
 .empty {
   padding: 28px 0;
@@ -478,8 +637,7 @@ legend {
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 20px;
+  gap: 0 22px;
 }
 .tabs label {
   position: relative;
@@ -488,24 +646,30 @@ legend {
 .tabs input {
   position: absolute;
   inset: 0;
+  margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.tabs span {
+.tabs span,
+.tab {
   display: grid;
   place-items: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 18px;
-  border: 2px solid var(--tinta);
-  border-radius: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-weight: 600;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
 }
-.tabs label:hover span {
-  background: var(--espino-claro);
+.tabs label:hover span,
+.tab:hover {
+  text-decoration-line: underline;
 }
-.tabs :checked + span {
-  background: var(--tinta) !important;
-  color: var(--sobre-terreno);
+.tabs :checked + span,
+.tab[aria-pressed="true"] {
+  text-decoration: underline wavy 3px;
 }
 .tabs :focus-visible + span {
   outline: 3px solid var(--tinta);
@@ -513,47 +677,238 @@ legend {
 }
 .results {
   min-height: 200px;
+  margin-top: 16px;
 }
 
+/* ------------------------------------------------ Ingreso */
+.entrance {
+  display: grid;
+  gap: 24px 48px;
+  align-items: start;
+}
+.entrance > h1 {
+  grid-column: 1 / -1;
+}
+.signpost {
+  position: relative;
+  padding-bottom: 28px;
+}
+/* El poste que sostiene las flechas. */
+.signpost::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 13px);
+  top: 48px;
+  bottom: 0;
+  width: 26px;
+  background: #2f1b0c;
+}
+.signpost ul {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.arrow {
+  --punta: 44px;
+}
+.arrow.to-field {
+  padding: 18px calc(var(--punta) + 16px) 20px 24px;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--punta)) 0,
+    100% 50%,
+    calc(100% - var(--punta)) 100%,
+    0 100%
+  );
+}
+.arrow.to-hut {
+  padding: 18px 24px 20px calc(var(--punta) + 16px);
+  clip-path: polygon(
+    var(--punta) 0,
+    100% 0,
+    100% 100%,
+    var(--punta) 100%,
+    0 50%
+  );
+}
+.arrow-body {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.arrow-body .tail {
+  width: 100%;
+}
+.arrow h3 {
+  font-size: 1.5rem;
+}
+.arrow dl {
+  margin: 0;
+}
+.arrow dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.arrow dt {
+  min-width: 88px;
+}
+.arrow dd {
+  margin: 0;
+  color: var(--espino);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@media (min-width: 900px) {
+  .entrance {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .signpost {
+    grid-area: 2 / 1;
+  }
+  .book {
+    grid-area: 2 / 2;
+    margin-top: 40px;
+  }
+  .entrance.book-first {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .entrance.book-first .book {
+    grid-area: 2 / 1;
+    margin-top: 0;
+  }
+  .entrance.book-first .signpost {
+    grid-area: 2 / 2;
+  }
+}
+@media (max-width: 899px) {
+  .entrance:not(.book-first) .book {
+    order: 1;
+  }
+}
+
+/* ------------------------------------------------ Guía */
+.lesson {
+  --lado: min(100%, max(300px, calc(100vh - 170px)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "field sign" "field more";
+  align-items: start;
+  gap: 10px 36px;
+}
+.lesson-more {
+  grid-area: more;
+}
+.lesson-text p {
+  margin-bottom: 6px;
+}
+.lesson-count {
+  color: var(--espino);
+  font-weight: 700;
+}
+.lesson-note {
+  min-height: 2.9em;
+  color: var(--espino-claro);
+}
+.practice {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 36px;
+}
+.practice > .sign {
+  grid-area: auto;
+}
+@media (min-width: 861px) {
+  .practice > .sign {
+    position: sticky;
+    top: 12px;
+  }
+}
+.practice .records {
+  margin-top: 8px;
+}
+.practice .empty {
+  padding: 16px 0;
+}
+/* Señala el control que toca usar en este paso. */
+.is-pointed {
+  outline: 4px dashed var(--copihue);
+  outline-offset: 4px;
+}
+.sign .is-pointed {
+  outline-color: var(--espino-claro);
+}
+.practice-form,
+.practice-replay {
+  grid-column: 1 / -1;
+}
+.practice-form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.practice-form label {
+  font-weight: 600;
+}
+.practice-replay .board {
+  width: min(100%, 420px);
+  margin: 0;
+}
+.practice-replay p {
+  font-weight: 600;
+}
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-block: 0 20px;
+}
+
+/* ------------------------------------------------ Ranking y cuenta */
 .ranking,
 .history,
 .records,
-.medals {
+.medals,
+.bests {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ranking li {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 2rem minmax(120px, 220px) minmax(0, 1fr) 3.6rem auto;
   align-items: center;
-  gap: 6px 16px;
-  min-height: 64px;
-  padding: 6px 14px;
-  border-radius: 10px;
+  gap: 4px 16px;
+  min-height: 60px;
 }
-.ranking li:nth-child(odd) {
-  background: rgb(255 223 119 / 60%);
+.ranking li:first-child b,
+.ranking li:first-child strong {
+  font-size: 1.5rem;
 }
 .ranking li.me {
-  background: var(--terreno);
-  color: var(--sobre-terreno);
-}
-.ranking li.me .button {
-  border-color: var(--espino);
-  background: var(--espino);
-  color: var(--tinta);
+  margin-inline: -14px;
+  padding-inline: 14px;
+  border-radius: 4px;
+  background: var(--espino-claro);
 }
 .ranking strong,
 .place {
-  font: 800 1.6rem/1 var(--titulos);
+  font: 800 1.35rem/1 var(--titulos);
   font-variant-numeric: tabular-nums;
 }
-.ranking li:first-child strong {
-  font-size: 2.4rem;
+.ranking strong {
+  text-align: right;
 }
 .who {
   overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 .who small,
 .history small,
@@ -572,20 +927,43 @@ legend {
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 40px;
-  margin: 0 0 32px;
+  gap: 4px 32px;
+  margin: 0 0 20px;
 }
-.stats dt {
-  color: var(--tinta-suave);
+.stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 .stats dd {
   margin: 0;
+  font: 800 1.5rem/1.1 var(--titulos);
+}
+.bests {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 36px;
+}
+.bests span,
+.bests small,
+.bests strong {
+  display: block;
+}
+.bests span {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.bests strong {
   font: 800 2.2rem/1.1 var(--titulos);
 }
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 40px;
+}
+.columns h2 {
+  margin-bottom: 12px;
 }
 .history li {
   display: flex;
@@ -594,13 +972,21 @@ legend {
   min-height: 60px;
   padding: 6px 0;
 }
+.history.notebook {
+  margin-top: 16px;
+  padding: 8px 20px 8px 44px;
+}
+.notebook .history li,
+.history.notebook li {
+  border-bottom: 1px solid #cdbd8e;
+}
 .history li > span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .history strong,
-.records strong {
+.records li > strong {
   min-width: 2.4ch;
   font: 800 1.6rem/1 var(--titulos);
   font-variant-numeric: tabular-nums;
@@ -614,28 +1000,14 @@ legend {
 .medals small {
   display: block;
 }
-.medals small {
-  color: var(--tinta-suave);
+.medals .tail {
+  margin-block: 4px 2px;
 }
-.medals progress {
+.medals .tail-body {
+  display: flex;
+}
+.medals .tail-wave {
   display: block;
-  width: 100%;
-  height: 10px;
-  margin: 6px 0 2px;
-  border: 0;
-  border-radius: 5px;
-  overflow: hidden;
-  appearance: none;
-  background: var(--espino-claro);
-}
-.medals progress::-webkit-progress-bar {
-  background: var(--espino-claro);
-}
-.medals progress::-webkit-progress-value {
-  background: var(--tinta);
-}
-.medals progress::-moz-progress-bar {
-  background: var(--tinta);
 }
 
 /* ------------------------------------------------ Formularios */
@@ -722,16 +1094,32 @@ dialog p {
 }
 
 /* ------------------------------------------------ Moderación */
+.round {
+  margin-bottom: 12px;
+}
+.round strong {
+  display: block;
+  font: 800 1.6rem/1.2 var(--titulos);
+}
+.turn {
+  margin-top: 28px;
+}
+.turn > p {
+  max-width: 62ch;
+}
+.turn-primero > h2 {
+  font-size: 1.9rem;
+}
+.records {
+  margin-top: 10px;
+}
 .records li {
   display: grid;
-  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-}
-.records li:nth-child(odd) {
-  background: rgb(255 223 119 / 60%);
+  padding: 12px 0;
+  border-top: 2px solid rgb(32 38 26 / 25%);
 }
 .records li > div {
   overflow-wrap: anywhere;
@@ -740,26 +1128,54 @@ dialog p {
   color: var(--copihue);
   font-weight: 600;
 }
+.withheld {
+  margin-top: 10px;
+  padding: 12px 0;
+  border-top: 2px solid rgb(32 38 26 / 25%);
+}
+.withheld strong {
+  font: 800 1.6rem/1 var(--titulos);
+}
 .row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 .pages {
+  display: flex;
   align-items: center;
   gap: 16px;
   margin-top: 20px;
 }
 
 /* ------------------------------------------------ Pantallas chicas */
+@media (max-width: 1100px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "field hud"
+      "field sign"
+      "field legend"
+      "terrains terrains";
+  }
+  .modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .daily {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 16px;
+  }
+}
 @media (max-width: 860px) {
   .play {
     --lado: min(100%, 560px);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-template-areas: "hud" "field" "modes" "extra";
+    grid-template-areas: "hud" "field" "sign" "terrains" "legend";
     gap: 10px;
-    padding-top: 0;
   }
   .hud {
     position: relative;
@@ -784,15 +1200,43 @@ dialog p {
     min-height: 0;
     font-size: 0.875rem;
   }
-  .bar {
-    margin-top: 8px;
+  .sign {
+    padding: 14px 16px 8px;
   }
-  .modes {
-    margin-top: 20px;
+  .terrains,
+  .legend {
+    margin-top: 22px;
   }
-  .extra {
-    margin-top: 20px;
+  .legend ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
   }
+  .lesson {
+    --lado: min(100%, 560px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "sign" "field" "more";
+    gap: 10px;
+  }
+  .lesson .lesson-text {
+    padding: 10px 14px 4px;
+    line-height: 1.3;
+  }
+  .lesson-text h2 {
+    font-size: 1.4rem;
+    margin: 0 0 2px;
+  }
+  .lesson-text .lesson-count {
+    float: right;
+  }
+  .lesson-text .tail {
+    margin-block: 0 4px;
+    margin-right: 100px;
+  }
+  .lesson .lesson-text p {
+    margin-bottom: 2px;
+  }
+  .practice,
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -802,33 +1246,29 @@ dialog p {
   .row-actions {
     grid-column: 1 / -1;
   }
-  /* El botón del portafolio no debe tapar los controles mientras se juega. */
-  .is-playing .volver-portafolio {
-    display: none;
-  }
 }
 @media (pointer: coarse), (max-width: 860px) {
-  .overlay .touch {
+  .sign .touch {
     display: block;
   }
-  .overlay .keys {
+  .sign .keys {
     display: none;
   }
-  .play.is-active .pad {
+  .is-active .pad {
     display: grid;
     grid-template-columns: repeat(3, 76px);
     grid-template-areas: ". up ." "left down right";
     justify-content: center;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: 10px;
   }
   .pad button {
     display: grid;
     place-items: center;
-    height: 60px;
+    height: 56px;
     border: 0;
-    border-radius: 14px;
-    background: var(--tinta);
+    border-radius: 6px;
+    background: var(--madera);
     color: var(--espino);
     touch-action: none;
     user-select: none;
@@ -854,8 +1294,8 @@ dialog p {
     grid-area: right;
   }
 }
-@media (max-width: 480px) {
-  /* Con cuatro secciones el menú baja a su propia línea. */
+@media (max-width: 620px) {
+  /* El menú baja a su propia línea. */
   #root > header {
     flex-wrap: wrap;
     gap: 0 12px;
@@ -863,45 +1303,98 @@ dialog p {
   .brand {
     font-size: 1.6rem;
   }
+  .volver-portafolio {
+    order: 0;
+    margin-left: auto;
+  }
+  header nav {
+    flex-basis: 100%;
+    margin-inline: -4px;
+    justify-content: space-between;
+  }
   header nav a {
-    padding: 0 9px;
+    padding: 0 4px;
   }
-  .overlay {
-    gap: 6px;
-    padding: 10px;
-    line-height: 1.3;
+  #root > .page {
+    padding-top: 12px;
   }
-  .button.go {
-    min-height: 46px;
+  .modes {
+    gap: 10px;
   }
-  .bar .button {
-    padding-inline: 14px;
+  .modes label > span {
+    display: block;
+    line-height: 1.25;
   }
-  .bar {
-    gap: 8px 4px;
+  .modes small {
+    display: block;
   }
-  .tabs span {
-    padding: 0 13px;
+  .daily {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+  }
+  .daily h3 {
+    margin-top: 0;
+  }
+  .notebook {
+    padding: 16px 16px 16px 32px;
+    background:
+      linear-gradient(
+          90deg,
+          transparent 20px,
+          rgb(156 18 48 / 45%) 20px 22px,
+          transparent 22px
+        ),
+      var(--papel);
+  }
+  .arrow {
+    --punta: 24px;
+  }
+  .arrow h3 {
+    font-size: 1.3rem;
+  }
+  .arrow.to-hut {
+    padding-right: 14px;
+  }
+  .arrow dl > div {
+    gap: 0 8px;
+  }
+  .arrow dt {
+    min-width: 80px;
+  }
+  .guide h1 {
+    font-size: 1.6rem;
+  }
+  .guide .page-head {
+    margin-bottom: 6px;
+  }
+  .bests {
+    gap: 10px;
   }
   .ranking li {
-    gap: 6px 10px;
-    padding-inline: 10px;
+    grid-template-columns: 1.6rem minmax(0, 1fr) auto auto;
+    gap: 2px 12px;
+    padding-block: 8px;
+  }
+  .ranking .tail {
+    grid-area: 2 / 1 / 3 / -1;
   }
 }
 @media (max-width: 350px) {
   .hud {
     gap: 0 14px;
   }
-  header nav a {
-    padding: 0 6px;
+  .legend li {
+    gap: 8px;
     font-size: 0.9375rem;
   }
-  .ranking .button {
-    padding-inline: 12px;
+  .fruit {
+    width: 36px;
+    height: 36px;
   }
 }
 @media (max-height: 620px) and (max-width: 480px) {
-  .play.is-active {
+  .play.is-active,
+  .lesson.is-active {
     --lado: calc(100vh - 300px);
   }
   .pad button {
@@ -913,7 +1406,8 @@ dialog p {
   .play.is-active {
     --lado: calc(100vh - 24px);
     grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-    grid-template-areas: "field hud" "field modes" "field extra";
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "field hud" "field sign";
   }
   .play.is-active .field {
     display: grid;
@@ -923,11 +1417,9 @@ dialog p {
   }
   .play.is-active .board {
     width: var(--lado);
-    grid-row: 1 / 3;
   }
-  .play.is-active .bar {
-    width: auto;
-    margin: 0;
+  .play.is-active .sign {
+    align-self: start;
   }
   .is-playing #root > :is(header, footer) {
     display: none;
@@ -935,50 +1427,10 @@ dialog p {
   .is-playing .play {
     padding-top: 12px;
   }
-  .play.is-active :is(.modes, .extra) {
+  .play.is-active :is(.terrains, .legend) {
     display: none;
   }
 }
-
-/* Botón para volver al portafolio (igual en todas las apps del portafolio). */
-.volver-portafolio {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 9999;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid #a855f7;
-  border-radius: 999px;
-  background: #14101f;
-  color: #f1ecfa;
-  font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  text-decoration: none;
-  box-shadow: 0 0 18px rgba(168, 85, 247, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.volver-portafolio:hover,
-.volver-portafolio:focus-visible {
-  color: #fff;
-  transform: translateY(-2px);
-  box-shadow: 0 0 22px rgba(255, 46, 99, 0.45), 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-.volver-portafolio:focus-visible {
-  outline: 2px solid #c084fc;
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .volver-portafolio {
-    transition: none;
-  }
-}
-
 @media print {
   .volver-portafolio {
     display: none;

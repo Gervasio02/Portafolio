@@ -3,7 +3,24 @@ import type { Prisma, PrismaClient, Status } from "@prisma/client";
 import { calculateTotal, moveStock } from "./commerce";
 
 const day = 86_400_000;
-export const temporaryDays = 7;
+export const temporaryDays = 2;
+/** Cuentas temporales vigentes a la vez, entre todos los visitantes. */
+export const maxTemporary = 500;
+
+const temporaryStart = (now: Date) =>
+  new Date(now.getTime() - temporaryDays * day);
+export const isExpired = (
+  user: { temporary: boolean; createdAt: Date },
+  now = new Date(),
+) => user.temporary && user.createdAt < temporaryStart(now);
+
+/** Dirección con la que parte cada cuenta temporal: puede comprar de inmediato. */
+export const practiceAddress = {
+  label: "Casa",
+  street: "Calle de práctica 123",
+  city: "Rengo",
+  region: "O’Higgins",
+};
 
 const people = [
   ["Antonia Fuentes", "Rancagua", "O’Higgins"],
@@ -48,7 +65,9 @@ export async function ensureSamples(db: PrismaClient, now = new Date()) {
         select: { createdAt: true },
       });
       if (!latest) return createSamples(tx, now);
-      const days = Math.floor((now.getTime() - latest.createdAt.getTime()) / day);
+      const days = Math.floor(
+        (now.getTime() - latest.createdAt.getTime()) / day,
+      );
       if (days < 1) return;
       await tx.$executeRaw`UPDATE "OrderEvent" e SET "createdAt" = e."createdAt" + make_interval(days => ${days}::int) FROM "Order" o JOIN "User" u ON u.id = o."userId" WHERE e."orderId" = o.id AND u.sample`;
       await tx.$executeRaw`UPDATE "ReturnRequest" r SET "requestedAt" = r."requestedAt" + make_interval(days => ${days}::int) FROM "User" u WHERE u.id = r."userId" AND u.sample`;
@@ -88,7 +107,8 @@ async function createSamples(tx: Prisma.TransactionClient, now: Date) {
   let index = 0;
   for (let age = 0; age < 90; age++) {
     // Más ventas cerca de hoy: la tienda de ejemplo va creciendo.
-    const amount = random() < 0.85 - age / 160 ? 1 + Math.floor(random() * 2) : 0;
+    const amount =
+      random() < 0.85 - age / 160 ? 1 + Math.floor(random() * 2) : 0;
     for (let n = 0; n < amount; n++, index++) {
       const person = index % people.length;
       const id = crypto.randomUUID();
@@ -108,6 +128,7 @@ async function createSamples(tx: Prisma.TransactionClient, now: Date) {
         name: product.name,
         price: product.price,
         quantity: product.price < 50_000 && random() < 0.3 ? 2 : 1,
+        tookStock: false,
       }));
       const steps = history(age, index);
       orders.push({
@@ -156,7 +177,10 @@ async function createSamples(tx: Prisma.TransactionClient, now: Date) {
   await tx.returnRequest.createMany({ data: returns });
 }
 
-/** Deja listo el panel de un visitante: un producto y un pedido solo suyos. */
+/**
+ * Deja listo el panel de un visitante, todo solo suyo: una lámpara con poco
+ * stock, un pedido por despachar y una devolución por responder.
+ */
 export async function createPractice(db: PrismaClient, userId: string) {
   const suffix = crypto.randomUUID().slice(0, 8);
   await db.$transaction(async (tx) => {
@@ -168,43 +192,70 @@ export async function createPractice(db: PrismaClient, userId: string) {
         slug: `lampara-de-practica-${suffix}`,
         name: "Lámpara de práctica",
         description:
-          "Producto privado de tu panel. Cambia su precio, sus fotos o su stock: solo tú lo ves en la tienda.",
+          "Producto privado de tu panel. Cambia su precio, su dibujo o su stock: solo tú lo ves en la tienda.",
         category: "LIGHTING",
         price: 19990,
-        stock: 6,
+        stock: 5,
+        // Sigue siendo «stock bajo» aunque vuelva la unidad de la devolución.
+        minStock: 5,
         images: ["/products/lamp.jpg"],
-        movements: { create: { delta: 6, balance: 6, reason: "INITIAL" } },
+        movements: { create: { delta: 5, balance: 5, reason: "INITIAL" } },
       },
     });
-    const order = await tx.order.create({
-      data: {
-        userId,
-        checkoutKey: crypto.randomUUID(),
-        total: product.price,
-        address: {
-          label: "Casa",
-          street: "Calle de práctica 123",
-          city: "Rengo",
-          region: "O’Higgins",
-        },
-        items: {
-          create: {
-            productId: product.id,
-            name: product.name,
-            price: product.price,
-            quantity: 1,
+    const ago = (days: number) => new Date(Date.now() - days * day);
+    const returned: { status: Status; age: number }[] = [
+      { status: "PAID", age: 6 },
+      { status: "SHIPPED", age: 5 },
+      { status: "DELIVERED", age: 3 },
+      { status: "RETURN_REQUESTED", age: 1 },
+    ];
+    for (const steps of [returned, [{ status: "PAID" as const, age: 0 }]]) {
+      const { status } = steps[steps.length - 1];
+      const order = await tx.order.create({
+        data: {
+          userId,
+          checkoutKey: crypto.randomUUID(),
+          total: product.price,
+          address: practiceAddress,
+          status,
+          createdAt: ago(steps[0].age),
+          items: {
+            create: {
+              productId: product.id,
+              name: product.name,
+              price: product.price,
+              quantity: 1,
+            },
           },
+          events: {
+            create: steps.map(({ status, age }) => ({
+              status,
+              actor:
+                status === "SHIPPED" || status === "DELIVERED"
+                  ? ("STORE" as const)
+                  : ("CUSTOMER" as const),
+              createdAt: ago(age),
+            })),
+          },
+          ...(status === "RETURN_REQUESTED" && {
+            returnRequest: {
+              create: {
+                userId,
+                reason: "La base es más ancha que el hueco que me quedaba.",
+                requestedAt: ago(1),
+              },
+            },
+          }),
         },
-        events: { create: { status: "PAID", actor: "CUSTOMER" } },
-      },
-    });
-    await moveStock(tx, {
-      productId: product.id,
-      variantId: null,
-      delta: -1,
-      reason: "SALE",
-      orderId: order.id,
-    });
+      });
+      await moveStock(tx, {
+        productId: product.id,
+        variantId: null,
+        delta: -1,
+        reason: "SALE",
+        orderId: order.id,
+      });
+    }
   });
 }
 
@@ -218,11 +269,40 @@ export async function deleteUser(db: PrismaClient, userId: string) {
   ]);
 }
 
+/**
+ * Crea la cuenta temporal de un visitante, o devuelve null si ya están todos los
+ * cupos ocupados. El bloqueo evita que dos ingresos simultáneos pasen el tope.
+ */
+export async function createTemporary(
+  db: PrismaClient,
+  data: { email: string; passwordHash: string },
+  max = maxTemporary,
+) {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('tiendanova-temporales'))`;
+    const active = await tx.user.count({
+      where: {
+        temporary: true,
+        createdAt: { gte: temporaryStart(new Date()) },
+      },
+    });
+    if (active >= max) return null;
+    return tx.user.create({
+      data: {
+        ...data,
+        name: "Visitante",
+        temporary: true,
+        addresses: { create: practiceAddress },
+      },
+    });
+  });
+}
+
 export async function purgeTemporary(db: PrismaClient, now = new Date()) {
   const old = await db.user.findMany({
     where: {
       temporary: true,
-      createdAt: { lt: new Date(now.getTime() - temporaryDays * day) },
+      createdAt: { lt: temporaryStart(now) },
     },
     select: { id: true },
     take: 25,
@@ -243,10 +323,7 @@ export async function restockDemo(db: PrismaClient, now = Date.now()) {
     ownerId: null,
     active: true,
     restockTo: { not: null },
-    OR: [
-      { restockedAt: null },
-      { restockedAt: { lt: new Date(now - day) } },
-    ],
+    OR: [{ restockedAt: null }, { restockedAt: { lt: new Date(now - day) } }],
   };
   try {
     const products = await db.product.findMany({

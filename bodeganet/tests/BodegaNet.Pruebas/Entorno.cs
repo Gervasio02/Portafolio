@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace BodegaNet.Pruebas;
@@ -113,14 +114,50 @@ public sealed class EntornoServicios : IAsyncDisposable
 
 /// <summary>
 /// La app completa en memoria, con su propia base de datos. Usa el modo
-/// compartido para que las pruebas también ejerciten PostgreSQL: en modo demo
-/// cada visitante trabaja siempre sobre una copia SQLite.
+/// empresa, con inventario ficticio y cuentas propias de las pruebas, para que
+/// también ejerciten PostgreSQL: en modo demo cada visitante trabaja sobre SQLite.
 /// </summary>
 public class FabricaBodegaNet : WebApplicationFactory<Program>
 {
     private readonly Dictionary<string, string?> configuracion = BaseDatosPrueba.NuevaConfiguracion();
 
-    protected virtual Dictionary<string, string?> Ajustes => new() { ["BODEGANET_MODO"] = "compartida" };
+    public const string ClaveComun = "Clave.De.Prueba.1";
+
+    protected virtual Dictionary<string, string?> Ajustes => new()
+    {
+        ["BODEGANET_MODO"] = "empresa",
+        ["BODEGANET_ADMIN_CORREO"] = "admin@empresa.test",
+        ["BODEGANET_ADMIN_CLAVE"] = ClaveComun,
+    };
+
+    protected virtual bool ConInventario => true;
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+        if (ConInventario)
+        {
+            SembrarAsync(host.Services).GetAwaiter().GetResult();
+        }
+
+        return host;
+    }
+
+    private static async Task SembrarAsync(IServiceProvider servicios)
+    {
+        await using var alcance = servicios.CreateAsyncScope();
+        var proveedor = alcance.ServiceProvider;
+        if (await proveedor.GetRequiredService<BodegaDbContext>().Bodegas.AnyAsync())
+        {
+            return; // Una segunda app sobre la misma base ya la encuentra sembrada.
+        }
+
+        var usuarios = proveedor.GetRequiredService<ServicioUsuarios>();
+        await usuarios.CrearAsync("Bruno Bodeguero", "bodega@empresa.test", Roles.Bodeguero, ClaveComun);
+        await usuarios.CrearAsync("Carla Consulta", "consulta@empresa.test", Roles.Consulta, ClaveComun);
+        await SemillaDemo.SembrarInventarioAsync(
+            proveedor.GetRequiredService<BodegaDbContext>(), proveedor.GetRequiredService<ServicioInventario>(), default);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -139,13 +176,17 @@ public sealed class FabricaDemo : FabricaBodegaNet
     private readonly string ruta = Path.Combine(Path.GetTempPath(), "bodeganet-pruebas", Guid.NewGuid().ToString("N"), "demo.db");
 
     protected override Dictionary<string, string?> Ajustes => new() { ["SQLITE_RUTA"] = ruta };
+
+    protected override bool ConInventario => false;
 }
 
 /// <summary>Uso real: sin cuentas de demo y con un administrador definido en el entorno.</summary>
 public sealed class FabricaEmpresa : FabricaBodegaNet
 {
     public const string Correo = "jefa@empresa.test";
-    public const string Clave = "Clave.De.Prueba.1";
+    public const string Clave = ClaveComun;
+
+    protected override bool ConInventario => false;
 
     protected override Dictionary<string, string?> Ajustes => new()
     {
@@ -171,6 +212,9 @@ public sealed partial class Navegador(HttpClient cliente)
         await Cliente.PostAsJsonAsync("/api/sesion", new { correo, clave });
 
     public Task<HttpResponseMessage> InvitadoAsync() => EnviarAsync("/Login", "/Login?handler=Invitado");
+
+    public Task<HttpResponseMessage> PerfilDesdeElIngresoAsync(string rol) =>
+        EnviarAsync("/Login", "/Login?handler=Invitado", ("rol", rol));
 
     public Task<HttpResponseMessage> PerfilAsync(string rol) =>
         EnviarAsync("/", "/Practica?handler=Perfil", ("rol", rol), ("volver", "/"));

@@ -8,6 +8,7 @@ import {
   isActive,
   lockUser,
 } from "./accounts.js";
+import { demoTeam, isVisitor } from "./demo.js";
 import { fail } from "./http.js";
 
 const pageSize = 20;
@@ -30,33 +31,17 @@ export function adminRoutes(db) {
   router.use("/admin", (req, res, next) => {
     if (req.user.accountRole !== "ADMIN")
       fail(403, "Esta sección es solo para administradores.");
-    if (req.user.isDemo && req.method !== "GET")
-      fail(
-        403,
-        "En la demostración la administración es de solo consulta.",
-        "DEMO_ADMIN",
-      );
     res.set("Cache-Control", "private, no-store");
     next();
   });
 
-  // Quien entra a la demo solo ve cuentas y tableros ficticios, nunca los de
-  // personas registradas ni los de otros visitantes.
+  // Quien entra a la demo administra solo el equipo de su copia, nunca a
+  // personas registradas ni las copias de otros visitantes.
   const people = (req) =>
-    req.user.isDemo
-      ? { isDemo: true, OR: [{ expiresAt: null }, { id: req.userId }] }
-      : { expiresAt: null };
+    req.user.isDemo ? demoTeam(req.user) : { expiresAt: null };
   const boardScope = (req) =>
     req.user.isDemo
-      ? {
-          memberships: {
-            some: {},
-            every: { user: people(req) },
-            // La clave de la cuenta compartida es pública: lo que alguien haya
-            // creado con ella antes no se muestra a otros visitantes.
-            none: { role: "OWNER", user: { readOnly: true } },
-          },
-        }
+      ? { memberships: { some: {}, every: { user: people(req) } } }
       : { memberships: { none: { user: { expiresAt: { not: null } } } } };
 
   const record = (tx, req, action, detail) =>
@@ -79,10 +64,14 @@ export function adminRoutes(db) {
       return action(tx);
     });
 
-  async function target(tx, id) {
-    const user = await lockUser(tx, uuid.parse(id));
-    if (!user) fail(404, "No encontramos esa cuenta.");
-    if (user.isDemo)
+  const inTeam = (tx, req, id) =>
+    tx.user.count({ where: { AND: [{ id }, people(req)] } });
+
+  async function target(tx, req) {
+    const user = await lockUser(tx, uuid.parse(req.params.id));
+    if (!user || (req.user.isDemo && !(await inTeam(tx, req, user.id))))
+      fail(404, "No encontramos esa cuenta.");
+    if (user.isDemo && !req.user.isDemo)
       fail(409, "Las cuentas de demostración no se administran.");
     return user;
   }
@@ -101,7 +90,9 @@ export function adminRoutes(db) {
         db.card.count({ where: { column: { board: boards } } }),
         req.user.isDemo
           ? null
-          : db.user.count({ where: { expiresAt: { gt: new Date() } } }),
+          : db.user.count({
+              where: { ...isVisitor, expiresAt: { gt: new Date() } },
+            }),
       ]);
     res.json({ users, disabled, admins, boards: boardCount, cards, sandboxes });
   });
@@ -162,7 +153,7 @@ export function adminRoutes(db) {
       .refine((value) => Object.keys(value).length > 0, "Indica un cambio.")
       .parse(req.body);
     await administer(req, async (tx) => {
-      const user = await target(tx, req.params.id);
+      const user = await target(tx, req);
       if (user.id === req.userId)
         fail(409, "No puedes bloquearte ni cambiar tu propio rol.");
       if (changes.admin !== undefined) {
@@ -199,7 +190,7 @@ export function adminRoutes(db) {
     const password = temporaryPassword();
     const passwordHash = await hashPassword(password);
     await administer(req, async (tx) => {
-      const user = await target(tx, req.params.id);
+      const user = await target(tx, req);
       if (user.id === req.userId)
         fail(409, "Cambia tu contraseña desde «Mi cuenta».");
       await tx.user.update({
@@ -223,7 +214,7 @@ export function adminRoutes(db) {
 
   router.delete("/admin/users/:id", async (req, res) => {
     await administer(req, async (tx) => {
-      const user = await target(tx, req.params.id);
+      const user = await target(tx, req);
       if (user.id === req.userId)
         fail(409, "Elimina tu cuenta desde «Mi cuenta».");
       const owned = await tx.membership.findFirst({
@@ -235,6 +226,13 @@ export function adminRoutes(db) {
           409,
           `Es dueño de «${owned.board.title}». Traspasa o elimina sus tableros antes de borrar la cuenta.`,
         );
+      // En la demo, lo que hizo esa persona sigue atado a la copia: sin esto
+      // quedaría sin autor, a la vista de los administradores reales.
+      if (req.user.isDemo)
+        await tx.adminEvent.updateMany({
+          where: { actorId: user.id },
+          data: { actorId: req.userId },
+        });
       await tx.user.delete({ where: { id: user.id } });
       await record(
         tx,
@@ -326,8 +324,10 @@ export function adminRoutes(db) {
     await administer(req, async (tx) => {
       const found = await tx.user.findUnique({ where: { email: ownerEmail } });
       const user = found && (await lockUser(tx, found.id));
-      if (!user || user.isDemo)
-        fail(404, "No hay una cuenta registrada con ese correo.");
+      const allowed =
+        user &&
+        (req.user.isDemo ? await inTeam(tx, req, user.id) : !user.isDemo);
+      if (!allowed) fail(404, "No hay una cuenta registrada con ese correo.");
       if (user.disabledAt) fail(409, "Esa cuenta está bloqueada.");
       const board = await managedBoard(tx, req);
       await tx.membership.updateMany({
@@ -363,7 +363,15 @@ export function adminRoutes(db) {
 
   router.get("/admin/events", async (req, res) => {
     const rows = await db.adminEvent.findMany({
-      where: req.user.isDemo ? { actor: { isDemo: true } } : {},
+      // Cada copia parte con los cambios de ejemplo y suma los propios.
+      where: req.user.isDemo
+        ? {
+            OR: [
+              { actor: { isDemo: true, expiresAt: null } },
+              { actor: people(req) },
+            ],
+          }
+        : { OR: [{ actorId: null }, { actor: { isDemo: false } }] },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 100,
     });

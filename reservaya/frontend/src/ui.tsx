@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -164,7 +165,9 @@ export function DayStrip({
                 <span>{dateLabel(value, { weekday: "short" })}</span>
                 <strong>{Number(value.slice(-2))}</strong>
                 {count !== undefined && (
-                  <small>{count ? plural(count, "libre", "libres") : "lleno"}</small>
+                  <small>
+                    {count ? plural(count, "libre", "libres") : "lleno"}
+                  </small>
                 )}
               </button>
             );
@@ -182,6 +185,16 @@ export function DayStrip({
       </div>
     </div>
   );
+}
+
+/** Un correo largo se corta en el punto o la arroba, nunca a mitad de palabra. */
+export function Contact({ text }: { text: string }) {
+  return text.split(/(?=[@.])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 }
 
 export const formData = (event: FormEvent<HTMLFormElement>) => {

@@ -170,6 +170,31 @@ function due(days, now) {
   return date;
 }
 
+// Cada visitante recibe su propio equipo ficticio. Sus correos terminan con el
+// mismo código que el del visitante: así su administración solo alcanza a esa
+// copia, nunca a la de otra persona ni a cuentas reales.
+const domain = "demo.taskflow.example";
+const visitorEmail = (code) => `invitado-${code}@${domain}`;
+export const isVisitor = { isDemo: true, email: { startsWith: "invitado-" } };
+export const demoTeam = (user) => {
+  const code = user.email.match(/-[0-9a-f]{12}@demo\.taskflow\.example$/)?.[0];
+  return code ? { isDemo: true, email: { endsWith: code } } : { id: user.id };
+};
+
+const visitorName = (admin) => (admin ? "Administración (demo)" : "Invitado");
+// El mismo visitante cambia de rol sin perder lo que hizo en su copia.
+export async function changeDemoRole(db, user, admin) {
+  if (!user.isDemo || !user.expiresAt || !user.email.startsWith("invitado-"))
+    fail(403, "Solo se cambia de rol en una demostración.");
+  return db.user.update({
+    where: { id: user.id },
+    data: {
+      accountRole: admin ? "ADMIN" : "USER",
+      name: visitorName(admin),
+    },
+  });
+}
+
 const unusable = () => hashPassword(randomBytes(32).toString("base64url"));
 
 export async function ensureDemoPeople(db) {
@@ -312,6 +337,7 @@ export const createDemoBoard = (tx, template, options) =>
 export async function purgeSandboxes(db) {
   const gone = { isDemo: true, expiresAt: { lt: new Date() } };
   await db.$transaction([
+    db.adminEvent.deleteMany({ where: { actor: gone } }),
     db.board.deleteMany({
       where: {
         AND: [
@@ -327,8 +353,8 @@ export async function purgeSandboxes(db) {
 // Cada visitante recibe su propia copia: puede editar todo sin afectar a otros.
 export async function createSandbox(db, { admin = false } = {}) {
   const now = new Date();
-  const [live, expired, team, passwordHash] = await Promise.all([
-    db.user.count({ where: { expiresAt: { gte: now } } }),
+  const [live, expired, , passwordHash] = await Promise.all([
+    db.user.count({ where: { ...isVisitor, expiresAt: { gte: now } } }),
     db.user.count({ where: { isDemo: true, expiresAt: { lt: now } } }),
     ensureDemoPeople(db),
     unusable(),
@@ -337,18 +363,31 @@ export async function createSandbox(db, { admin = false } = {}) {
   // Con el cupo lleno se rechaza al nuevo: nadie pierde un espacio vigente.
   if (live >= maxSandboxes) fail(503, unavailable);
   const id = randomUUID();
+  const code = id.slice(-12);
+  const expiresAt = new Date(Date.now() + sandboxHours * HOUR);
+  const own = people.map((person) => ({ ...person, id: randomUUID() }));
+  const team = Object.fromEntries(own.map((person) => [person.key, person.id]));
   return db.$transaction(
     async (tx) => {
+      await tx.user.createMany({
+        data: own.map(({ key, ...person }) => ({
+          ...person,
+          email: `${key}-${code}@${domain}`,
+          passwordHash,
+          isDemo: true,
+          expiresAt,
+        })),
+      });
       const user = await tx.user.create({
         data: {
           id,
-          name: admin ? "Administración (demo)" : "Invitado",
-          email: `invitado-${id.slice(-12)}@demo.taskflow.example`,
+          name: visitorName(admin),
+          email: visitorEmail(code),
           passwordHash,
           accountRole: admin ? "ADMIN" : "USER",
           isDemo: true,
           lastLoginAt: new Date(),
-          expiresAt: new Date(Date.now() + sandboxHours * HOUR),
+          expiresAt,
         },
       });
       const [launch, support] = demoBoards;

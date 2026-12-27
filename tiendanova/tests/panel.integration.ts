@@ -13,6 +13,7 @@ import {
 } from "../src/lib/commerce";
 import {
   createPractice,
+  createTemporary,
   deleteUser,
   ensureSamples,
   purgeTemporary,
@@ -277,18 +278,153 @@ describe.skipIf(!hasTestDatabase)("panel y demo en PostgreSQL", () => {
     // Deja las fechas como estaban para no afectar otras pruebas.
     await db.$executeRaw`UPDATE "Order" o SET "createdAt" = o."createdAt" - interval '10 days' FROM "User" u WHERE u.id = o."userId" AND u.sample`;
     await db.$executeRaw`UPDATE "OrderEvent" e SET "createdAt" = e."createdAt" - interval '10 days' FROM "Order" o JOIN "User" u ON u.id = o."userId" WHERE e."orderId" = o.id AND u.sample`;
+    await db.$executeRaw`UPDATE "ReturnRequest" r SET "requestedAt" = r."requestedAt" - interval '10 days' FROM "User" u WHERE u.id = r."userId" AND u.sample`;
+  });
+
+  it("una compra de demostración no gasta el stock de la tienda ni lo repone de más", async () => {
+    const [demo, real, late] = [
+      await person({ temporary: true }),
+      await person(),
+      await person(),
+    ];
+    const last = await item(1);
+    const order = await buy(demo, last.id);
+    const returned = await buy(demo, last.id);
+    expect(order.status).toBe("PAID");
+    expect(await stockOf(last.id)).toBe(1);
+
+    await cancelOrder(db, { userId: demo.id }, order.id);
+    await advanceOrder(db, {}, { id: returned.id, expected: "PAID" });
+    await advanceOrder(db, {}, { id: returned.id, expected: "SHIPPED" });
+    const request = await requestReturn(
+      db,
+      demo.id,
+      returned.id,
+      "No era lo que esperaba.",
+    );
+    await resolveReturn(db, {}, request.id, "APPROVED", "");
+    expect(await stockOf(last.id)).toBe(1);
+    expect(
+      await db.stockMovement.count({ where: { productId: last.id } }),
+    ).toBe(0);
+
+    // La última unidad sigue siendo una sola para las cuentas reales.
+    const results = await Promise.allSettled([
+      buy(real, last.id),
+      buy(late, last.id),
+      buy(demo, last.id),
+    ]);
+    expect(
+      results.slice(0, 2).filter(({ status }) => status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(await stockOf(last.id)).toBe(0);
+    await db.cartItem.deleteMany({ where: { userId: demo.id } });
+    await expect(buy(demo, last.id)).rejects.toThrow("Ya no quedan 1 unidades");
+  });
+
+  it("una compra de demostración respeta el stock de cada variante", async () => {
+    const demo = await person({ temporary: true });
+    const product = await item(0);
+    const variant = await db.productVariant.create({
+      data: {
+        productId: product.id,
+        name: "Roja",
+        sku: randomUUID(),
+        stock: 1,
+      },
+    });
+    const line = { userId: demo.id, productId: product.id };
+    const pay = (quantity: number) =>
+      db.cartItem
+        .create({ data: { ...line, variantId: variant.id, quantity } })
+        .then(() =>
+          placeOrder(db, demo.id, {
+            key: randomUUID(),
+            addressId: demo.addressId,
+            payment: "approve",
+          }),
+        );
+    await expect(pay(2)).rejects.toThrow("Ya no quedan 2");
+    await db.cartItem.deleteMany({ where: line });
+    await pay(1);
+    expect(
+      (await db.productVariant.findUniqueOrThrow({ where: { id: variant.id } }))
+        .stock,
+    ).toBe(1);
+  });
+
+  it("los productos privados de la demostración sí descuentan y reponen", async () => {
+    const demo = await person({ temporary: true });
+    const own = await item(3, { ownerId: demo.id });
+    const order = await buy(demo, own.id);
+    expect(await stockOf(own.id)).toBe(2);
+    await cancelOrder(db, { userId: demo.id }, order.id);
+    expect(await stockOf(own.id)).toBe(3);
+  });
+
+  it("cancelar un pedido de ejemplo no inventa stock", async () => {
+    const items = await db.orderItem.findMany({
+      where: { order: { user: { sample: true } } },
+      select: { tookStock: true },
+    });
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every(({ tookStock }) => !tookStock)).toBe(true);
+  });
+
+  it("no pasa el tope de cuentas temporales ni con ingresos simultáneos", async () => {
+    const active = await db.user.count({
+      where: {
+        temporary: true,
+        createdAt: { gte: new Date(Date.now() - 2 * 86_400_000) },
+      },
+    });
+    const enter = () =>
+      createTemporary(
+        db,
+        { email: `tope-${randomUUID()}@demo.invalid`, passwordHash: "x" },
+        active + 1,
+      );
+    const made = await Promise.all([enter(), enter(), enter()]);
+    const created = made.filter((user) => user !== null);
+    users.push(...created.map(({ id }) => id));
+    expect(created).toHaveLength(1);
+    // Al vencer, una cuenta deja libre su cupo aunque todavía no se borre.
+    await db.user.update({
+      where: { id: created[0].id },
+      data: { createdAt: new Date(Date.now() - 3 * 86_400_000) },
+    });
+    const next = await enter();
+    expect(next).not.toBeNull();
+    users.push(next!.id);
   });
 
   it("borra las cuentas temporales vencidas y solo esas", async () => {
     const old = await person({
       temporary: true,
-      createdAt: new Date(Date.now() - 8 * 86_400_000),
+      createdAt: new Date(Date.now() - 2.1 * 86_400_000),
     });
     const recent = await person({ temporary: true });
     await createPractice(db, old.id);
     await createPractice(db, recent.id);
     await createPractice(db, recent.id);
     expect(await db.product.count({ where: { ownerId: recent.id } })).toBe(1);
+    // La práctica trae las tres tareas del día: despachar, responder y reponer.
+    const orders = await db.order.findMany({
+      where: { userId: recent.id },
+      orderBy: { createdAt: "asc" },
+      include: { returnRequest: true, events: true },
+    });
+    expect(orders.map(({ status }) => status)).toEqual([
+      "RETURN_REQUESTED",
+      "PAID",
+    ]);
+    expect(orders[0].returnRequest?.status).toBe("REQUESTED");
+    expect(orders[0].events).toHaveLength(4);
+    const lamp = await db.product.findFirstOrThrow({
+      where: { ownerId: recent.id },
+    });
+    // Aun si vuelve la unidad devuelta, queda por reponer.
+    expect(lamp.stock + 1).toBeLessThanOrEqual(lamp.minStock);
     await purgeTemporary(db);
     expect(await db.user.count({ where: { id: old.id } })).toBe(0);
     expect(await db.product.count({ where: { ownerId: old.id } })).toBe(0);

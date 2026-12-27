@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "./db";
 import type { Panel } from "./access";
+import { isExpired } from "./samples";
 
 export const currentUser = cache(async () => {
   const session = await auth();
   if (!session?.user?.id) return null;
-  return db.user.findUnique({
+  const user = await db.user.findUnique({
     where: { id: session.user.id },
     select: {
       id: true,
@@ -15,8 +16,11 @@ export const currentUser = cache(async () => {
       email: true,
       role: true,
       temporary: true,
+      createdAt: true,
     },
   });
+  // La cuenta vencida se borra cuando entra otro visitante; deja de servir ya.
+  return user && !isExpired(user) ? user : null;
 });
 
 export async function requireUser(returnTo?: string) {

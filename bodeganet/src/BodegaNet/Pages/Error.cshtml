@@ -4,6 +4,7 @@
     ViewData["Title"] = "Error";
 }
 <section class="mensaje">
+    <partial name="_Vacio" />
     <h1>No se pudo completar la operación</h1>
     <p>Falló algo en el servidor. Si estabas registrando un movimiento, revisa Movimientos antes de repetirlo: puede que no se haya guardado.</p>
     @if (!string.IsNullOrEmpty(Model.IdSolicitud))

@@ -30,9 +30,16 @@ export default async function ReturnsPage() {
       include,
     }),
   ]);
+  // En la demo va primero la propia, que es la que se puede responder.
+  const mine = (request: (typeof open)[number]) =>
+    Number(!panel.demo || request.order.userId === panel.userId);
+  open.sort((a, b) => mine(b) - mine(a));
   return (
     <>
       <h1>Devoluciones</h1>
+      {closed.some(
+        ({ order }) => !panel.demo || order.userId === panel.userId,
+      ) && <span hidden data-hecho="devolucion-respondida" />}
       <h2>Por revisar</h2>
       {open.length ? (
         <ul className="rows">
@@ -46,9 +53,7 @@ export default async function ReturnsPage() {
                 </h3>
                 <p className="muted small">
                   {request.user.name}
-                  {request.user.sample && (
-                    <span className="mark">Ejemplo</span>
-                  )}
+                  {request.user.sample && <span className="mark">Ejemplo</span>}
                   , {money(request.order.total)}, solicitada el{" "}
                   {longDate(request.requestedAt)}
                 </p>
@@ -57,10 +62,7 @@ export default async function ReturnsPage() {
               {!panel.demo || request.order.userId === panel.userId ? (
                 <ReturnDecisionForm requestId={request.id} />
               ) : (
-                <p className="muted small">
-                  De ejemplo. Entrega un pedido tuyo y pide su devolución desde
-                  «Mi cuenta» para responder una.
-                </p>
+                <p className="muted small">De ejemplo: solo se mira.</p>
               )}
             </li>
           ))}

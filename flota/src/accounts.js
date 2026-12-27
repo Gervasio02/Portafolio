@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const auth = require('./auth');
 const mail = require('./mail');
 const { origin, validEmail } = require('./config');
+const { temporal } = require('../public/js/borrador-cotizacion');
 
 const bad = (status, message) => Object.assign(new Error(message), { status });
 const normalizeEmail = (email) => typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -27,7 +28,14 @@ function init(db) {
     CREATE INDEX IF NOT EXISTS ix_enlaces_expira ON enlaces_cuenta(expira);
     CREATE TABLE IF NOT EXISTS limites_cuenta (clave TEXT PRIMARY KEY, cuenta INTEGER NOT NULL, expira INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS ix_limites_expira ON limites_cuenta(expira);
+    UPDATE usuarios SET registro_pendiente=0
+      WHERE rol IN ('lector','editor') AND activo=1 AND email_verificado=1 AND registro_pendiente=1
+      AND alta_manual=0 AND password_hash<>'' AND usuario LIKE 'web-%' AND length(usuario)=24
+      AND substr(usuario,5) NOT GLOB '*[^a-f0-9]*';
   `);
+  if (!db.prepare('PRAGMA table_info(enlaces_cuenta)').all().some(column => column.name === 'borrador_cotizacion')) {
+    db.exec('ALTER TABLE enlaces_cuenta ADD COLUMN borrador_cotizacion TEXT');
+  }
 }
 
 function limit(db, group, key, max, minutes) {
@@ -47,22 +55,25 @@ function emailFor(db, value, id = -1) {
   return email;
 }
 
-async function sendLink(db, user, kind) {
+function draftOnLink(serialized) {
+  try { return temporal(JSON.parse(serialized)); } catch { return null; }
+}
+
+async function sendLink(db, user, kind, draft) {
   if (!mail.configured) throw bad(503, 'El servicio de correo aún no está configurado.');
   if (!user.activo || !user.email) throw bad(400, 'La cuenta debe estar activa y tener un correo.');
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenHash = hash(token);
   const now = Date.now();
   db.prepare('DELETE FROM enlaces_cuenta WHERE expira <= ?').run(now);
-  db.prepare('INSERT INTO enlaces_cuenta VALUES (?,?,?,?,?)').run(tokenHash, user.id, kind, user.email, now + ttl[kind]);
-  const verb = { registro: 'Verifique su correo y cree su cuenta', activar: 'Active su cuenta', recuperar: 'Recupere su contraseña', cambiar: 'Confirme el cambio de contraseña' }[kind];
+  const previous = kind === 'registro' && !draft
+    ? db.prepare("SELECT borrador_cotizacion FROM enlaces_cuenta WHERE usuario_id=? AND tipo='registro' AND borrador_cotizacion IS NOT NULL ORDER BY expira DESC LIMIT 1").get(user.id)
+    : null;
+  const selection = kind === 'registro' ? temporal(draft) || draftOnLink(previous?.borrador_cotizacion) : null;
+  db.prepare('INSERT INTO enlaces_cuenta (token_hash,usuario_id,tipo,email,expira,borrador_cotizacion) VALUES (?,?,?,?,?,?)')
+    .run(tokenHash, user.id, kind, user.email, now + ttl[kind], selection ? JSON.stringify(selection) : null);
   try {
-    const description = kind === 'registro' ? 'Verifique su correo para completar el registro y enviar su solicitud de acceso.' :
-      verb + ' en el portal Control de Flota. Abra el enlace de un solo uso y elija su contraseña.';
-    await mail.send(user.email, verb + ' · Control de Flota',
-      description + '\n\n' +
-      origin + '/acceso#' + kind + '=' + token + '\n\nEl enlace vence en ' +
-      (['registro','activar'].includes(kind) ? '24 horas' : '30 minutos') + '. Si no reconoce esta solicitud, puede ignorar el correo.');
+    await mail.send(user.email, kind, { url:origin + '/acceso#' + kind + '=' + token });
   } catch (error) {
     db.prepare('DELETE FROM enlaces_cuenta WHERE token_hash = ?').run(tokenHash);
     throw error;
@@ -73,28 +84,31 @@ async function sendLink(db, user, kind) {
 function manualLink(db, id) {
   const token = crypto.randomBytes(32).toString('base64url');
   db.prepare("DELETE FROM enlaces_cuenta WHERE usuario_id = ?").run(id);
-  db.prepare("INSERT INTO enlaces_cuenta VALUES (?,?,'alta_manual','',?)").run(hash(token), id, Date.now() + ttl.activar);
+  db.prepare("INSERT INTO enlaces_cuenta (token_hash,usuario_id,tipo,email,expira) VALUES (?,?,'alta_manual','',?)").run(hash(token), id, Date.now() + ttl.activar);
   return origin + '/acceso#alta=' + token;
 }
 
 
 function requestRegistration(db, body) {
   if (!mail.configured) throw bad(503, 'El registro por correo no está disponible en este momento.');
+  if (body.perfil !== undefined && body.perfil !== 'lector') throw bad(400, 'El registro público es para cuentas de cliente.');
   const email = normalizeEmail(body.email);
   if (!validEmail(email)) throw bad(400, 'Ingrese un correo válido.');
+  const draft = temporal(body.borrador);
   if (!limit(db, 'registro-email', email, 3, 30)) return { mensaje: registrationMessage };
   setImmediate(async () => {
     try {
       const existing = db.prepare('SELECT * FROM usuarios WHERE email = ? COLLATE NOCASE').get(email);
       if (existing) {
-        if (existing.activo && existing.registro_pendiente && !existing.email_verificado) await sendLink(db, existing, 'registro');
+        if (existing.activo && existing.registro_pendiente && !existing.email_verificado &&
+            !existing.alta_manual && /^web-[a-f0-9]{20}$/.test(existing.usuario)) await sendLink(db, existing, 'registro', draft);
         return;
       }
       if (!limit(db, 'registro-global', 'portal', 60, 60)) return;
       db.prepare("DELETE FROM usuarios WHERE registro_pendiente = 1 AND alta_manual = 0 AND email_verificado = 0 AND creado_en < datetime('now','localtime','-7 days') AND id NOT IN (SELECT usuario_id FROM enlaces_cuenta WHERE expira > ?)").run(Date.now());
       const alias = 'web-' + crypto.randomBytes(10).toString('hex');
       const account = db.prepare("INSERT INTO usuarios (usuario,nombre,rol,password_hash,email,registro_pendiente) VALUES (?,'Registro web','lector','',?,1) ON CONFLICT DO NOTHING RETURNING *").get(alias, email);
-      if (account) await sendLink(db, account, 'registro');
+      if (account) await sendLink(db, account, 'registro', draft);
     } catch (error) {
       if (!error.status) console.error('Error al preparar el registro:', error.code || error.name);
     }
@@ -107,11 +121,15 @@ function requestReset(db, body) {
   const email = normalizeEmail(body.email);
   const allowedEmail = validEmail(email) && limit(db, 'recuperar-email', email, 3, 30);
   if (allowedEmail) setImmediate(async () => {
-    const user = db.prepare('SELECT * FROM usuarios WHERE email = ? COLLATE NOCASE AND activo = 1').get(email);
-    if (user && (user.email_verificado || (user.rol !== 'admin' && !user.alta_manual &&
-        !db.prepare("SELECT 1 FROM enlaces_cuenta WHERE usuario_id = ? AND tipo = 'alta_manual'").get(user.id)))) {
-      const kind = user.email_verificado ? 'recuperar' : user.registro_pendiente && !user.password_hash ? 'registro' : 'activar';
-      await sendLink(db, user, kind).catch(() => {});
+    try {
+      const user = db.prepare('SELECT * FROM usuarios WHERE email = ? COLLATE NOCASE AND activo = 1').get(email);
+      if (user && (user.email_verificado || (user.rol !== 'admin' && !user.alta_manual &&
+          !db.prepare("SELECT 1 FROM enlaces_cuenta WHERE usuario_id = ? AND tipo = 'alta_manual'").get(user.id)))) {
+        const kind = user.email_verificado ? 'recuperar' : user.registro_pendiente && !user.password_hash ? 'registro' : 'activar';
+        await sendLink(db, user, kind).catch(() => {});
+      }
+    } catch (error) {
+      console.error('Error al preparar la recuperación:', error.code || error.name);
     }
   });
   return { mensaje: resetMessage };
@@ -120,7 +138,7 @@ function requestReset(db, body) {
 async function requestChange(db, user, body) {
   if (!limit(db, 'cambiar', user.id, 5, 15)) throw bad(429, 'Espere antes de volver a intentarlo.');
   const account = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(user.id);
-  if (!await auth.verifyPassword(body.actual, account.password_hash)) throw bad(400, 'La contraseña actual no es correcta.');
+  if (!(await auth.verifyPasswordAsync(body.actual, account.password_hash))) throw bad(400, 'La contraseña actual no es correcta.');
   if (!mail.configured || !account.email_verificado) {
     if (body.nueva !== body.repetir) throw bad(400, 'Las contraseñas no coinciden.');
     const error = auth.validarPassword(body.nueva);
@@ -134,7 +152,7 @@ async function requestChange(db, user, body) {
 }
 
 async function guardarPassword(db, { id, password_hash: anterior }, actor, nueva) {
-  const passwordHash = await auth.hashPassword(nueva);
+  const passwordHash = await auth.hashPasswordAsync(nueva);
   db.exec('BEGIN IMMEDIATE');
   try {
     // Mientras se calculaba, otra petición pudo cambiar la clave: la que ya se comprobó dejó de valer.
@@ -154,28 +172,30 @@ async function complete(db, body) {
   if (body.nueva !== body.repetir) throw bad(400, 'Las contraseñas no coinciden.');
   const error = auth.validarPassword(body.nueva);
   if (error) throw bad(400, error);
-  const token = db.prepare(`SELECT l.*, u.usuario, u.password_hash, u.email_verificado, u.registro_pendiente FROM enlaces_cuenta l
+  const token = db.prepare(`SELECT l.*, u.usuario, u.rol, u.password_hash, u.email_verificado, u.registro_pendiente FROM enlaces_cuenta l
     JOIN usuarios u ON u.id = l.usuario_id WHERE l.token_hash = ? AND l.expira > ?
     AND u.activo = 1 AND ((l.tipo = 'alta_manual' AND (u.alta_manual = 1 OR u.registro_pendiente = 0)) OR
       (l.tipo <> 'alta_manual' AND u.email = l.email))`).get(hash(body.token), Date.now());
   if (!token || token.tipo !== body.tipo) throw bad(400, invalidLink);
   let nombre = null;
   if (token.tipo === 'registro') {
-    if (!token.registro_pendiente || token.email_verificado) throw bad(400, invalidLink);
+    if (!token.registro_pendiente || token.email_verificado || token.rol === 'admin' ||
+        !/^web-[a-f0-9]{20}$/.test(token.usuario)) throw bad(400, invalidLink);
     nombre = typeof body.nombre === 'string' ? body.nombre.trim() : '';
     if (nombre.length < 2 || nombre.length > 120 || /[\u0000-\u001f\u007f]/.test(nombre)) {
       throw bad(400, 'Ingrese un nombre de 2 a 120 caracteres.');
     }
   }
-  if (await auth.verifyPassword(body.nueva, token.password_hash)) throw bad(400, 'Elija una contraseña distinta de la actual.');
-  const passwordHash = await auth.hashPassword(body.nueva);
+  if (await auth.verifyPasswordAsync(body.nueva, token.password_hash)) throw bad(400, 'Elija una contraseña distinta de la actual.');
+  const passwordHash = await auth.hashPasswordAsync(body.nueva);
   db.exec('BEGIN IMMEDIATE');
   try {
     if (!db.prepare('DELETE FROM enlaces_cuenta WHERE token_hash = ? AND expira > ?').run(token.token_hash, Date.now()).changes) throw bad(400, invalidLink);
     if (token.tipo === 'alta_manual') {
       db.prepare('UPDATE usuarios SET password_hash = ?, alta_manual = 1 WHERE id = ?').run(passwordHash, token.usuario_id);
     } else {
-      db.prepare('UPDATE usuarios SET password_hash = ?, email_verificado = 1, nombre = COALESCE(?, nombre) WHERE id = ?').run(passwordHash, nombre, token.usuario_id);
+      db.prepare("UPDATE usuarios SET password_hash = ?, email_verificado = 1, nombre = COALESCE(?, nombre), registro_pendiente = CASE WHEN ? = 'registro' THEN 0 ELSE registro_pendiente END, rol = CASE WHEN ? = 'registro' THEN 'lector' ELSE rol END WHERE id = ?")
+        .run(passwordHash, nombre, token.tipo, token.tipo, token.usuario_id);
     }
     db.prepare('DELETE FROM enlaces_cuenta WHERE usuario_id = ?').run(token.usuario_id);
     db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').run(token.usuario_id);
@@ -187,15 +207,17 @@ async function complete(db, body) {
     db.exec('ROLLBACK');
     throw error;
   }
-  if (token.tipo === 'registro') return { mensaje: 'Su correo ya está verificado. Un administrador debe aprobar su cuenta antes de que pueda entrar. Le avisaremos por correo al aprobarla.', codigo: 'APROBACION_PENDIENTE' };
+  if (token.tipo === 'registro') {
+    const draft = draftOnLink(token.borrador_cotizacion);
+    return { mensaje: 'Su correo ya está verificado. Ya puede iniciar sesión.', ...(draft ? { borrador:draft } : {}) };
+  }
   if (token.tipo === 'alta_manual') return token.registro_pendiente
     ? { mensaje: 'Su contraseña se guardó. Un administrador debe aprobar su cuenta antes de que pueda entrar.', codigo: 'APROBACION_PENDIENTE' }
     : { mensaje: 'Ya puede iniciar sesión con su nombre de usuario.' };
   if (token.tipo === 'activar' && token.registro_pendiente) {
     return { mensaje: 'Su correo ya está verificado y su contraseña se guardó. Un administrador debe aprobar su cuenta para que pueda entrar.', codigo: 'APROBACION_PENDIENTE' };
   }
-  void mail.send(token.email, 'Contraseña actualizada · Control de Flota',
-    'La contraseña de su cuenta se actualizó y las sesiones anteriores se cerraron. Si no reconoce esta acción, contacte al administrador.').catch(() => {});
+  void mail.send(token.email, 'actualizada').catch(() => {});
   return { mensaje: token.registro_pendiente ? 'Su contraseña se guardó. Para entrar, todavía debe esperar la aprobación de un administrador.' : 'Contraseña guardada. Ya puede iniciar sesión.' };
 }
 

@@ -1,27 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { OperationsPanel } from "./OperationsPanel.jsx";
 import { useLiveRefresh } from "./live.js";
-import {
-  capital,
-  displayDate,
-  dueState,
-  plural,
-  priorities,
-  roles,
-} from "./ui.jsx";
+import { capital, displayDate, dueState, plural, roles } from "./ui.jsx";
 import "./control.css";
 
-const stages = [
-  ["todo", "Por hacer"],
-  ["doing", "En progreso"],
-  ["done", "Hecho"],
-];
-const levels = [
-  ["high", "Alta"],
-  ["medium", "Media"],
-  ["low", "Baja"],
-];
 const displayTime = (date) =>
   new Intl.DateTimeFormat("es-CL", {
     hour: "2-digit",
@@ -30,41 +13,70 @@ const displayTime = (date) =>
     hourCycle: "h23",
   }).format(new Date(date));
 
-function Distribution({ title, kind, items, values, total }) {
+// El tablero dice quién tiene cada tarjeta atrasada; el resumen, no.
+function useOwners(api, cards, revision) {
+  const [owners, setOwners] = useState({});
+  const ids = cards.map(({ id }) => id).join();
+  const boards = [...new Set(cards.map(({ boardId }) => boardId))].join();
+  useEffect(() => {
+    if (!boards) return;
+    const controller = new AbortController();
+    void Promise.allSettled(
+      boards
+        .split(",")
+        .map((id) =>
+          api.request(`/boards/${id}`, { signal: controller.signal }),
+        ),
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      setOwners(
+        Object.fromEntries(
+          results
+            .filter(({ value }) => Array.isArray(value?.members))
+            .flatMap(({ value }) =>
+              value.columns.flatMap((column) =>
+                column.cards.map((card) => [
+                  card.id,
+                  value.members.find(({ id }) => id === card.assigneeId)
+                    ?.name ?? "Sin responsable",
+                ]),
+              ),
+            ),
+        ),
+      );
+    });
+    return () => controller.abort();
+  }, [ids, boards, revision]);
+  return owners;
+}
+
+function Paper({ card, owner, open, late }) {
+  const nobody = owner === "Sin responsable";
   return (
-    <section className="panel">
-      <h2>{title}</h2>
-      <div className="distribution" aria-hidden="true">
-        {items.map(([key]) => (
-          <span
-            key={key}
-            className={`${kind}-${key}`}
-            style={{ flexGrow: values[key] }}
-          />
-        ))}
-      </div>
-      <dl className="legend">
-        {items.map(([key, label]) => (
-          <div key={key}>
-            <dt>
-              <span className={`${kind}-${key}`} />
-              {label}
-            </dt>
-            <dd>
-              {values[key].toLocaleString("es-CL")}
-              <small>
-                {total ? Math.round((values[key] * 100) / total) : 0} %
-              </small>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <li>
+      <button
+        type="button"
+        className={`papel${late ? " atrasada" : ""}`}
+        data-guia={late && nobody ? "sin-dueno" : undefined}
+        onClick={() => open(card.boardId, card.id)}
+      >
+        <strong>{card.title}</strong>
+        {late && (
+          <time dateTime={card.dueAt} title={displayDate(card.dueAt)}>
+            {dueState(card.dueAt).text}
+          </time>
+        )}
+        {owner && (
+          <span className={`quien${nobody ? " nadie" : ""}`}>{owner}</span>
+        )}
+      </button>
+    </li>
   );
 }
 
-// La semana de entregas: lo atrasado a la izquierda y los siete días que vienen.
-function Week({ data, openBoard }) {
+// La semana entera en la pizarra. Lo atrasado queda pegado en el borde de hoy
+// y no se va hasta que alguien lo termina o le cambia la fecha.
+function Week({ data, owners, openBoard }) {
   const start = Date.parse(`${data.asOfDate}T00:00:00Z`);
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(start + index * 86400000);
@@ -86,31 +98,60 @@ function Week({ data, openBoard }) {
       cards: data.upcomingCards.filter((card) => card.dueAt === key),
     };
   });
+  const late = data.overdueCards;
+  // Los días libres se angostan para que los ocupados se lean sin cortes.
+  const widths = [
+    late.length ? "minmax(0, 1.5fr)" : "minmax(0, 0.95fr)",
+    ...days.map(({ cards }, index) =>
+      cards.length || !index
+        ? `minmax(0, ${index ? 1.1 : 1.35}fr)`
+        : "minmax(0, 0.72fr)",
+    ),
+  ].join(" ");
   return (
-    <section className="week" aria-labelledby="week-title">
-      <h2 id="week-title">Entregas de la semana</h2>
-      <ol>
+    <section className="week" aria-label="Entregas de la semana">
+      <ol style={{ "--dias": widths }}>
+        <li className={`atrasadas${late.length ? "" : " is-free"}`}>
+          <h2>Atrasado</h2>
+          {late.length ? (
+            <ul>
+              {late.map((card) => (
+                <Paper
+                  key={card.id}
+                  card={card}
+                  owner={owners[card.id]}
+                  open={openBoard}
+                  late
+                />
+              ))}
+            </ul>
+          ) : (
+            <p>No hay tarjetas abiertas con fecha vencida.</p>
+          )}
+          {data.totals.overdue > late.length && (
+            <p className="hint">
+              Se muestran las {late.length} más antiguas de{" "}
+              {data.totals.overdue}.
+            </p>
+          )}
+        </li>
         {days.map((day, index) => (
           <li
             key={day.key}
             className={`${index === 0 ? "is-today" : ""}${day.cards.length ? "" : " is-free"}`}
           >
-            <h3>
+            <h2>
               {day.label} <span>{day.number}</span>
-            </h3>
+            </h2>
             {day.cards.length ? (
               <ul>
                 {day.cards.map((card) => (
-                  <li key={card.id}>
-                    <button
-                      type="button"
-                      className={`tab-${card.priority.toLowerCase()}`}
-                      onClick={() => openBoard(card.boardId, card.id)}
-                    >
-                      <strong>{card.title}</strong>
-                      <span>{card.assignee ?? "Sin responsable"}</span>
-                    </button>
-                  </li>
+                  <Paper
+                    key={card.id}
+                    card={card}
+                    owner={card.assignee ?? "Sin responsable"}
+                    open={openBoard}
+                  />
                 ))}
               </ul>
             ) : (
@@ -161,11 +202,16 @@ export function ControlCenter({
   );
 
   const late = data?.totals.overdue ?? 0;
+  const owners = useOwners(
+    api,
+    data?.overdueCards ?? [],
+    `${revision}-${manual}`,
+  );
   return (
     <div className="control-center">
       <header className="page-head">
         <div>
-          <h1>Centro de control</h1>
+          <h1>La semana</h1>
           {data && (
             <p>
               {late
@@ -221,106 +267,52 @@ export function ControlCenter({
               asOfDate: data.asOf.slice(0, 10),
               ...data,
             }}
+            owners={owners}
             openBoard={openBoard}
           />
-          <div className="control-grid">
-            <section className="panel late-panel">
-              <h2>
-                Tarjetas atrasadas
-                {late > 0 && <span className="flag flag-late">{late}</span>}
-              </h2>
-              {data.overdueCards.length ? (
-                <ul className="work-list">
-                  {data.overdueCards.map((card) => (
-                    <li key={card.id}>
-                      <div>
-                        <strong>{card.title}</strong>
-                        <span>
-                          {card.boardTitle}, {card.columnTitle.toLowerCase()}.
-                          Prioridad {priorities[card.priority].toLowerCase()}
-                        </span>
-                      </div>
-                      <time
-                        dateTime={card.dueAt}
-                        title={displayDate(card.dueAt)}
-                      >
-                        {dueState(card.dueAt).text}
-                      </time>
-                      <button
-                        type="button"
-                        className="button secondary"
-                        aria-label={`Abrir tarjeta ${card.title}`}
-                        onClick={() => openBoard(card.boardId, card.id)}
-                      >
-                        Abrir
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">
-                  No hay tarjetas abiertas con fecha vencida.
-                </p>
-              )}
-              {late > data.overdueCards.length && (
-                <p className="hint">
-                  Se muestran las {data.overdueCards.length} más antiguas de{" "}
-                  {late}.
-                </p>
-              )}
-            </section>
-            <OperationsPanel
-              api={api}
-              openBoard={openBoard}
-              revision={revision}
-              readOnly={readOnly}
-            />
-            <section className="panel wide">
-              <h2>Avance por tablero</h2>
-              <ul className="board-overview">
-                {data.boards.map((board) => (
-                  <li key={board.id}>
-                    <div>
-                      <h3>{board.title}</h3>
-                      <p>{board.objective || "Sin objetivo definido."}</p>
-                    </div>
-                    <div className="overview-progress">
-                      <progress
-                        aria-label={`Avance de ${board.title}`}
-                        max="100"
-                        value={board.progress}
-                      />
-                      <span>
-                        {board.done} de {board.total} terminadas, tu rol es{" "}
-                        {roles[board.role].toLowerCase()}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => openBoard(board.id)}
-                    >
-                      Abrir tablero
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <Distribution
-              title={`Estado de ${plural(data.totals.cards, "tarjeta", "tarjetas")}`}
-              kind="stage"
-              items={stages}
-              values={data.status}
-              total={data.totals.cards}
-            />
-            <Distribution
-              title="Prioridades"
-              kind="level"
-              items={levels}
-              values={data.priority}
-              total={data.totals.cards}
-            />
-          </div>
+          <OperationsPanel
+            api={api}
+            openBoard={openBoard}
+            revision={revision}
+            readOnly={readOnly}
+          />
+          <section className="franja">
+            <h2>Tableros</h2>
+            <ul className="board-overview">
+              {data.boards.map((board) => (
+                <li key={board.id}>
+                  <div>
+                    <h3>{board.title}</h3>
+                    <p>{board.objective || "Sin objetivo definido."}</p>
+                  </div>
+                  <div className="overview-progress">
+                    <progress
+                      aria-label={`Avance de ${board.title}`}
+                      max="100"
+                      value={board.progress}
+                    />
+                    <span>
+                      {board.done} de {board.total} terminadas, tu rol es{" "}
+                      {roles[board.role].toLowerCase()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => openBoard(board.id)}
+                  >
+                    Abrir tablero
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">
+              En total, {data.status.todo} por hacer, {data.status.doing} en
+              progreso y {plural(data.status.done, "hecha", "hechas")}. Por
+              prioridad, {data.priority.high} alta, {data.priority.medium} media
+              y {data.priority.low} baja.
+            </p>
+          </section>
           <p className="hint">
             Datos de las {displayTime(data.asOf)}. Se actualizan solos. Lo que
             vence hoy todavía no cuenta como atrasado.

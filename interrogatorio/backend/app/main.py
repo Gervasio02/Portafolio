@@ -57,6 +57,8 @@ MAX_OPEN_GAMES = 30
 MAX_BODY = 32 * 1024
 MAX_SEED = 2**62
 registering = Lock()
+# Su clave es pública: con una cuenta real, cualquiera vería los casos de quien entre.
+RESERVADO = "observador"
 
 migrar(engine)
 borrar_invitados_vencidos(engine)
@@ -370,7 +372,7 @@ def register(
 ):
     taken = HTTPException(409, "Ese nombre ya está en uso. Elige otro o inicia sesión")
     same = select(User.id).where(func.lower(User.username) == data.username.lower())
-    if session.scalar(same):
+    if data.username.lower() == RESERVADO or session.scalar(same):
         raise taken
     user = User(username=data.username, password_hash=hash_password(data.password))
     # Sin distinguir mayúsculas, y de a uno para que «Ana» y «ana» no entren a la

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, type Report } from "../api";
-import { hourLabel, price, shiftDate, today } from "../format";
+import { courtLabel, hourLabel, price, shiftDate, today } from "../format";
 import { ErrorNote } from "../ui";
 
 export function ReportTab() {
@@ -91,7 +91,7 @@ export function ReportTab() {
                   <tbody>
                     {data.courts.map((court) => (
                       <tr key={court.id}>
-                        <td>{court.name}</td>
+                        <td>{courtLabel(court.name)}</td>
                         <td>{court.bookings}</td>
                         <td>{price(court.amount)}</td>
                       </tr>

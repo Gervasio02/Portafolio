@@ -16,7 +16,8 @@ export const metadata: Metadata = {
 };
 const returnNames = {
   REQUESTED: "La tienda está revisando tu solicitud.",
-  APPROVED: "La tienda aprobó la devolución. No hay reembolso: el pago era simulado.",
+  APPROVED:
+    "La tienda aprobó la devolución. No hay reembolso: el pago era simulado.",
   REJECTED: "La tienda rechazó la devolución.",
 };
 
@@ -35,7 +36,9 @@ export default async function OrderPage({
   const order = await db.order.findFirst({
     where: { id, userId: user.id },
     include: {
-      items: true,
+      items: {
+        include: { product: { select: { slug: true, images: true } } },
+      },
       returnRequest: true,
       events: { orderBy: { createdAt: "asc" } },
     },
@@ -44,7 +47,7 @@ export default async function OrderPage({
   const deadline = returnDeadline(order);
   const request = order.returnRequest;
   return (
-    <section className="wrap page">
+    <section className="wrap page sheet">
       <nav aria-label="Ruta" className="crumbs">
         <Link href="/cuenta">Mi cuenta</Link>
       </nav>
@@ -62,7 +65,7 @@ export default async function OrderPage({
           {statusNames[order.status]}
         </span>
       </div>
-      <div className="split">
+      <div className="split torn">
         <div className="stack loose">
           <OrderTimeline status={order.status} events={order.events} />
           {(order.carrier || order.trackingCode) && (
@@ -109,6 +112,12 @@ export default async function OrderPage({
         </div>
         <OrderItems order={order} />
       </div>
+      <span
+        hidden
+        data-hecho={
+          confirmado === "1" ? "pedido-pagado" : "pedido-pagado pedido-seguido"
+        }
+      />
     </section>
   );
 }

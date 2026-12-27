@@ -1,9 +1,8 @@
 // Usuarios, sesiones, roles y registro de actividad. Solo módulos nativos de Node.
 const crypto = require('node:crypto');
-const { promisify } = require('node:util');
 const { production } = require('./config');
 
-const ROLES = { admin: 'Administrador', editor: 'Operador', lector: 'Consulta' };
+const ROLES = { admin: 'Administrador', editor: 'Vendedor', lector: 'Cliente' };
 // Qué puede hacer cada rol
 const PERMISOS = {
   admin: ['ver', 'editar', 'eliminar', 'admin'],
@@ -15,36 +14,45 @@ const inactividad = 45 * 60 * 1000;
 const cookieName = production ? '__Host-sid' : 'sid';
 const options = { N: 32768, r: 8, p: 3, maxmem: 96 * 1024 * 1024 };
 
-const scrypt = promisify(crypto.scrypt);
-
-// Ejecuta pocas tareas a la vez y deja esperando una cantidad acotada.
-function crearTurnos(simultaneas, enEspera) {
-  let activas = 0;
-  const cola = [];
-  return async (tarea) => {
-    if (activas < simultaneas) activas++;
-    else if (cola.length < enEspera) await new Promise((r) => cola.push(r)); // quien termina cede su lugar
-    else throw Object.assign(new Error('Hay muchas personas intentando entrar en este momento. Espere unos segundos y vuelva a intentarlo.'), { status: 503, codigo: 'ACCESO_OCUPADO' });
-    try { return await tarea(); }
-    finally { const siguiente = cola.shift(); if (siguiente) siguiente(); else activas--; }
-  };
-}
-// scrypt usa 32 MB y bastante CPU por cálculo: va fuera del hilo principal, de a dos.
-const turno = crearTurnos(2, 16);
-
-async function hashPassword(pw) {
+function hashPassword(pw) {
   const salt = crypto.randomBytes(16);
-  const h = await turno(() => scrypt(pw, salt, 64, options));
+  const h = crypto.scryptSync(pw, salt, 64, options);
   return `scrypt-v2$${salt.toString('hex')}$${h.toString('hex')}`;
 }
-// Resultado al azar con el formato de una clave: ninguna contraseña coincide y
-// comprobarla cuesta lo mismo que una real.
-const claveInutil = () => `scrypt-v2$${crypto.randomBytes(16).toString('hex')}$${crypto.randomBytes(64).toString('hex')}`;
-async function verifyPassword(pw, stored) {
+function verifyPassword(pw, stored) {
   if (typeof pw !== 'string' || pw.length > 200) return false;
   const [alg, s, h] = String(stored || '').split('$');
   if (!['scrypt', 'scrypt-v2'].includes(alg) || !/^[\da-f]{32}$/.test(s) || !/^[\da-f]{128}$/.test(h)) return false;
-  const calc = await turno(() => scrypt(pw, Buffer.from(s, 'hex'), 64, alg === 'scrypt-v2' ? options : {}));
+  const calc = crypto.scryptSync(pw, Buffer.from(s, 'hex'), 64, alg === 'scrypt-v2' ? options : undefined);
+  const hb = Buffer.from(h, 'hex');
+  return hb.length === calc.length && crypto.timingSafeEqual(hb, calc);
+}
+// Versiones asíncronas para las rutas web: scrypt corre en el pool de libuv y no bloquea el catálogo
+// mientras alguien inicia sesión. Se limita la concurrencia (cada cálculo usa ~32 MB).
+// La cola tiene tope: si se llena, se responde 503 en vez de acumular esperas sin límite.
+const MAX_SCRYPT = 2, MAX_ESPERA = 20;
+let enCurso = 0;
+const espera = [];
+async function conTurno(fn) {
+  if (enCurso >= MAX_SCRYPT) {
+    if (espera.length >= MAX_ESPERA) throw Object.assign(new Error('Hay muchos inicios de sesión en curso. Intente nuevamente en unos segundos.'), { status: 503 });
+    await new Promise(ok => espera.push(ok)); // hereda el turno de quien termina: enCurso no cambia
+  } else enCurso++;
+  try { return await fn(); }
+  finally { const siguiente = espera.shift(); if (siguiente) siguiente(); else enCurso--; }
+}
+const scryptAsync = (pw, salt, opts) => conTurno(() => new Promise((ok, mal) =>
+  crypto.scrypt(pw, salt, 64, opts || {}, (e, k) => e ? mal(e) : ok(k))));
+async function hashPasswordAsync(pw) {
+  const salt = crypto.randomBytes(16);
+  const h = await scryptAsync(pw, salt, options);
+  return `scrypt-v2$${salt.toString('hex')}$${h.toString('hex')}`;
+}
+async function verifyPasswordAsync(pw, stored) {
+  if (typeof pw !== 'string' || pw.length > 200) return false;
+  const [alg, s, h] = String(stored || '').split('$');
+  if (!['scrypt', 'scrypt-v2'].includes(alg) || !/^[\da-f]{32}$/.test(s) || !/^[\da-f]{128}$/.test(h)) return false;
+  const calc = await scryptAsync(pw, Buffer.from(s, 'hex'), alg === 'scrypt-v2' ? options : undefined);
   const hb = Buffer.from(h, 'hex');
   return hb.length === calc.length && crypto.timingSafeEqual(hb, calc);
 }
@@ -98,8 +106,6 @@ function cookieFrom(req) {
   }
   return null;
 }
-// Huella del identificador de sesión que trae la petición (o null).
-const tokenDe = (req) => { const t = cookieFrom(req); return t && sha(t); };
 const cookie = (token, maxAgeSec) => `${cookieName}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}${production ? '; Secure' : ''}`;
 
 function crearSesion(db, usuarioId) {
@@ -107,8 +113,9 @@ function crearSesion(db, usuarioId) {
   const now = Date.now();
   db.prepare('DELETE FROM sesiones WHERE expira < ?').run(now);
   db.prepare('INSERT INTO sesiones (token_hash, usuario_id, expira, ultimo_uso) VALUES (?,?,?,?)').run(sha(token), usuarioId, now + SESION_MS, now);
-  db.prepare("UPDATE usuarios SET ultimo_acceso = datetime('now','localtime') WHERE id = ?").run(usuarioId);
-  return cookie(token, SESION_MS / 1000);
+  const primerAcceso = db.prepare("UPDATE usuarios SET ultimo_acceso = datetime('now','localtime') WHERE id = ? AND ultimo_acceso IS NULL").run(usuarioId).changes === 1;
+  if (!primerAcceso) db.prepare("UPDATE usuarios SET ultimo_acceso = datetime('now','localtime') WHERE id = ?").run(usuarioId);
+  return { cookie:cookie(token, SESION_MS / 1000), primerAcceso };
 }
 function usuarioDeSesion(db, req) {
   const token = cookieFrom(req);
@@ -139,6 +146,6 @@ function log(db, user, accion, detalle = null) {
 }
 
 module.exports = {
-  ROLES, PERMISOS, initAuth, hashPassword, claveInutil, crearTurnos, verifyPassword, validarPassword,
-  crearSesion, usuarioDeSesion, cerrarSesion, tokenDe, puede, log,
+  ROLES, PERMISOS, initAuth, hashPassword, verifyPassword, hashPasswordAsync, verifyPasswordAsync, validarPassword,
+  crearSesion, usuarioDeSesion, cerrarSesion, puede, log,
 };

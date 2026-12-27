@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Account } from "./api";
-import { signedIn } from "./session";
+import { demoRole } from "./perfiles";
+import { signedIn, useDemo } from "./session";
 import { ErrorNote, formData } from "./ui";
 
 export function AuthForm({ done }: { done: (account: Account) => void }) {
   const [signUp, setSignUp] = useState(false);
   const [visible, setVisible] = useState(false);
   const cache = useQueryClient();
+  const demo = useDemo();
   const session = useMutation({
     mutationFn: (fields: object) =>
       api<Account>(signUp ? "/auth/register" : "/auth/login", "POST", fields),
@@ -20,11 +22,18 @@ export function AuthForm({ done }: { done: (account: Account) => void }) {
   return (
     <form
       className="stack"
-      onSubmit={(event) =>
-        session.mutate(Object.fromEntries(formData(event).entries()))
-      }
+      onSubmit={(event) => {
+        const fields = Object.fromEntries(formData(event).entries());
+        // Un usuario de demostración nunca llega al ingreso ni al registro
+        // reales. Si la demo está apagada, lo dice el servidor.
+        const role = demoRole(fields.email, fields.password);
+        session.reset();
+        demo.reset();
+        if (role) demo.mutate(role);
+        else session.mutate(fields);
+      }}
     >
-      <h2>{signUp ? "Crea tu cuenta" : "Ingresa a tu cuenta"}</h2>
+      <h2>{signUp ? "Crea tu cuenta" : "Entra con tu cuenta"}</h2>
       {signUp && (
         <label>
           Nombre
@@ -72,9 +81,9 @@ export function AuthForm({ done }: { done: (account: Account) => void }) {
         />
         Mostrar contraseña
       </label>
-      <ErrorNote error={session.error} />
-      <button className="button" disabled={session.isPending}>
-        {session.isPending
+      <ErrorNote error={session.error ?? demo.error} />
+      <button className="button" disabled={session.isPending || demo.isPending}>
+        {session.isPending || demo.isPending
           ? "Un momento…"
           : signUp
             ? "Crear cuenta"
@@ -86,6 +95,7 @@ export function AuthForm({ done }: { done: (account: Account) => void }) {
         onClick={() => {
           setSignUp(!signUp);
           session.reset();
+          demo.reset();
         }}
       >
         {signUp ? "Ya tengo cuenta" : "Crear una cuenta"}

@@ -6,11 +6,11 @@
 }
 <div class="titulo-pagina">
     <h1>Movimientos</h1>
-    @if (User.PuedeMover())
-    {
-        <partial name="_AccionesMovimiento" />
-    }
 </div>
+@if (User.PuedeMover())
+{
+    <partial name="_AccionesMovimiento" />
+}
 <form method="get" class="filtros">
     <div class="campo">
         <label asp-for="ProductoId">Producto</label>
@@ -34,7 +34,7 @@
     </div>
     <div class="acciones">
         <button type="submit" class="boton boton-secundario">Filtrar</button>
-        <button type="submit" class="boton boton-fantasma" name="handler" value="Csv">Exportar CSV</button>
+        <button type="submit" class="boton-texto" data-exportar name="handler" value="Csv">Exportar CSV</button>
     </div>
 </form>
 @if (Model.Desde > Model.Hasta)
@@ -44,6 +44,7 @@
 @if (p.Total == 0)
 {
     <section class="vacio">
+        <partial name="_Vacio" />
         <h2>Ningún movimiento cumple estos filtros</h2>
         <p>Prueba con otro rango de fechas o <a asp-page="/Movimientos/Index">quita los filtros</a>.</p>
     </section>

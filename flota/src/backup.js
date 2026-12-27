@@ -1,7 +1,7 @@
 const { production } = require('./config');
 const { open } = require('./db');
 const { backup, DatabaseSync } = require('node:sqlite');
-const { randomBytes, createCipheriv, createDecipheriv } = require('node:crypto');
+const { randomBytes, createCipheriv, createDecipheriv, createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
@@ -79,6 +79,26 @@ async function run() {
       fs.linkSync(partial, destination);
     });
     console.log('Copia restaurada y verificada en ' + destination);
+    return;
+  }
+  if (first === '--salida-estandar') {
+    // Copia verificada por stdout para cifrarla FUERA del contenedor con una clave pública (age):
+    //   docker compose exec -T flota node src/backup.js --salida-estandar | age -R respaldo.pub > x.db.age
+    // La copia en claro solo existe un momento en una carpeta temporal 700 del volumen. Por stderr sale
+    // "sha256 <hex>" de la base, para comprobar la restauración después de descifrar.
+    if (process.stdout.isTTY) throw new Error('Redirija la salida a age: la copia es binaria.');
+    await withTemp(path.resolve(input || 'backups'), async (temp) => {
+      const partial = path.join(temp, 'flota.db');
+      const db = open();
+      try { await backup(db, partial); } finally { db.close(); }
+      checkSqlite(partial);
+      fs.chmodSync(partial, 0o600);
+      const hash = createHash('sha256');
+      await pipeline(fs.createReadStream(partial), async function* (fuente) {
+        for await (const trozo of fuente) { hash.update(trozo); yield trozo; }
+      }, process.stdout);
+      process.stderr.write('sha256 ' + hash.digest('hex') + '\n');
+    });
     return;
   }
   const key = backupKey(production);

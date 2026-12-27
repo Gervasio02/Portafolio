@@ -7,35 +7,69 @@
     <h1>Entregar productos</h1>
     <a href="/Movimientos">Volver a movimientos</a>
 </div>
-<div class="rejilla-form">
-    <form method="post" class="formulario" novalidate>
+<partial name="_AccionesMovimiento" />
+<div class="mesa">
+    <form method="post" class="hoja" novalidate>
         <input type="hidden" asp-for="OperacionId" />
-        <p class="tenue">Elige el producto y la bodega de donde salen las unidades.</p>
+        <header class="hoja-cabeza">
+            <h2>Hoja de entrega</h2>
+            <p>@Model.Hoy<br />Registra @User.Nombre()</p>
+        </header>
         <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
-        <div class="campo">
-            <label asp-for="Datos.ProductoId"></label>
-            <select asp-for="Datos.ProductoId" asp-items="Model.OpcionesProductos"><option value="">Elige un producto</option></select>
-            <span asp-validation-for="Datos.ProductoId" class="error"></span>
-        </div>
-        <div class="campo">
-            <label asp-for="Datos.BodegaId"></label>
-            <select asp-for="Datos.BodegaId" asp-items="Model.OpcionesBodegas"><option value="">Elige una bodega</option></select>
-            <span asp-validation-for="Datos.BodegaId" class="error"></span>
-        </div>
-        <p id="disponibilidad" class="disponibilidad" role="status" aria-atomic="true"></p>
-        <div class="campo">
-            <label asp-for="Datos.Cantidad"></label>
-            <input asp-for="Datos.Cantidad" type="number" min="1" step="1" inputmode="numeric" />
-            <span asp-validation-for="Datos.Cantidad" class="error"></span>
-        </div>
-        <div class="campo">
-            <label asp-for="Datos.Referencia"></label>
-            <input asp-for="Datos.Referencia" placeholder="Guía de despacho 5678" />
-            <span asp-validation-for="Datos.Referencia" class="error"></span>
-        </div>
+            <div class="renglon">
+                <p class="renglon-que">Qué sale</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.ProductoId"></label>
+                        <select asp-for="Datos.ProductoId" asp-items="Model.OpcionesProductos"><option value="">Elige un producto</option></select>
+                        <span asp-validation-for="Datos.ProductoId" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">De dónde</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.BodegaId"></label>
+                        <select asp-for="Datos.BodegaId" asp-items="Model.OpcionesBodegas"><option value="">Elige una bodega</option></select>
+                        <span asp-validation-for="Datos.BodegaId" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">Cuánto</p>
+                <div class="renglon-campos">
+                    <div class="campo campo-corto">
+                        <label asp-for="Datos.Cantidad"></label>
+                        <input asp-for="Datos.Cantidad" type="number" min="1" step="1" inputmode="numeric" />
+                        <span asp-validation-for="Datos.Cantidad" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">Con qué documento</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.Referencia"></label>
+                        <input asp-for="Datos.Referencia" placeholder="Guía de despacho 5678" maxlength="120" />
+                        <span asp-validation-for="Datos.Referencia" class="error"></span>
+                    </div>
+                </div>
+            </div>
+        <p id="lectura" class="lectura" role="status" aria-atomic="true"></p>
         <div class="acciones">
             <button type="submit" class="boton">Entregar productos</button>
         </div>
     </form>
-    <partial name="_Saldos" model="Model.Saldos" />
+    <div class="mesa-lado">
+        <section class="queda" data-tipo="salida" aria-labelledby="queda-titulo" hidden>
+            <h2 id="queda-titulo">Cómo queda el rack</h2>
+            <div class="queda-hueco" data-hueco="origen">
+                <h3>La bodega</h3>
+                <div class="hueco"><svg class="cajas" viewBox="0 0 160 28" aria-hidden="true"></svg><p class="viga"><span class="cartela"></span></p></div>
+                <dl><div><dt>Ahora</dt><dd data-ahora></dd></div><div><dt data-cambio-nombre></dt><dd data-cambio></dd></div><div class="queda-saldo"><dt>Queda</dt><dd data-queda></dd></div></dl>
+            </div>
+        </section>
+        <partial name="_Saldos" model="Model.Saldos" />
+    </div>
 </div>

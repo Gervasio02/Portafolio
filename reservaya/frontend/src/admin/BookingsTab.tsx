@@ -1,8 +1,8 @@
 import { useDeferredValue, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiPage, type AdminBooking } from "../api";
-import { bookingWhen, plural, price } from "../format";
-import { ErrorNote } from "../ui";
+import { courtLabel, bookingWhen, plural, price } from "../format";
+import { Contact, ErrorNote } from "../ui";
 import { CancelDialog, CourtSelect, useCourts } from "./shared";
 
 const PAGE = 25;
@@ -122,9 +122,11 @@ export function BookingsTab() {
                   </td>
                   <td data-label="Cliente">
                     {item.customer}
-                    <small>{item.contact ?? "Sin teléfono"}</small>
+                    <small>
+                      <Contact text={item.contact ?? "Sin teléfono"} />
+                    </small>
                   </td>
-                  <td data-label="Cancha">{item.court}</td>
+                  <td data-label="Cancha">{courtLabel(item.court)}</td>
                   <td data-label="Total">{price(item.price)}</td>
                   <td data-label="Estado">
                     <span className={`status ${item.status}`}>

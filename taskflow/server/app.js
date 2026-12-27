@@ -120,9 +120,15 @@ export function createApp(db, settings) {
     legacyHeaders: false,
     keyGenerator: (req) => req.userId,
     message: {
-      error: "Demasiados intentos con la contraseña. Espera un minuto.",
+      error: "Demasiadas solicitudes de contraseña. Espera un minuto.",
     },
   });
+  // En la demo cualquiera es administrador: sus claves temporales también cuentan.
+  const checksPassword = ({ method, path, user }) =>
+    (/^\/account(\/password)?\/?$/i.test(path) &&
+      method !== "GET" &&
+      method !== "PATCH") ||
+    (user.isDemo && /^\/admin\/users\/[^/]+\/password\/?$/i.test(path));
   const writeLimit = rateLimit({
     windowMs: 60_000,
     limit: settings.writeLimit ?? 240,
@@ -138,11 +144,7 @@ export function createApp(db, settings) {
     auth.requireUser,
     writeLimit,
     (req, res, next) =>
-      /^\/account(\/password)?\/?$/i.test(req.path) &&
-      req.method !== "GET" &&
-      req.method !== "PATCH"
-        ? passwordLimit(req, res, next)
-        : next(),
+      checksPassword(req) ? passwordLimit(req, res, next) : next(),
     accountGuard,
     auth.account,
     adminRoutes(db),

@@ -66,7 +66,7 @@ export function PasswordForm({
 // Primer ingreso con una contraseña temporal entregada por administración.
 export function TemporaryPassword({ user, change, busy, error, logout }) {
   return (
-    <main className="narrow-page">
+    <main className="ingreso">
       <Logo />
       <h1>Elige tu contraseña</h1>
       <p>

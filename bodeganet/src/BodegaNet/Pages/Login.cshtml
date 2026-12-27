@@ -1,42 +1,58 @@
 @page
 @model LoginModel
 @{
-    ViewData["Title"] = "Entrar";
+    ViewData["Title"] = Model.MuestraPerfiles ? "Inventario de varias bodegas" : "Entrar";
+    // Quien ya venía entrando (o se equivocó de clave) encuentra el acceso arriba, sin pasar por el ejemplo.
+    var ejemploPrimero = Model.MuestraPerfiles && Model.Motivo is null && ViewData.ModelState.IsValid;
 }
 @if (Model.Motivo is not null)
 {
     <p class="aviso aviso-atencion" role="status">@Model.Motivo</p>
 }
-<section class="login">
-    <div class="login-intro">
-        <h1>Lo que entra, lo que sale y lo que queda.</h1>
-        <p>Consulta qué hay en cada bodega, registra movimientos y revisa qué productos necesitan reposición.</p>
-        <figure class="repisa" aria-label="Ejemplo: tres productos con su stock y su mínimo">
-            <div><span class="sku">EMB-001</span><span>Caja de cartón</span><strong>597</strong><svg class="nivel" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="nivel-fondo" width="100" height="8" /><rect class="nivel-ok" width="100" height="8" /><rect class="nivel-marca" x="49.5" width="1" height="8" /></svg></div>
-            <div><span class="sku">ELE-001</span><span>Ampolleta LED</span><strong>175</strong><svg class="nivel" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="nivel-fondo" width="100" height="8" /><rect class="nivel-ok" width="86" height="8" /><rect class="nivel-marca" x="49.5" width="1" height="8" /></svg></div>
-            <div><span class="sku">LIM-001</span><span>Detergente 5 L</span><strong>10</strong><svg class="nivel" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="nivel-fondo" width="100" height="8" /><rect class="nivel-bajo" width="25" height="8" /><rect class="nivel-marca" x="49.5" width="1" height="8" /></svg></div>
-        </figure>
-    </div>
-    <div class="tarjeta login-caja">
-        @if (Model.PermiteInvitado)
+@if (ejemploPrimero)
+{
+    <partial name="_Conteo" />
+}
+<section class="acceso" id="acceso" aria-labelledby="acceso-titulo">
+    <div class="titulo-seccion">
+        @if (ejemploPrimero)
         {
-            <h2>Prueba BodegaNet</h2>
-            <p class="tenue">Recibes una copia privada con productos de ejemplo. Nadie más ve lo que haces.</p>
+            <h2 id="acceso-titulo">Toma una credencial y entra</h2>
         }
         else
         {
-            <h2>Entra con tu cuenta</h2>
+            <h1 id="acceso-titulo">Entra a BodegaNet</h1>
         }
-        <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
-        @if (Model.PermiteInvitado)
+        @if (Model.MuestraPerfiles)
         {
-            <form method="post" asp-page-handler="Invitado" novalidate>
-                <input type="hidden" asp-for="ReturnUrl" />
-                <button type="submit" class="boton">Entrar como invitado</button>
-            </form>
+            <p class="tenue">Son usuarios de demostración. Recibes una copia privada con productos ficticios: nadie más ve lo que haces y se borra tras dos horas sin uso.</p>
         }
-        <details class="acceso-cuenta" open="@(!Model.PermiteInvitado || ViewData.ModelState.ContainsKey("Datos.Correo") ? "open" : null)">
-            <summary>Entrar con correo y clave</summary>
+    </div>
+    <div class="colgador @(Model.MuestraPerfiles ? null : "colgador-solo")">
+        @if (Model.MuestraPerfiles)
+        {
+            <ul class="credenciales">
+                @foreach (var perfil in PerfilesDemo.Todos)
+                {
+                    <li class="credencial credencial-@perfil.Rol.ToLowerInvariant()">
+                        <h3>@perfil.Rol</h3>
+                        <p class="credencial-nombre">@perfil.Nombre</p>
+                        <p class="credencial-puede">@perfil.Puede</p>
+                        <dl>
+                            <div><dt>Usuario</dt><dd>@perfil.Correo</dd></div>
+                            <div><dt>Clave</dt><dd>@perfil.Clave</dd></div>
+                        </dl>
+                        <form method="post" asp-page-handler="Invitado" novalidate>
+                            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                            <button type="submit" class="boton" name="rol" value="@perfil.Rol">Entrar como @perfil.Rol.ToLowerInvariant()</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="lector">
+            <h3>@(Model.MuestraPerfiles ? "O escribe tu cuenta" : "Escribe tu cuenta")</h3>
+            <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
             <form method="post" novalidate>
                 <input type="hidden" asp-for="ReturnUrl" id="return-url-cuenta" />
                 <div class="campo">
@@ -49,35 +65,24 @@
                     <input asp-for="Datos.Clave" type="password" autocomplete="current-password" />
                     <span asp-validation-for="Datos.Clave" class="error"></span>
                 </div>
-                <div class="acciones">
-                    <button type="submit" class="boton boton-secundario">Iniciar sesión</button>
-                </div>
+                <button type="submit" class="boton">Iniciar sesión</button>
             </form>
-        </details>
+        </div>
     </div>
 </section>
-
-<section class="portada-info" aria-labelledby="portada-objetivo">
-    <div class="tarjeta portada-objetivo">
-        <h2 id="portada-objetivo">Saber en todo momento cuánto hay, dónde está y cuánto vale.</h2>
-        <p class="tenue">Para empresas con varias bodegas que hoy cuadran el stock en planillas y descubren los faltantes cuando ya es tarde.</p>
-    </div>
-
-    <h2 class="portada-titulo">Qué puedes hacer</h2>
-    <ul class="portada-funciones">
-        <li class="tarjeta"><h3>Entradas y salidas</h3><p class="tenue">Cada movimiento queda en el kardex con su costo y el saldo que dejó.</p></li>
-        <li class="tarjeta"><h3>Traslados entre bodegas</h3><p class="tenue">La salida y la entrada se guardan juntas: si falta stock, no queda rastro a medias.</p></li>
-        <li class="tarjeta"><h3>Conteo físico</h3><p class="tenue">Escribes cuánto contaste y la app calcula la diferencia. El motivo queda registrado.</p></li>
-        <li class="tarjeta"><h3>Alertas de reposición</h3><p class="tenue">Avisa cuando la suma de todas las bodegas baja del stock mínimo de un producto.</p></li>
-        <li class="tarjeta"><h3>Datos para Excel</h3><p class="tenue">Exporta el kardex, los movimientos, los productos y las existencias en CSV.</p></li>
-        <li class="tarjeta"><h3>Administración</h3><p class="tenue">Cuentas con tres roles, bodegas, productos y un registro de quién hizo qué.</p></li>
-    </ul>
-
-    <h2 class="portada-titulo">Por qué cuadran los números</h2>
-    <ul class="portada-cifras">
-        <li class="tarjeta"><strong>0</strong><span class="tenue">saldos negativos, aunque lleguen dos salidas a la vez: concurrencia optimista con reintentos y una restricción en la base.</span></li>
-        <li class="tarjeta"><strong>10</strong><span class="tenue">salidas simultáneas en una prueba automática: solo pasan las que caben.</span></li>
-        <li class="tarjeta"><strong>2</strong><span class="tenue">bases de datos en cada prueba de integración: SQLite y PostgreSQL.</span></li>
-    </ul>
-    <p class="portada-pie tenue">.NET 10 · ASP.NET Core · Entity Framework Core · xUnit. Proyecto de Gervasio Torres · <a href="https://gervasio.sbs/bodeganet/">Cómo está hecho</a></p>
-</section>
+@if (Model.MuestraPerfiles)
+{
+    <section class="escrito" aria-labelledby="escrito-titulo">
+        <h2 id="escrito-titulo">Lo que pasa en la bodega y lo que queda escrito</h2>
+        <table class="apilable">
+            <thead><tr><th scope="col">Pasa esto</th><th scope="col">BodegaNet anota</th></tr></thead>
+            <tbody>
+                <tr><td class="principal">Llegan 40 bidones a otro precio.</td><td>La entrada, el nuevo saldo y el costo promedio recalculado.</td></tr>
+                <tr><td class="principal">Dos personas piden la última caja a la vez.</td><td>Una entrega. A la otra le avisa que no alcanza: el saldo nunca queda bajo cero.</td></tr>
+                <tr><td class="principal">Un pallet cambia de bodega.</td><td>La salida y la llegada juntas, o ninguna de las dos.</td></tr>
+                <tr><td class="principal">Al contar falta una caja.</td><td>La diferencia, el motivo y quién contó.</td></tr>
+            </tbody>
+        </table>
+        <p class="tenue">Hecho por Gervasio Torres con .NET 10, ASP.NET Core y Entity Framework Core. <a href="https://gervasio.sbs/bodeganet/">Cómo está hecho</a></p>
+    </section>
+}

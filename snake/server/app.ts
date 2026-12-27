@@ -13,16 +13,18 @@ import { asyncRoute, byIpAndName, HttpError, limit } from "./http";
 import { nameProblem } from "./names";
 import { checkPassword, hashPassword } from "./password";
 import {
+  canSeeRemoved,
   clearSessionCookie,
   closeSession,
   hasSessionCookie,
+  isSealed,
   openDemo,
   openSession,
   readTicket,
   requireUser,
   rotateSession,
   signTicket,
-  viewerOfHidden,
+  unsealId,
 } from "./session";
 import { verifyReplay } from "./verify";
 
@@ -329,7 +331,11 @@ app.get(
   "/api/games/:id/replay",
   limit(1, 60, "Abriste muchas repeticiones seguidas. Espera un minuto."),
   asyncRoute(async (req, res) => {
-    const id = z.string().min(1).max(100).parse(req.params.id);
+    const asked = z.string().min(1).max(200).parse(req.params.id);
+    const missing = new HttpError(404, "Esa partida ya no está disponible.");
+    const sealed = isSealed(asked);
+    const id = sealed ? unsealId(req, asked) : asked;
+    if (!id) throw missing;
     const game = await prisma.game.findUnique({
       where: { id },
       select: {
@@ -341,21 +347,20 @@ app.get(
         rules: true,
         userId: true,
         hiddenAt: true,
-        flags: true,
         user: { select: { name: true, alias: true, blockedAt: true } },
       },
     });
-    const missing = new HttpError(404, "Esa partida ya no está disponible.");
     if (!game) throw missing;
-    const { user, userId, hiddenAt, flags, ...replay } = game;
+    const { user, userId, hiddenAt, ...replay } = game;
     const removed = hiddenAt !== null || user.blockedAt !== null;
-    const viewer =
-      removed || flags.length > 0 ? await viewerOfHidden(req, userId) : null;
-    if (removed && !viewer) throw missing;
+    // Con el id del ranking, la demostración recibe lo mismo que cualquiera: una
+    // respuesta distinta delataría qué partidas están marcadas.
+    if (sealed ? !removed : removed && !(await canSeeRemoved(req, userId)))
+      throw missing;
     res.json({
       ...replay,
       seed: Number(game.seed),
-      player: viewer === "demo" ? WITHHELD : (user.alias ?? user.name),
+      player: sealed ? WITHHELD : (user.alias ?? user.name),
     });
   }),
 );

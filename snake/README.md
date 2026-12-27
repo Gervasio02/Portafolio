@@ -7,9 +7,36 @@ puesto en el ranking.
 
 - **Tres modos:** Clásico (con cerco), Sin paredes y Contrarreloj (60 segundos).
 - **Desafío de hoy:** la misma semilla para todas las personas, con su propio
-  ranking. Cambia a medianoche en Chile.
+  ranking. Cambia a medianoche en Chile. La partida también cuenta en el ranking
+  del modo que toque ese día.
 - **Repeticiones:** cualquier partida del ranking se puede ver paso a paso.
 - **Moderación:** panel para ocultar partidas y nombres, con bitácora.
+- **Guía:** una lección jugable y una ronda de moderación de práctica.
+
+## Diseño
+
+La página es el amarillo del espino en flor y el tablero, un pedazo de suelo del
+matorral visto desde arriba. Todo se dibuja con código, sin imágenes externas:
+
+- `src/terrain.ts` pinta el suelo y el borde de cada modo (cerco de ramas, pasto
+  abierto y tarde con un sol que marca el tiempo). Se pinta una vez por tamaño y se
+  copia en cada cuadro. El desafío diario tiene además la flor nativa del día.
+- `src/render.ts` dibuja la culebra y las frutas, que se distinguen por su forma.
+- `src/Drawings.tsx` usa esos mismos dibujos en las miniaturas y la leyenda. La
+  culebra de `Tail` mide con su largo: puntaje, avance o logro.
+
+Nada se pone sobre el tablero, salvo la cuenta regresiva al volver de una pausa: los
+mensajes van en el letrero de al lado, o de abajo en el teléfono.
+
+## Guía
+
+Siempre está en el menú (`#guia`). Se ofrece sin imponerse, se puede saltar, recuerda
+el paso en el navegador y se puede repetir.
+
+- **Jugar** (`src/lesson.ts`): seis pasos con el motor real en un terreno de práctica.
+  Avanza al hacer cada acción. Chocar repite el paso. No pide pase ni envía nada.
+- **Moderar** (`src/revision.ts`, `src/Practice.tsx`): cinco pasos con tres partidas
+  inventadas. No consulta ni cambia el ranking.
 
 ## Ejecución
 
@@ -48,6 +75,20 @@ luego `node --import tsx server/index.ts` con `NODE_ENV=production`.
 | `ADMIN_USUARIO`, `ADMIN_CLAVE` | Opcionales. Crean la cuenta de moderación |
 | `VITE_API_URL` | Opcional, al compilar: API en otro dominio |
 
+### Usuarios de demostración
+
+La pantalla **Entrar** los muestra, y **Guía** tiene una práctica para cada rol:
+
+| Rol | Acceso | Qué puede hacer |
+| --- | --- | --- |
+| Jugador | Sin cuenta | Jugar todos los modos, el desafío y ver repeticiones |
+| Moderador | `moderador` / `Moderador.Demo2026` | Mirar el panel de moderación, sin modificar nada |
+
+`moderador` no es una cuenta de la base: el formulario reconoce esos datos y abre
+`POST /api/auth/demo`, igual que el botón «Entrar como moderador». Por eso no
+sirven en `POST /api/auth/login`. El nombre está reservado y nadie puede
+registrarlo. No lo uses en `ADMIN_USUARIO`.
+
 ### Cuentas de desarrollo
 
 `npm run db:ejemplo` crea diez jugadores ficticios; todos usan la clave
@@ -58,7 +99,7 @@ luego `node --import tsx server/index.ts` con `NODE_ENV=production`.
 
 ```bash
 npm run check:api    # tipos del servidor
-npm test             # motor, verificación y API
+npm test             # motor, guía, verificación y API
 npm run build
 ```
 
@@ -95,13 +136,27 @@ clave y cierra sus sesiones.
 
 Quitar o cambiar `ADMIN_USUARIO` le retira el rol a la cuenta anterior.
 
+El panel separa las partidas según qué conviene mirar antes: primero las de ruta casi
+perfecta, después las de puntaje fuera de lo común. El orden se aplica dentro de cada
+página y sale solo de las marcas.
+
 Desde **Moderar** se pueden ocultar partidas, reemplazar nombres y sacar cuentas
 del ranking. Nada se borra y todo queda en la bitácora. El servidor comprueba el
 rol en la base en cada solicitud.
 
-Cualquier visitante puede abrir el panel en **solo lectura** desde el ranking: ve
-los datos reales sin los nombres ocultos ni los motivos, y el servidor rechaza
-todo intento de modificar.
+Cualquier visitante puede abrir el panel en **solo lectura** desde **Entrar** o
+desde el ranking: ve el panel real, y el servidor rechaza todo intento de modificar.
+
+El ranking es público, así que esa visita no debe poder averiguar a quién se está
+revisando. Para ella, todas las partidas que siguen en el ranking se ven iguales,
+marcadas o no: sin id, nombre, modo, puntaje, fecha ni repetición, y en un orden
+aleatorio. Las retiradas se ven completas, sin nombre y con un id cifrado que solo
+sirve en esa sesión. Tampoco recibe motivos ni nombres ocultos, y los totales por
+cuenta cuentan solo lo público.
+
+**Límite conocido:** las marcas automáticas salen de reglas que están en este
+repositorio. Quien las aplique a una repetición pública puede calcular la marca por
+su cuenta; el panel no se la confirma.
 
 ## Seguridad
 

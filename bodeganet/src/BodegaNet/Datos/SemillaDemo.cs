@@ -31,13 +31,14 @@ public static class SemillaDemo
         new("OFI-001", "Resma papel carta 75 g", "resma", 25, 100, 3990m, 60, 4150m, 30, 28, 50, 20),
     ];
 
+    public const string CorreoAdministrador = "admin@bodeganet.test";
     public const string CorreoBodeguero = "bodega@bodeganet.test";
     public const string CorreoConsulta = "consulta@bodeganet.test";
 
     /// <summary>Credenciales ficticias de la demo (también están en el README).</summary>
     public static readonly (string Correo, string Nombre, string Rol, string Clave)[] UsuariosDemo =
     [
-        ("admin@bodeganet.test", "Ana Administradora", Roles.Administrador, "Admin.Demo2026"),
+        (CorreoAdministrador, "Ana Administradora", Roles.Administrador, "Admin.Demo2026"),
         (CorreoBodeguero, "Bruno Bodeguero", Roles.Bodeguero, "Bodega.Demo2026"),
         (CorreoConsulta, "Carla Consulta", Roles.Consulta, "Consulta.Demo2026"),
     ];
@@ -51,16 +52,7 @@ public static class SemillaDemo
             var proveedor = principal.ServiceProvider;
             var db = proveedor.GetRequiredService<BodegaDbContext>();
             await db.Database.MigrateAsync(ct);
-            if (modo == ModoApp.Compartida)
-            {
-                await SembrarAsync(proveedor, Roles.Bodeguero, ct);
-            }
-
-            if (modo == ModoApp.Empresa)
-            {
-                await CerrarCuentasDemoAsync(db, ct);
-            }
-
+            await CerrarCuentasDemoAsync(db, ct);
             await AsegurarAdministradorAsync(proveedor, config, modo, ct);
         }
 
@@ -84,11 +76,12 @@ public static class SemillaDemo
         // y sin WAL, para que el archivo principal contenga todo al copiarlo.
         await db.Database.OpenConnectionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE; PRAGMA synchronous=OFF;", ct);
-        await SembrarAsync(proveedor, Roles.Administrador, ct);
+        await SembrarCopiaAsync(proveedor, ct);
         await db.Database.CloseConnectionAsync();
     }
 
-    private static async Task SembrarAsync(IServiceProvider proveedor, string rolInvitado, CancellationToken ct)
+    /// <summary>Cuentas públicas e inventario de ejemplo: solo para la plantilla de las copias privadas.</summary>
+    private static async Task SembrarCopiaAsync(IServiceProvider proveedor, CancellationToken ct)
     {
         var db = proveedor.GetRequiredService<BodegaDbContext>();
         if (!await db.Usuarios.AnyAsync(ct))
@@ -102,8 +95,8 @@ public static class SemillaDemo
                 db.Usuarios.Add(usuario);
             }
 
-            // El invitado no tiene clave: solo se entra con el botón del login.
-            db.Usuarios.Add(new Usuario { Correo = ServicioUsuarios.CorreoInvitado, Nombre = "Invitado", Rol = rolInvitado });
+            // El invitado no tiene clave: es el respaldo si en la copia se cierra la cuenta de administrador.
+            db.Usuarios.Add(new Usuario { Correo = ServicioUsuarios.CorreoInvitado, Nombre = "Invitado", Rol = Roles.Administrador });
             await db.SaveChangesAsync(ct);
         }
 
@@ -113,7 +106,7 @@ public static class SemillaDemo
         }
     }
 
-    /// <summary>Las claves de demo son públicas: en uso real esas cuentas no pueden quedar abiertas.</summary>
+    /// <summary>Las claves de demo son públicas: en la base principal nunca quedan abiertas, sea cual sea el modo.</summary>
     private static async Task CerrarCuentasDemoAsync(BodegaDbContext db, CancellationToken ct)
     {
         var correos = UsuariosDemo.Select(u => u.Correo).Append(ServicioUsuarios.CorreoInvitado).ToList();
@@ -147,7 +140,8 @@ public static class SemillaDemo
         }
     }
 
-    private static async Task SembrarInventarioAsync(BodegaDbContext db, ServicioInventario inventario, CancellationToken ct)
+    /// <summary>Solo productos, bodegas y movimientos ficticios: nunca crea cuentas.</summary>
+    public static async Task SembrarInventarioAsync(BodegaDbContext db, ServicioInventario inventario, CancellationToken ct)
     {
         var central = new Bodega { Codigo = "CEN", Nombre = "Bodega Central", Comuna = "Rancagua" };
         var norte = new Bodega { Codigo = "NOR", Nombre = "Centro de distribución Norte", Comuna = "Quilicura" };

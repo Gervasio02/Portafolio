@@ -8,7 +8,7 @@ import {
 import { api, apiPage, type User } from "../api";
 import { plural } from "../format";
 import { useSession } from "../session";
-import { Dialog, ErrorNote } from "../ui";
+import { Contact, Dialog, ErrorNote } from "../ui";
 
 type Change = { user: User; data: { active?: boolean; role?: User["role"] } };
 
@@ -102,7 +102,9 @@ export function UsersTab() {
                   <tr key={user.id}>
                     <td data-label="Persona">
                       {user.name}
-                      <small>{user.email}</small>
+                      <small>
+                        <Contact text={user.email} />
+                      </small>
                     </td>
                     <td data-label="Rol">
                       {user.role === "admin" ? "Administración" : "Jugador"}

@@ -14,7 +14,9 @@ import {
 import { api, type ReplayData, type Ticket } from "./api";
 import { dailyChallenge } from "./progress";
 import { createRenderer, type Pop } from "./render";
+import { flowerOf } from "./terrain";
 import { playBump, playEnd, playFood } from "./sound";
+import { useSharpCanvas } from "./useSharpCanvas";
 
 export type Status =
   | "ready"
@@ -117,6 +119,7 @@ export function useGame(muted: boolean) {
       still ? 1 : progress,
       still ? null : pop.current,
       still ? 1000 : performance.now(),
+      run.current.daily ? flowerOf(run.current.seed) : null,
     );
   }, []);
 
@@ -133,20 +136,7 @@ export function useGame(muted: boolean) {
     [paint, setHud],
   );
 
-  // El lienzo sigue el tamaño real en píxeles para verse nítido.
-  useEffect(() => {
-    const element = canvas.current!;
-    const observer = new ResizeObserver(([entry]) => {
-      const size = Math.round(
-        entry.contentRect.width * Math.min(devicePixelRatio || 1, 2),
-      );
-      if (!size || element.width === size) return;
-      element.width = element.height = size;
-      paint();
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [paint]);
+  useSharpCanvas(canvas, paint);
 
   const askTicket = useCallback(
     (selected: Mode, daily: boolean) =>
@@ -218,6 +208,7 @@ export function useGame(muted: boolean) {
       setFinished(null);
       setWatched(null);
       watchedRef.current = null;
+      run.current = { ticket: null, mode: selected, seed: 1, daily: null };
       load(createGame(selected, Date.now() >>> 0));
       setStatus("ready");
     },
@@ -229,6 +220,7 @@ export function useGame(muted: boolean) {
       attempt.current++;
       setWatched(replay);
       watchedRef.current = replay;
+      run.current = { ticket: null, mode: replay.mode, seed: 1, daily: null };
       load(createGame(replay.mode, replay.seed, replay.rules));
       setStatus("watching");
     },

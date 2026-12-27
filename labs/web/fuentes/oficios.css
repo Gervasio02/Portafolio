@@ -1,0 +1,10 @@
+/* Una letra por herramienta (SIL Open Font License 1.1, licencias OFL-*.txt).
+   Solo se descarga la de la página abierta. */
+@font-face { font-family: "Carlito"; src: url("carlito-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Carlito"; src: url("carlito-latin-700-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("archivo-narrow-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("archivo-narrow-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("archivo-narrow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Sofia Sans Condensed"; src: url("sofia-sans-condensed-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Sofia Sans Condensed"; src: url("sofia-sans-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Sofia Sans Condensed"; src: url("sofia-sans-condensed-latin-800-normal.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }

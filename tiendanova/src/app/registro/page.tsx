@@ -17,10 +17,11 @@ export default async function RegisterPage({
   const { volver } = await searchParams;
   if (await currentUser()) redirect(returnPath(volver ?? "cuenta"));
   return (
-    <section className="wrap page slim">
-      <h1>Crea tu cuenta</h1>
+    <section className="wrap page slim sheet">
+      <h1>Ficha de cliente</h1>
       <p className="muted">
-        Usa datos inventados. La cuenta sirve para comprar y seguir pedidos de prueba.
+        Usa datos inventados. La cuenta sirve para comprar y seguir pedidos de
+        prueba.
       </p>
       <AuthForm mode="register" returnTo={volver} />
       <AccountSwitch mode="register" back={volver} />

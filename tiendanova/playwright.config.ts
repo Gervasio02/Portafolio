@@ -7,6 +7,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   fullyParallel: false,
   timeout: 90_000,
+  // En equipos lentos, entrar y pagar pueden pasar los 5 s por defecto.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: process.env.BASE_URL || local,
     launchOptions: process.env.CHROMIUM_PATH

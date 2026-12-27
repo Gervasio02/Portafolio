@@ -12,33 +12,26 @@ import {
   type Board,
   type ReplayData,
 } from "./api";
-import type { Direction } from "./engine";
+import { KEYS } from "./BoardControls";
+import { Hills } from "./Drawings";
+import { Guide, type GuideRole } from "./Guide";
 import { Moderation } from "./Moderation";
 import { Play } from "./Play";
 import { dailyChallenge } from "./progress";
 import { Ranking } from "./Ranking";
 import { read, readBest, write, writeBest } from "./storage";
+import { tutorialDone, tutorialStarted } from "./Tutorial";
 import { useGame } from "./useGame";
 
 export type SaveState =
   | { kind: "none" | "guest" | "local" | "saving" | "saved" }
   | { kind: "error"; message: string; retry: boolean };
 
-type View = "jugar" | "ranking" | "cuenta" | "moderacion";
-const VIEWS: View[] = ["jugar", "ranking", "cuenta", "moderacion"];
+type View = "jugar" | "ranking" | "guia" | "cuenta" | "moderacion";
+const VIEWS: View[] = ["jugar", "ranking", "guia", "cuenta", "moderacion"];
 const viewFromHash = (): View =>
   VIEWS.find((view) => location.hash === `#${view}`) ?? "jugar";
 
-const KEYS: Record<string, Direction> = {
-  arrowup: "up",
-  w: "up",
-  arrowdown: "down",
-  s: "down",
-  arrowleft: "left",
-  a: "left",
-  arrowright: "right",
-  d: "right",
-};
 /** Evita que la última tecla de la partida empiece otra sin querer. */
 const RESTART_DELAY = 700;
 
@@ -58,6 +51,7 @@ function App() {
   const { status, finished, mode } = game;
   const [best, setBest] = useState(() => readBest("classic"));
   const [record, setRecord] = useState(false);
+  const [guideRole, setGuideRole] = useState<GuideRole | null>(null);
 
   const go = useCallback((next: View) => {
     location.hash = next;
@@ -217,11 +211,17 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [view, status, finished, game]);
 
+  const play = () => {
+    // Con una repetición abierta no se vería el botón para empezar a jugar.
+    if (status === "watching" || status === "watched") game.stopWatching();
+    go("jugar");
+  };
   const { user } = session;
   const canModerate = user?.role === "admin" || user?.role === "demo";
   const links: [View, string][] = [
     ["jugar", "Jugar"],
     ["ranking", "Ranking"],
+    ["guia", "Guía"],
     ["cuenta", user && user.role !== "demo" ? "Mi cuenta" : "Entrar"],
     ...(canModerate ? ([["moderacion", "Moderar"]] as [View, string][]) : []),
   ];
@@ -230,6 +230,13 @@ function App() {
       <header>
         <a className="brand" href="#jugar" aria-label="Snake, ir al juego">
           Snake
+        </a>
+        <a
+          className="volver-portafolio"
+          href="https://gervasio.sbs/#snake"
+          title="Volver al portafolio de Gervasio Torres"
+        >
+          Portafolio
         </a>
         <nav aria-label="Secciones">
           {links.map(([id, label]) => (
@@ -266,7 +273,23 @@ function App() {
           setMuted(!muted);
         }}
         onAccount={() => go("cuenta")}
+        guide={
+          tutorialDone() ? "lista" : tutorialStarted() ? "empezada" : "nueva"
+        }
+        onGuide={() => {
+          setGuideRole("jugador");
+          go("guia");
+        }}
       />
+      {view === "guia" && (
+        <Guide
+          role={guideRole ?? (canModerate ? "moderador" : "jugador")}
+          onRole={setGuideRole}
+          muted={muted}
+          onPlay={play}
+          onPanel={() => (canModerate ? go("moderacion") : void openDemo())}
+        />
+      )}
       {view === "ranking" && (
         <Ranking
           board={board}
@@ -289,11 +312,20 @@ function App() {
           }
           savedCount={savedCount}
           onWatch={watch}
+          onPlay={play}
+          onDemo={openDemo}
         />
       )}
       {view === "moderacion" &&
         (canModerate ? (
-          <Moderation user={user} onWatch={watch} />
+          <Moderation
+            user={user}
+            onWatch={watch}
+            onGuide={() => {
+              setGuideRole("moderador");
+              go("guia");
+            }}
+          />
         ) : (
           <main className="page">
             <h1>Moderación</h1>
@@ -307,9 +339,10 @@ function App() {
           </main>
         ))}
       <footer>
+        <Hills />
         <p>
-          Hecho por Gervasio Torres. La serpiente es un guiño a la culebra de
-          cola larga, que vive en el matorral chileno.
+          Hecho por Gervasio Torres. La culebra de cola larga, el espino, la
+          murta, el boldo y el pehuén que da el piñón son nativos de Chile.
         </p>
       </footer>
     </>

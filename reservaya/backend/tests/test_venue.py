@@ -494,6 +494,48 @@ def test_demo_can_be_disabled_and_is_limited(app, settings):
         object.__setattr__(settings, "demo_spaces", True)
 
 
+def test_expired_demo_stops_working_before_it_is_removed(app, client, engine):
+    with TestClient(app) as demo, Session(engine) as session:
+        owner = demo.post("/api/demo", json={"role": "admin"}).json()
+        assert demo.get("/api/admin/users").status_code == 200
+        session.query(DemoSpace).update({"expires_at": now_utc() - timedelta(seconds=1)})
+        session.commit()
+
+        for path in ["/api/auth/me", "/api/bookings", "/api/admin/users", "/api/admin/bookings.csv"]:
+            assert demo.get(path).status_code == 401, path
+        assert "venció" in demo.get("/api/auth/me").json()["detail"]
+        assert demo.post("/api/admin/courts", json={"name": "Tardía"}).status_code == 401
+        state = demo.get("/api/auth/session").json()
+        assert state["account"] is None and state["demo_expires_at"] is None
+        # Sin sesión válida se ve el recinto principal, no la copia vencida.
+        assert demo.get("/api/services").json() == TestClient(app).get("/api/services").json()
+
+        # Cambiar de rol tampoco la revive: abre una copia nueva.
+        again = demo.post("/api/demo", json={"role": "admin"})
+        assert again.status_code == 201 and again.json()["id"] != owner["id"]
+        assert demo.get("/api/admin/users").status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "dueno@reservaya.test",
+        "jugador@reservaya.test",
+        "  DUENO@ReservaYa.test ",
+        "alguien@demo.reservaya.test",
+        " Alguien@DEMO.reservaya.TEST",
+    ],
+)
+def test_demo_emails_cannot_become_real_accounts(app, engine, email):
+    visitor = TestClient(app)
+    refused = signup(visitor, email)
+    assert refused.status_code == 422 and "reservado" in refused.json()["detail"]
+    assert visitor.get("/api/auth/me").status_code == 401
+    with Session(engine) as session:
+        assert session.scalar(select(User.id).where(User.email == email.strip().lower())) is None
+
+
 def test_expired_demo_is_removed_completely(app, client, engine):
     reserve(client)
     before = snapshot(engine)

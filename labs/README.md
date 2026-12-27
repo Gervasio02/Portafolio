@@ -2,11 +2,11 @@
 
 Tres herramientas pequeñas con datos ficticios, más los servicios que usa la portada (contacto, mediciones, visitas y panel).
 
-**DataLab: ordenar una planilla.** Sirve cuando las ventas o el inventario llegan en planillas distintas, con filas repetidas y celdas vacías. Recibe CSV (UTF-8 o Windows-1252; separado por coma, punto y coma, tabulador o barra) y XLSX sin fórmulas, hasta 5 MB, 10.000 filas y 64 columnas. Quita repetidas, reconoce montos chilenos (`1.500` son mil quinientos), explica qué encontró y agrupa por cantidad, suma, promedio, mediana, mínimo o máximo. Exporta CSV estándar o para Excel (`?excel=true`), protegido contra fórmulas. No ejecuta SQL ni fórmulas de los usuarios.
+**DataLab: ordenar una planilla.** Muestra la planilla como llegó y como queda, lado a lado (en el teléfono, en dos pestañas), con cada celda pintada y explicada. Sirve cuando las ventas o el inventario llegan en planillas distintas, con filas repetidas y celdas vacías. Recibe CSV (UTF-8 o Windows-1252; separado por coma, punto y coma, tabulador o barra) y XLSX sin fórmulas, hasta 5 MB, 10.000 filas y 64 columnas. Quita repetidas, reconoce montos chilenos (`1.500` son mil quinientos), explica qué encontró y agrupa por cantidad, suma, promedio, mediana, mínimo o máximo. Exporta CSV estándar o para Excel (`?excel=true`), protegido contra fórmulas. No ejecuta SQL ni fórmulas de los usuarios.
 
-**DocFlow: revisar una factura.** Sirve para no copiar datos a mano ni pagar un IVA mal calculado o la misma factura dos veces. Lee texto, PDF con texto (hasta 20 páginas) o imágenes PNG/JPG (hasta 16 megapíxeles, con Tesseract local). Comprueba RUT, fecha, IVA y total, y avisa si el folio se repite. Una persona aprueba o rechaza, y cada decisión queda registrada. No inventa campos ni usa modelos externos.
+**DocFlow: revisar una factura.** Sirve para no copiar datos a mano ni pagar un IVA mal calculado o la misma factura dos veces. Lee texto, PDF con texto (hasta 20 páginas) o imágenes PNG/JPG (hasta 16 megapíxeles, con Tesseract local). Comprueba RUT, fecha, IVA y total, y avisa si el folio se repite. Una persona aprueba o rechaza, y cada decisión queda registrada. No inventa campos ni usa modelos externos. La factura se dibuja como papel, con el recuadro rojo de RUT y folio; las observaciones van marcadas sobre el dato. «Preguntar al proveedor» solo redacta un mensaje para copiar: no envía nada y la factura sigue por revisar.
 
-**CloudOps: saber si los servicios responden.** Comprueba la portada y las siete apps publicadas, con su tiempo de respuesta real, y distingue una app caída de una que venía despertando (espera hasta 25 segundos). Se puede comprobar una vez por minuto entre todos los visitantes y nunca acepta direcciones del visitante. Registra incidentes y permite alertas tras 1 a 10 fallos seguidos. No es un monitoreo continuo ni envía correos.
+**CloudOps: saber si los servicios responden.** Comprueba la portada y las ocho apps publicadas, con su tiempo de respuesta real, y distingue una app caída de una que venía despertando (espera hasta 25 segundos). Se puede comprobar una vez por minuto entre todos los visitantes y nunca acepta direcciones del visitante. Registra incidentes y permite alertas tras 1 a 10 fallos seguidos. No es un monitoreo continuo ni envía correos. Se ve como un libro de turno: ronda, novedades y un resumen para copiar en la entrega.
 
 ## Inicio
 
@@ -22,7 +22,22 @@ $env:PANEL_CLAVE = "clave-local-de-prueba"
 
 Abrir `http://localhost:8001/` (portada), `/datalab`, `/docflow`, `/cloudops`, `/admin` (con `PANEL_CLAVE`) o `/docs` (API). `web/ejemplos/` trae una planilla y una factura ficticias. Sin Tesseract instalado, DocFlow explica que no puede leer imágenes y lo demás funciona igual. Los datos quedan en `labs/data/labs.db`, que no se versiona.
 
-La interfaz está en `web/`, sin framework ni compilación: `labs.js` elige la página y cada laboratorio tiene su módulo (`datalab.js`, `docflow.js`, `cloudops.js`, `admin.js`). `web/fuentes/` y `web/marca/` son copias de `portal/`: si cambian allá, se copian acá.
+La interfaz está en `web/`, sin framework ni compilación: `labs.js` elige la página y cada laboratorio tiene su módulo (`datalab.js`, `docflow.js`, `cloudops.js`, `admin.js`). `web/marca/` y las IBM Plex de `web/fuentes/` son copias de `portal/`: si cambian allá, se copian acá.
+
+Cada herramienta tiene un aspecto propio, elegido por `data-vista` en `<html>` (lo pone `tema.js` antes de pintar). `labs.css` es la base común y neutra, que también usan `/admin` y `/docs`.
+
+| Vista | Idea | Hoja y letra |
+| --- | --- | --- |
+| `/` | Tres mesas de trabajo, cada una con su papel | `mesas.css` |
+| DataLab | Planilla recibida y planilla limpia, con celdas pintadas | `datalab.css`, Carlito |
+| DocFlow | La factura chilena sobre el escritorio de quien paga | `docflow.css`, Archivo Narrow |
+| CloudOps | Libro de turno, legible de lejos | `cloudops.css`, Sofia Sans Condensed |
+
+Las tres letras se sirven desde el repositorio con licencia SIL OFL 1.1 (`web/fuentes/OFL-*.txt`). Se abre de día; «Ver de noche», en el pie, recuerda la elección.
+
+`cotejo.js` compara en el navegador la planilla recibida con la que devolvió el servidor. Las filas quitadas y los espacios sobrantes los corrige el servidor; las celdas vacías, los RUT que no calzan, las fechas escritas de otra forma y los textos en columnas de montos solo se señalan, nunca se cambian.
+
+`guia.js` es la guía de cada herramienta: 5 pasos en DataLab, 6 en DocFlow y 5 en CloudOps, con los datos de ejemplo. Avanza cuando la persona hace la acción (`guia.hecho("suceso")`), se puede saltar, cerrar, retomar y repetir desde «Guía», y guarda el avance en `localStorage` (`labs-guia-<herramienta>`).
 
 Sin `LABS_GUEST_MODE`, para varios usuarios fijos se usa `LABS_USER_TOKENS`, un objeto JSON `usuario:token` con claves de al menos 32 caracteres. `LABS_ACCESS_TOKEN` queda solo para compatibilidad local; `APP_ENV=production` exige identidades separadas. `PORTAL_URL` cambia la portada que vigila CloudOps.
 
@@ -36,6 +51,7 @@ El recorrido en navegador usa el Playwright de `tests/interrogatorio` (`npm ci` 
 
 ```powershell
 node labs/tests/navegador/recorrido.js http://127.0.0.1:8001 clave-local-de-prueba
+node labs/tests/navegador/guia.js http://127.0.0.1:8001
 ```
 
 ## Publicación (modo invitado)

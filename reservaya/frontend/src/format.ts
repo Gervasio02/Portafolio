@@ -79,6 +79,8 @@ export const price = (amount: number) =>
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(amount);
+/** «Fútbol 5 | Cancha Norte» se guarda junto, pero se lee como dos datos. */
+export const courtLabel = (name: string) => name.replaceAll(" | ", ", ");
 export const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 

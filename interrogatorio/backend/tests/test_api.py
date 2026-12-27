@@ -274,6 +274,19 @@ def test_tope_de_casos_abiertos(client, invitado, monkeypatch):
     assert codes == [200, 200, 409]
 
 
+def test_el_caso_de_practica_no_suma_al_ranking_ni_muestra_la_solucion(
+    client, invitado
+):
+    """La guía lo abre con dificultad fácil y un número elegido por la interfaz."""
+    r = client.post(
+        "/games", json={"difficulty": "facil", "seed": 12345}, headers=invitado()
+    )
+    game = r.json()
+    assert game["ranked"] is False and game["result"] is None
+    assert len(game["case"]["clues"]) == game["case"]["physical_total"] == 3
+    assert "culprit" not in r.text and "motive" not in r.text
+
+
 def test_sesiones_invalidas(client):
     from app.seguridad import token
 

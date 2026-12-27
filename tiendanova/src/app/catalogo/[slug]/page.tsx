@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AddProduct } from "@/components/add-product";
-import { Gallery } from "@/components/gallery";
+import { DeskButton } from "@/components/desk-button";
+import { Plans } from "@/components/plans";
 import { visibleTo } from "@/lib/access";
 import { db } from "@/lib/db";
-import { fallbackImage } from "@/lib/images";
+import { offer } from "@/lib/commerce";
+import { cm, defaultDrawing, pieceOf } from "@/lib/pieces";
 import { currentUser } from "@/lib/session";
 import { categoryNames } from "@/lib/validation";
 
@@ -47,8 +49,10 @@ export default async function ProductPage({ params }: Props) {
     currentUser(),
   ]);
   if (!product) notFound();
+  const { art, size } = pieceOf(product);
+  const { stock } = offer(product);
   return (
-    <section className="wrap page">
+    <section className="wrap page sheet item">
       <nav aria-label="Ruta" className="crumbs">
         <Link href="/#catalogo">Catálogo</Link>
         <Link href={`/?category=${product.category}#catalogo`}>
@@ -56,10 +60,41 @@ export default async function ProductPage({ params }: Props) {
         </Link>
       </nav>
       <div className="detail-grid">
-        <Gallery images={product.images} name={product.name} />
+        <div>
+          <Plans art={art} size={size} name={product.name} />
+          {size && stock > 0 && !product.ownerId && (
+            <DeskButton
+              slug={product.slug}
+              name={product.name}
+              size={size}
+              stock={stock}
+            />
+          )}
+        </div>
         <div className="detail-copy">
           <h1>{product.name}</h1>
           <p>{product.description}</p>
+          {size ? (
+            <dl className="sizes">
+              <div>
+                <dt>Ancho</dt>
+                <dd>{cm(size.width)} cm</dd>
+              </div>
+              <div>
+                <dt>Fondo</dt>
+                <dd>{cm(size.depth)} cm</dd>
+              </div>
+              <div>
+                <dt>Alto</dt>
+                <dd>{cm(size.height)} cm</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="muted">
+              Todavía no tiene medidas, así que no se puede probar en la mesa.
+              Se compra igual que los demás.
+            </p>
+          )}
           {product.ownerId && (
             <p className="notice info">
               Este producto es tuyo y nadie más lo ve.{" "}
@@ -72,7 +107,7 @@ export default async function ProductPage({ params }: Props) {
               productId: product.id,
               slug: product.slug,
               name: product.name,
-              image: product.images[0] ?? fallbackImage,
+              image: product.images[0] ?? defaultDrawing,
               price: product.price,
               stock: product.stock,
               variantId: "base",
@@ -81,7 +116,7 @@ export default async function ProductPage({ params }: Props) {
             isSignedIn={!!user}
           />
           <p className="small muted">
-            Producto ficticio. La foto es ilustrativa y el pago es simulado.
+            Producto ficticio, dibujado a escala. El pago es simulado.
           </p>
         </div>
       </div>

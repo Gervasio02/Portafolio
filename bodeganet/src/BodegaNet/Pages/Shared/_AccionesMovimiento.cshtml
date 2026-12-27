@@ -1,6 +1,16 @@
-<div class="acciones">
-    <a class="boton" asp-page="/Movimientos/Entrada">Recibir</a>
-    <a class="boton boton-secundario" asp-page="/Movimientos/Salida">Entregar</a>
-    <a class="boton boton-secundario" asp-page="/Movimientos/Transferencia">Mover</a>
-    <a class="boton boton-secundario" asp-page="/Movimientos/Ajuste">Corregir conteo</a>
-</div>
+@{
+    var ruta = ViewContext.RouteData.Values["page"]?.ToString();
+    (string Pagina, string Nombre, string Detalle)[] faenas =
+    [
+        ("/Movimientos/Entrada", "Recibir", "Llega de un proveedor"),
+        ("/Movimientos/Salida", "Entregar", "Sale a un cliente"),
+        ("/Movimientos/Transferencia", "Mover", "De una bodega a otra"),
+        ("/Movimientos/Ajuste", "Corregir conteo", "Lo contado no coincide"),
+    ];
+}
+<nav class="faenas" aria-label="Faenas del andén">
+    @foreach (var (pagina, nombre, detalle) in faenas)
+    {
+        <a asp-page="@pagina" aria-current="@(ruta == pagina ? "page" : null)"><strong>@nombre</strong> <span>@detalle</span></a>
+    }
+</nav>

@@ -15,7 +15,7 @@ import {
   reservedEmail,
   sessionUser,
 } from "./accounts.js";
-import { createSandbox } from "./demo.js";
+import { changeDemoRole, createSandbox } from "./demo.js";
 import { fail, HttpError } from "./http.js";
 
 const cookie = "taskflow_refresh";
@@ -25,6 +25,9 @@ const credentials = z.object({
   password: z.string().min(1, "Escribe tu contraseña.").max(200),
 });
 const registration = z.object({ name: personName, email, password });
+const demoRole = z.object({
+  role: z.enum(["USER", "ADMIN"]).default("USER"),
+});
 const expired = "Tu sesión expiró. Vuelve a ingresar.";
 const blocked =
   "Tu cuenta está bloqueada. Pide ayuda a quien administra TaskFlow.";
@@ -138,9 +141,7 @@ export function authentication(db, settings) {
 
   // Espacio privado y temporal con datos ficticios para probar sin registro.
   routes.post("/demo", async (req, res) => {
-    const { role } = z
-      .object({ role: z.enum(["USER", "ADMIN"]).default("USER") })
-      .parse(req.body ?? {});
+    const { role } = demoRole.parse(req.body ?? {});
     const user = await createSandbox(db, { admin: role === "ADMIN" });
     issue(res, user, await session(db, user.id), 201);
   });
@@ -211,8 +212,14 @@ export function authentication(db, settings) {
     res.json(sessionUser(user));
   });
 
+  account.post("/account/demo-role", async (req, res) => {
+    const { role } = demoRole.parse(req.body ?? {});
+    res.json(sessionUser(await changeDemoRole(db, req.user, role === "ADMIN")));
+  });
+
   account.post("/account/password", async (req, res) => {
-    if (req.user.isDemo)
+    // Salvo la temporal que generó la administración de la misma copia.
+    if (req.user.isDemo && !req.user.mustChangePassword)
       fail(403, "Las cuentas de demostración no tienen contraseña propia.");
     const { currentPassword, newPassword } = z
       .object({ currentPassword: z.string().max(200), newPassword: password })

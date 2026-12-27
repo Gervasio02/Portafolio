@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useLiveRefresh } from "./live.js";
-import { Avatar, displayMoment, plural } from "./ui.jsx";
+import { Palitos, displayMoment, lapso, plural } from "./ui.jsx";
 
 const labels = {
   onTrack: "Abiertas dentro de plazo",
-  overdue: "Abiertas con SLA vencido",
+  overdue: "Abiertas que se pasaron del plazo",
   met: "Cerradas a tiempo",
   breached: "Cerradas fuera de plazo",
   unknown: "Cerradas sin fecha registrada",
-  unconfigured: "Sin SLA",
+  unconfigured: "Sin plazo de atención",
 };
 
 export function OperationsPanel({ api, openBoard, revision, readOnly }) {
@@ -37,11 +37,46 @@ export function OperationsPanel({ api, openBoard, revision, readOnly }) {
   );
   return (
     <>
-      <section className="panel sla-panel">
+      <section className="franja carga">
+        <h2>Quién lleva qué</h2>
+        {data && !people.length && (
+          <p className="muted">
+            Asigna responsables a las tarjetas para ver cómo se reparte el
+            trabajo.
+          </p>
+        )}
+        <ul>
+          {people.map((person) => {
+            const open = person.total - person.done;
+            return (
+              <li key={person.id}>
+                <strong className={person.id === "unassigned" ? "nadie" : ""}>
+                  {person.name}
+                </strong>
+                <Palitos hechos={open} atrasados={person.overdue} />
+                <span>
+                  {plural(open, "abierta", "abiertas")},{" "}
+                  {plural(person.done, "terminada", "terminadas")}
+                </span>
+                {person.overdue > 0 && (
+                  <span className="se-paso">
+                    {plural(
+                      person.overdue,
+                      "se pasó del plazo",
+                      "se pasaron del plazo",
+                    )}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section className="franja">
         <h2>
-          Avisos de SLA
+          Se pasaron del plazo de atención
           {unread > 0 && (
-            <span className="flag flag-late">{unread} sin leer</span>
+            <span className="flag flag-today">{unread} sin leer</span>
           )}
         </h2>
         {error && (
@@ -61,7 +96,14 @@ export function OperationsPanel({ api, openBoard, revision, readOnly }) {
                 <div>
                   <strong>{n.title}</strong>
                   <span>
-                    {n.boardTitle}. Venció el {displayMoment(n.deadline)}
+                    {n.boardTitle}.{" "}
+                    <time
+                      className="se-paso"
+                      dateTime={n.deadline}
+                      title={displayMoment(n.deadline)}
+                    >
+                      Hace {lapso(Date.now() - new Date(n.deadline))}
+                    </time>
                   </span>
                 </div>
                 {n.read ? (
@@ -104,7 +146,7 @@ export function OperationsPanel({ api, openBoard, revision, readOnly }) {
         )}
         {data && (
           <details>
-            <summary>Cumplimiento de SLA</summary>
+            <summary>Cómo vamos con los plazos</summary>
             <dl className="sla-counts">
               {Object.entries(labels)
                 .filter(([key]) => data.sla[key] !== undefined)
@@ -116,40 +158,12 @@ export function OperationsPanel({ api, openBoard, revision, readOnly }) {
                 ))}
             </dl>
             <p className="hint">
-              El SLA cuenta horas corridas desde que se creó la tarjeta y es
-              independiente de la fecha límite. Los avisos se ven solo aquí: no
-              se envían correos.
+              El plazo de atención cuenta horas corridas desde que se creó la
+              tarjeta y es independiente de la fecha límite. Los avisos se ven
+              solo aquí: no se envían correos.
             </p>
           </details>
         )}
-      </section>
-      <section className="panel people-panel">
-        <h2>Carga por persona</h2>
-        {data && !people.length && (
-          <p className="muted">
-            Asigna responsables a las tarjetas para ver cómo se reparte el
-            trabajo.
-          </p>
-        )}
-        <ul className="people">
-          {people.map((person) => (
-            <li key={person.id}>
-              <Avatar name={person.name} />
-              <div>
-                <strong>{person.name}</strong>
-                <span>
-                  {plural(person.total - person.done, "abierta", "abiertas")} y{" "}
-                  {plural(person.done, "terminada", "terminadas")}
-                </span>
-              </div>
-              {person.overdue > 0 && (
-                <span className="flag flag-late">
-                  {person.overdue} con SLA vencido
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
       </section>
     </>
   );

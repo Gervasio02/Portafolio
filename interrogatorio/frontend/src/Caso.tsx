@@ -1,5 +1,6 @@
 import {
   FormEvent,
+  ReactNode,
   RefObject,
   useCallback,
   useEffect,
@@ -8,6 +9,9 @@ import {
   useState,
 } from "react";
 import { ApiError, call, Clue, errorText, Fact, Game, Suspect, Topic } from "./api";
+import { Llavero, Objeto, Retrato } from "./Objetos";
+import { hechosJugador, JUGADOR, Lugar, pasoActual } from "./pasos";
+import { guiaJugador, Recado, useGuia } from "./Recado";
 
 const QUESTIONS: { topic: Topic; label: string; text: string }[] = [
   { topic: "coartada", label: "Dónde estaba", text: "¿Dónde estaba a las 22:00?" },
@@ -37,19 +41,55 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
     () => game.history.at(-1)?.suspect_id ?? c.suspects[0].id,
   );
   const [view, setView] = useState<"sala" | "cuaderno">("sala");
-  const [unread, setUnread] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Respuestas que no gastan pregunta: se muestran, pero no quedan en el acta.
   const [aside, setAside] = useState<{ who: number; q: string; a: string } | null>(null);
   const [news, setNews] = useState("");
+  const [held, setHeld] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const person = c.suspects.find((s) => s.id === who)!;
   const legacy = c.version === 1;
   const said = game.history.filter((h) => h.suspect_id === who);
   const out = game.remaining === 0;
+  const facts = useBoard(game);
+  const claims = facts(person, "coartada");
+  const clue = c.clues.find((x) => x.id === held);
+  const missing = c.physical_total - c.clues.filter((x) => x.kind === "fisica").length;
+
+  const { jugador } = useGuia();
+  const guided = jugador.estado === "activa" && jugador.caso === game.id && !legacy;
+  const step = guided ? pasoActual(JUGADOR, hechosJugador(game, jugador)) : -1;
+  const current = JUGADOR[step];
+  /** El recado aparece en la mitad de la mesa donde se hace el paso. */
+  const note = (place: Lugar) => {
+    if (!current) return null;
+    if (current.lugar === place)
+      return (
+        <Recado
+          pasos={JUGADOR}
+          indice={step}
+          listo={() => guiaJugador({ comparo: true })}
+          cerrar={() => guiaJugador({ estado: "pausada" })}
+        />
+      );
+    const there = current.lugar === "libreta" ? "cuaderno" : "sala";
+    return (
+      <p className="recado desvio">
+        El recado que sigue está en {there === "sala" ? "la sala" : "la libreta"}.{" "}
+        <button
+          onClick={() => {
+            setView(there);
+            scrollTo(0, 0);
+          }}
+        >
+          {there === "sala" ? "Ir a interrogar" : "Abrir la libreta"}
+        </button>
+      </p>
+    );
+  };
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -77,8 +117,7 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
         const found = end.new_clues.length;
         await reload();
         if (found) {
-          setNews("Anotaste una prueba nueva en el cuaderno.");
-          setUnread(true);
+          setNews("Hay una prueba nueva sobre la mesa.");
         }
       }
       setMessage("");
@@ -108,17 +147,27 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
           <h1>{c.title}</h1>
           <p>{c.summary}</p>
         </div>
-        <p className="restantes">
-          <strong>{game.remaining}</strong>
-          <span>
-            {game.remaining === 1 ? "pregunta disponible" : "preguntas disponibles"}
-          </span>
-        </p>
+        <div className="fichas">
+          <p className="restantes">
+            <strong>{game.remaining}</strong>{" "}
+            <span>
+              {game.remaining === 1 ? "pregunta disponible" : "preguntas disponibles"}
+            </span>
+          </p>
+          <div className="talonario" aria-hidden="true">
+            {Array.from({ length: game.remaining + game.questions }, (_, i) => (
+              <i key={i} className={i < game.questions ? "usada" : ""} />
+            ))}
+          </div>
+        </div>
       </div>
+      <p role="status" className="oculto">
+        {current && `Guía, paso ${step + 1} de ${JUGADOR.length}: ${current.titulo}`}
+      </p>
       {legacy && (
         <p className="aviso">
-          Abriste este caso con las reglas anteriores: escribe tus preguntas y
-          acusa cuando quieras.
+          Abriste este caso con las reglas anteriores: escribe tus preguntas y acusa
+          cuando quieras.
         </p>
       )}
 
@@ -135,7 +184,7 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
               setNews("");
             }}
           >
-            <span className="numero">{s.room}</span>
+            <Llavero>{s.room}</Llavero>
             <span className="nombre">
               <strong>{s.name}</strong>
               <span>{s.role}</span>
@@ -153,21 +202,36 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
           aria-pressed={view === "cuaderno"}
           onClick={() => {
             setView("cuaderno");
-            setUnread(false);
           }}
         >
-          Cuaderno{unread && <span className="punto"> (prueba nueva)</span>}
+          Libreta
         </button>
       </div>
 
-      <div className="mesa" data-vista={view}>
+      <div className="mesa" data-vista={view} data-paso={current?.id}>
         <section className="sala" aria-labelledby="persona">
           <div className="persona">
-            <h2 id="persona">{person.name}</h2>
-            <p>
-              {person.role}, habitación {person.room}. Carácter:{" "}
-              {person.personality}.
-            </p>
+            <div className="arco">
+              <Retrato nombre={person.name} />
+            </div>
+            <div>
+              <h2 id="persona">{person.name}</h2>
+              <p>
+                {person.role}, habitación {person.room}. Carácter: {person.personality}.
+              </p>
+              {!legacy && (
+                <dl className="version">
+                  <dt>A las 22:00</dt>
+                  <dd>
+                    {claims.length ? (
+                      <Celda facts={claims} topic="coartada" />
+                    ) : (
+                      "Todavía no le preguntas dónde estaba."
+                    )}
+                  </dd>
+                </dl>
+              )}
+            </div>
           </div>
           <div
             className="acta"
@@ -178,8 +242,8 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
           >
             {said.length === 0 && aside?.who !== who && (
               <p className="vacio">
-                Todavía no conversas con esta persona. Elige un tema o muéstrale
-                una prueba.
+                Todavía no conversas con esta persona. Elige un tema o muéstrale una
+                prueba.
               </p>
             )}
             {said.map((h, i) => {
@@ -220,45 +284,90 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
               {error}
             </p>
           )}
+          {note("sala")}
           {out ? (
             <p className="aviso">
-              Usaste las 25 preguntas. Revisa el cuaderno y acusa a quien creas
+              Usaste las 25 preguntas. Revisa la libreta y acusa a quien creas
               responsable.
             </p>
           ) : (
             <div className="controles">
               {!legacy && (
                 <>
-                  <h3>Preguntar por</h3>
+                  <h3>
+                    Preguntar por <small>gasta una ficha</small>
+                  </h3>
                   <div className="opciones">
                     {QUESTIONS.map((q) => (
                       <button
                         key={q.topic}
+                        data-tema={q.topic}
                         disabled={busy}
                         className={isDone(q.topic) ? "hecha" : ""}
                         onClick={() => ask(q.text, q.topic, null)}
                       >
                         {q.label}
-                        {isDone(q.topic) && <span className="oculto"> (ya preguntado)</span>}
+                        {isDone(q.topic) && (
+                          <span className="oculto"> (ya preguntado)</span>
+                        )}
                       </button>
                     ))}
                   </div>
                 </>
               )}
-              <h3>Mostrarle una prueba</h3>
-              <div className="opciones pruebas">
+              <h3>
+                Pruebas sobre la mesa <small>mirarlas es gratis</small>
+              </h3>
+              <div className="objetos">
                 {c.clues.map((x) => (
                   <button
                     key={x.id}
-                    disabled={busy}
-                    className={shown(x) ? "hecha" : ""}
-                    onClick={() => ask(`Le muestro esto: ${x.title.toLowerCase()}. ¿Qué me dice?`, null, x)}
+                    aria-pressed={held === x.id}
+                    onClick={() => {
+                      setHeld(held === x.id ? null : x.id);
+                      if (guided) guiaJugador({ miro: true });
+                    }}
                   >
-                    {x.title}
-                    {shown(x) && <span className="oculto"> (ya mostrada)</span>}
+                    <Objeto clue={x} />
+                    <span>{x.title}</span>
+                    {shown(x) && <em>Ya la vio</em>}
                   </button>
                 ))}
+                {Array.from({ length: missing }, (_, i) => (
+                  <div key={`falta-${i}`} className="por-encontrar">
+                    <Objeto clue={null} />
+                    <span>Por encontrar</span>
+                  </div>
+                ))}
               </div>
+              {clue && (
+                <div className="en-mano" role="status">
+                  <p>{clue.detail}</p>
+                </div>
+              )}
+              {clue && (
+                <button
+                  className="boton mostrar"
+                  disabled={busy}
+                  onClick={() =>
+                    ask(
+                      `Le muestro esto: ${clue.title.toLowerCase()}. ¿Qué me dice?`,
+                      null,
+                      clue,
+                    )
+                  }
+                >
+                  Mostrársela a {person.name}
+                </button>
+              )}
+              {missing > 0 && (
+                <p className="ayuda">
+                  {missing === 1
+                    ? "Falta una prueba física. Alguien del hotel la encontró"
+                    : `Faltan ${missing} pruebas físicas. Alguien del hotel las encontró`}
+                  : pregunta qué vio cada persona.
+                </p>
+              )}
               <form onSubmit={write} className="escribir">
                 <label htmlFor="pregunta">O pregunta con tus palabras</label>
                 <div>
@@ -282,6 +391,7 @@ export function Caso({ game, setGame, reload, token, fail }: Props) {
           setGame={setGame}
           token={token}
           fail={fail}
+          note={note("libreta")}
           accuse={() => dialog.current?.showModal()}
         />
       </div>
@@ -302,7 +412,9 @@ function useBoard(game: Game) {
       if (!list.some((x) => x.status === f.status)) board.set(key, [...list, f]);
     }
     return (s: Suspect, t: Topic) =>
-      [...(board.get(`${s.id}/${t}`) ?? [])].sort((a, b) => RANK[b.status] - RANK[a.status]);
+      [...(board.get(`${s.id}/${t}`) ?? [])].sort(
+        (a, b) => RANK[b.status] - RANK[a.status],
+      );
   }, [game.history]);
 }
 
@@ -334,9 +446,10 @@ function Cuaderno(props: {
   setGame: (g: Game) => void;
   token: string;
   fail: (e: unknown) => string;
+  note: ReactNode;
   accuse: () => void;
 }) {
-  const { game, setGame, token, fail, accuse } = props;
+  const { game, setGame, token, fail, note, accuse } = props;
   const c = game.case;
   const facts = useBoard(game);
   const [notes, setNotes] = useState(game.notes);
@@ -393,40 +506,17 @@ function Cuaderno(props: {
     }
   }
   const physical = c.clues.filter((x) => x.kind === "fisica");
-  const missing = c.physical_total - physical.length;
   const left = Math.max(0, game.min_questions - game.questions);
 
   return (
-    <section className="cuaderno hoja" aria-label="Cuaderno">
-      <h2>Pruebas</h2>
-      <ul className="lista-pruebas">
-        {c.clues.map((x) => (
-          <li key={x.id}>
-            <strong>{x.title}</strong>
-            <p>{x.detail}</p>
-          </li>
-        ))}
-      </ul>
-      {missing > 0 && (
-        <p className="ayuda">
-          {missing === 1 ? "Falta una prueba física" : `Faltan ${missing} pruebas físicas`}
-          . Alguien del hotel la encontró: pregunta qué vio cada persona.
-        </p>
-      )}
-      <details>
-        <summary>Qué se sabe de esa noche</summary>
-        <ul>
-          {c.timeline.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-      </details>
+    <section className="cuaderno hoja" aria-label="Libreta">
       {c.version > 1 && (
         <>
-          <h2>Cuadro de cotejo</h2>
+          <h2>Libreta del caso</h2>
           <p className="ayuda">
-            Se llena con cada respuesta. Busca a quien calce con las tres pruebas.
+            Cada respuesta queda anotada aquí. Busca a quien calce con las tres pruebas.
           </p>
+          {note}
           <table className="cotejo">
             <thead>
               <tr>
@@ -455,21 +545,19 @@ function Cuaderno(props: {
                   <tr key={s.id} className={off ? "descartada" : ""}>
                     <th scope="row">
                       {s.name}
-                      <button
-                        className="enlace"
-                        onClick={() => toggle(s.id)}
-                      >
+                      <button className="enlace" onClick={() => toggle(s.id)}>
                         {off ? "Volver a considerar" : "Descartar"}
                         <span className="oculto"> a {s.name}</span>
                       </button>
                     </th>
-                    {[...TRAITS, { topic: "coartada" as Topic, label: "A las 22:00" }].map(
-                      (t) => (
-                        <td key={t.topic} data-label={t.label}>
-                          <Celda facts={facts(s, t.topic)} topic={t.topic} />
-                        </td>
-                      ),
-                    )}
+                    {[
+                      ...TRAITS,
+                      { topic: "coartada" as Topic, label: "A las 22:00" },
+                    ].map((t) => (
+                      <td key={t.topic} data-label={t.label}>
+                        <Celda facts={facts(s, t.topic)} topic={t.topic} />
+                      </td>
+                    ))}
                   </tr>
                 );
               })}
@@ -478,9 +566,13 @@ function Cuaderno(props: {
           <details>
             <summary>En qué puedes confiar</summary>
             <ul>
-              <li>Actuó una sola persona y es la única que calza con las tres pruebas.</li>
+              <li>
+                Actuó una sola persona y es la única que calza con las tres pruebas.
+              </li>
               <li>Todos dicen la verdad sobre lo que vieron de los demás.</li>
-              <li>Con la prueba a la vista, nadie miente sobre su tarjeta, mano o calzado.</li>
+              <li>
+                Con la prueba a la vista, nadie miente sobre su tarjeta, mano o calzado.
+              </li>
               {c.difficulty !== "facil" && (
                 <li>Sin verla, quien lo hizo niega uno de esos tres detalles.</li>
               )}
@@ -493,6 +585,14 @@ function Cuaderno(props: {
           </details>
         </>
       )}
+      <details>
+        <summary>Qué se sabe de esa noche</summary>
+        <ul>
+          {c.timeline.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </details>
       <h2>
         <label htmlFor="notas">Tus notas</label>
       </h2>
@@ -539,7 +639,9 @@ function Acusar(props: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const target = c.suspects.find((s) => s.id === chosen);
-  const physical = c.clues.filter((x) => x.kind === "fisica").map((x) => x.id);
+  const facts = useBoard(game);
+  const scene = c.clues.filter((x) => x.kind === "fisica");
+  const physical = scene.map((x) => x.id);
   const unchecked =
     c.physical_total -
     new Set(
@@ -564,7 +666,7 @@ function Acusar(props: {
     }
   }
   return (
-    <dialog ref={ref_} aria-labelledby="titulo-acusar" className="hoja">
+    <dialog ref={ref_} aria-labelledby="titulo-acusar" className="acusacion">
       <form onSubmit={confirm}>
         <h2 id="titulo-acusar">¿A quién acusas?</h2>
         <p>Es definitivo: el caso se cierra y se revela lo que pasó.</p>
@@ -579,12 +681,40 @@ function Acusar(props: {
                 checked={chosen === s.id}
                 onChange={() => setChosen(s.id)}
               />
+              <Retrato nombre={s.name} />
               <span>
                 <strong>{s.name}</strong> {s.role}
               </span>
             </label>
           ))}
         </fieldset>
+        {target && c.version > 1 && (
+          <div className="parte">
+            <h3>Lo que tienes sobre {target.name}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Detalle</th>
+                  <th scope="col">En la escena</th>
+                  <th scope="col">En tu libreta</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TRAITS.map((t) => (
+                  <tr key={t.topic}>
+                    <th scope="row">{t.label}</th>
+                    <td data-label="En la escena">
+                      {scene.find((x) => x.trait === t.topic)?.value ?? "Por encontrar"}
+                    </td>
+                    <td data-label="En tu libreta">
+                      <Celda facts={facts(target, t.topic)} topic={t.topic} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <p role="status" className="ayuda">
           {target && c.version > 1
             ? unchecked === 0

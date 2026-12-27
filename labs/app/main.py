@@ -188,6 +188,7 @@ def create_app(database=None, targets=None):  # noqa: C901 - fábrica única de 
         "interrogatorio": "https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health",
         "bodeganet": "https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health",
         "flota": "https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud",
+        "modernizador": "https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health",
     }
 
     @contextmanager

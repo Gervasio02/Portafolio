@@ -63,7 +63,9 @@ export const otherAdmins = (tx, id) =>
 
 // Reservado para las personas ficticias: nadie puede registrarse con él.
 export const reservedEmail = (value) =>
-  /@([\w-]+\.)*taskflow\.example$/.test(value);
+  /@(([\w-]+\.)*taskflow\.example)$|^(admin|equipo)@taskflow\.test$/.test(
+    value,
+  );
 
 export const isActive = (user) =>
   Boolean(user) &&

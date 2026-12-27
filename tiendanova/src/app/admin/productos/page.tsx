@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { panelProducts } from "@/lib/access";
 import { searchProducts } from "@/lib/catalog";
 import { offer } from "@/lib/commerce";
 import { db } from "@/lib/db";
-import { fallbackImage } from "@/lib/images";
+import { footprint, pieceOf } from "@/lib/pieces";
+import { Thumb } from "@/components/thumb";
 import { money } from "@/lib/money";
 import { requirePanel } from "@/lib/session";
 
@@ -59,7 +59,13 @@ export default async function ProductsPage({
         {view !== "todos" && <input type="hidden" name="ver" value={view} />}
         <div className="field grow">
           <label htmlFor="q">Buscar por nombre o descripción</label>
-          <input id="q" name="q" type="search" maxLength={60} defaultValue={q} />
+          <input
+            id="q"
+            name="q"
+            type="search"
+            maxLength={60}
+            defaultValue={q}
+          />
         </div>
         <button className="button">Buscar</button>
       </form>
@@ -78,27 +84,27 @@ export default async function ProductsPage({
         <ul className="rows">
           {products.map((product) => {
             const { from, varies, stock } = offer(product);
+            const { size } = pieceOf(product);
             return (
               <li key={product.id} data-product-slug={product.slug}>
                 <Link
                   href={`/admin/productos/${product.id}`}
                   className="line product-line"
+                  data-guia={
+                    panel.demo && product.ownerId === panel.userId
+                      ? "producto-propio"
+                      : undefined
+                  }
                 >
-                  <Image
-                    src={product.images[0] ?? fallbackImage}
-                    alt=""
-                    width={56}
-                    height={56}
-                  />
+                  <Thumb slug={product.slug} image={product.images[0]} />
                   <span>
                     <strong>{product.name}</strong>
                     {product.ownerId && <span className="mark own">Tuyo</span>}
-                    {!product.active && (
-                      <span className="mark">Archivado</span>
-                    )}
+                    {!product.active && <span className="mark">Archivado</span>}
                     <span className="small muted">
                       {varies && "Desde "}
                       {money(from)}
+                      {size && `, ${footprint(size)}`}
                       {product.variants.length > 0 &&
                         `, ${product.variants.length} ${product.variants.length === 1 ? "variante" : "variantes"}`}
                     </span>

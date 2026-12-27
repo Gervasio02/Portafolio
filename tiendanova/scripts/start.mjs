@@ -6,6 +6,5 @@ if (!existsSync(`${output}/server.js`)) {
   process.exit(1);
 }
 cpSync(".next/static", `${output}/.next/static`, { recursive: true });
-cpSync("public", `${output}/public`, { recursive: true });
 process.env.HOSTNAME = process.env.NOVA_HOSTNAME || "127.0.0.1";
 await import("../.next/standalone/server.js");

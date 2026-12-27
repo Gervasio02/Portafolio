@@ -1,0 +1,60 @@
+@{
+    // Las mismas cifras de SEG-002 en los datos de ejemplo: 25 recibidos, 6 y 5 entregados, mínimo 15.
+    (string Codigo, string Nombre, int Cascos)[] bodegas = [("CEN", "Central", 7), ("NOR", "Norte", 4), ("SUR", "Sur", 3)];
+}
+<script src="~/js/conteo.js" asp-append-version="true" defer></script>
+<section class="conteo" aria-labelledby="conteo-titulo">
+    <h1 id="conteo-titulo">La planilla dice que quedan 19 cascos. Cuéntalos.</h1>
+    <p class="conteo-intro">BodegaNet lleva el inventario de empresas con varias bodegas: qué hay, dónde está y cuánto vale. Este rack muestra el problema que resuelve.</p>
+    <div class="conteo-escena">
+        <figure class="planilla">
+            <figcaption>stock_final_v3.xlsx</figcaption>
+            <table>
+                <thead><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">1</th><td>Casco blanco</td><td></td></tr>
+                    <tr><th scope="row">2</th><td>Llegaron</td><td>25</td></tr>
+                    <tr><th scope="row">3</th><td>Salieron</td><td>6</td></tr>
+                    <tr class="planilla-quedan"><th scope="row">4</th><td>Quedan</td><td>19</td></tr>
+                </tbody>
+            </table>
+        </figure>
+        <div class="conteo-rack" role="group" aria-label="Rack con cascos en tres bodegas">
+            @foreach (var (codigo, nombre, cascos) in bodegas)
+            {
+                <div class="hueco">
+                    <p class="letrero"><b>@codigo</b> @nombre</p>
+                    <p class="oculto">Hay @cascos cajas a la vista.</p>
+                    <div class="conteo-cajas" aria-hidden="true">
+                        @for (var i = 0; i < cascos; i++)
+                        {
+                            <span></span>
+                        }
+                    </div>
+                    <p class="viga">@if (codigo == "CEN") { <span class="etiqueta-rack">@Dibujo.Barras("SEG-002")<b>SEG-002</b> <span>Casco blanco</span></span> }</p>
+                </div>
+            }
+        </div>
+    </div>
+    <form class="conteo-respuesta" hidden>
+        <label for="conteo-cantidad">¿Cuántas cajas contaste?</label>
+        <input id="conteo-cantidad" type="number" min="0" max="99" step="1" inputmode="numeric" aria-describedby="conteo-ayuda" />
+        <button type="submit" class="boton">Comparar con la planilla</button>
+        <p id="conteo-ayuda" class="tenue">Toca cada caja para marcarla o escribe la cantidad. En cada caja viene un casco.</p>
+    </form>
+    <p class="conteo-lectura" role="status"></p>
+    <div class="conteo-resultado" id="conteo-resultado">
+        <h2>Hay 14. Faltan 5 y la planilla no sabe por qué.</h2>
+        <table class="kardex-corto">
+            <caption>El kardex de BodegaNet sí lo sabe</caption>
+            <thead><tr><th scope="col">Detalle</th><th scope="col" class="num">Entra</th><th scope="col" class="num">Sale</th><th scope="col" class="num">Saldo</th></tr></thead>
+            <tbody>
+                <tr><td>Factura proveedor 4104</td><td class="num">25</td><td class="num"></td><td class="num">25</td></tr>
+                <tr><td>Guía de despacho 7304</td><td class="num"></td><td class="num">6</td><td class="num">19</td></tr>
+                <tr class="sin-anotar"><td>Guía de despacho 7404 <strong>Nadie la pasó a la planilla</strong></td><td class="num"></td><td class="num">5</td><td class="num"><strong>14</strong></td></tr>
+            </tbody>
+        </table>
+        <p>Además el mínimo es 15, así que ya hay que pedir más. Con la planilla te enteras cuando falte uno; aquí aparece en Por reponer el mismo día.</p>
+        <p><a class="boton" href="#acceso">Entrar y ver el rack completo</a></p>
+    </div>
+</section>

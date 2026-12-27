@@ -7,37 +7,70 @@
     <h1>Corregir un conteo</h1>
     <a href="/Movimientos">Volver a movimientos</a>
 </div>
-<div class="rejilla-form">
-    <form method="post" class="formulario" novalidate>
+<partial name="_AccionesMovimiento" />
+<div class="mesa">
+    <form method="post" class="hoja" novalidate>
         <input type="hidden" asp-for="OperacionId" />
-        <p class="tenue">Escribe cuántas unidades contaste. BodegaNet calcula cuántas sobran o faltan y deja el saldo en tu conteo.</p>
+        <header class="hoja-cabeza">
+            <h2>Hoja de conteo</h2>
+            <p>@Model.Hoy<br />Registra @User.Nombre()</p>
+        </header>
         <div asp-validation-summary="ModelOnly" class="aviso aviso-error" role="alert"></div>
-        <div class="campo">
-            <label asp-for="Datos.ProductoId"></label>
-            <select asp-for="Datos.ProductoId" asp-items="Model.OpcionesProductos"><option value="">Elige un producto</option></select>
-            <span asp-validation-for="Datos.ProductoId" class="error"></span>
-        </div>
-        <div class="campo">
-            <label asp-for="Datos.BodegaId"></label>
-            <select asp-for="Datos.BodegaId" asp-items="Model.OpcionesBodegas"><option value="">Elige una bodega</option></select>
-            <span asp-validation-for="Datos.BodegaId" class="error"></span>
-        </div>
-        <p id="disponibilidad" class="disponibilidad" role="status" aria-atomic="true"></p>
-        <div class="campo">
-            <label asp-for="Datos.Contado"></label>
-            <input asp-for="Datos.Contado" type="number" min="0" step="1" inputmode="numeric" />
-            <input asp-for="Datos.SaldoVisto" type="hidden" />
-            <span asp-validation-for="Datos.Contado" class="error"></span>
-        </div>
-        <p id="diferencia" class="disponibilidad" role="status" aria-atomic="true"></p>
-        <div class="campo">
-            <label asp-for="Datos.Motivo"></label>
-            <input asp-for="Datos.Motivo" placeholder="Cajas dañadas por humedad" maxlength="120" />
-            <span asp-validation-for="Datos.Motivo" class="error"></span>
-        </div>
+            <div class="renglon">
+                <p class="renglon-que">Qué contaste</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.ProductoId"></label>
+                        <select asp-for="Datos.ProductoId" asp-items="Model.OpcionesProductos"><option value="">Elige un producto</option></select>
+                        <span asp-validation-for="Datos.ProductoId" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">Dónde</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.BodegaId"></label>
+                        <select asp-for="Datos.BodegaId" asp-items="Model.OpcionesBodegas"><option value="">Elige una bodega</option></select>
+                        <span asp-validation-for="Datos.BodegaId" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">Cuántas hay</p>
+                <div class="renglon-campos">
+                    <div class="campo campo-corto">
+                        <label asp-for="Datos.Contado"></label>
+                        <input asp-for="Datos.Contado" type="number" min="0" step="1" inputmode="numeric" />
+                        <input asp-for="Datos.SaldoVisto" type="hidden" />
+                        <span asp-validation-for="Datos.Contado" class="error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="renglon">
+                <p class="renglon-que">Por qué difiere</p>
+                <div class="renglon-campos">
+                    <div class="campo">
+                        <label asp-for="Datos.Motivo"></label>
+                        <input asp-for="Datos.Motivo" placeholder="Cajas dañadas por humedad" maxlength="120" />
+                        <span asp-validation-for="Datos.Motivo" class="error"></span>
+                    </div>
+                </div>
+            </div>
+        <p id="lectura" class="lectura" role="status" aria-atomic="true"></p>
         <div class="acciones">
             <button type="submit" class="boton">Corregir conteo</button>
         </div>
     </form>
-    <partial name="_Saldos" model="Model.Saldos" />
+    <div class="mesa-lado">
+        <section class="queda" data-tipo="conteo" aria-labelledby="queda-titulo" hidden>
+            <h2 id="queda-titulo">Cómo queda el rack</h2>
+            <div class="queda-hueco" data-hueco="origen">
+                <h3>La bodega</h3>
+                <div class="hueco"><svg class="cajas" viewBox="0 0 160 28" aria-hidden="true"></svg><p class="viga"><span class="cartela"></span></p></div>
+                <dl><div><dt>Ahora</dt><dd data-ahora></dd></div><div><dt data-cambio-nombre></dt><dd data-cambio></dd></div><div class="queda-saldo"><dt>Queda</dt><dd data-queda></dd></div></dl>
+            </div>
+        </section>
+        <partial name="_Saldos" model="Model.Saldos" />
+    </div>
 </div>

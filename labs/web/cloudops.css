@@ -1,0 +1,103 @@
+/* CloudOps: el libro de novedades del turno. Tapa azul petróleo, hojas con
+   renglones celestes y margen rojo. Letra grande y estados en palabras, para
+   leerlo de pie y desde lejos. */
+[data-vista="cloudops"] {
+  --fondo: #11424f; --panel: #fbfdfd; --panel-2: #dcebef; --linea: #a4c5ce; --texto: #14323b; --suave: #3f5f69;
+  --lab: #11424f; --sobre-lab: #fff; --ok: #14633f; --aviso: #ffd166; --error: #b3202c; --margen: #d58a8f; --guia: #b3202c;
+  --letra: "Sofia Sans Condensed", "Arial Narrow", sans-serif; --ancho: 92rem; font-size: 118%;
+}
+[data-vista="cloudops"][data-tema="oscuro"] {
+  --fondo: #0c2f39; --panel: #17414d; --panel-2: #215361; --linea: #3d717f; --texto: #f0f8fa; --suave: #bcd6dd;
+  --lab: #ffd166; --sobre-lab: #14323b; --ok: #9be0b8; --error: #c42f3b; --margen: #b3646b; --guia: #ffd166;
+}
+[data-vista="cloudops"] :is(.barra, .pie, .encabezado) { color: #fff; }
+[data-vista="cloudops"] :is(.barra, .pie, .encabezado) :is(button.discreto, button.peligro:not([data-seguro])) { color: #fff; }
+[data-vista="cloudops"] :is(.barra, .pie, .encabezado) :focus-visible { outline-color: #ffd166; }
+[data-vista="cloudops"] .encabezado { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 2rem; align-items: end; margin-bottom: 1.3rem; }
+[data-vista="cloudops"] .encabezado > :not(button) { grid-column: 1; margin: 0; }
+[data-vista="cloudops"] h1 { font-size: clamp(2.3rem, 6vw, 4.3rem); font-weight: 800; line-height: 1; padding: .15em 0; }
+[data-vista="cloudops"] h1.mal { justify-self: start; background: #b3202c; padding-inline: .3em; margin: .1em 0 .15em !important; }
+[data-vista="cloudops"] .encabezado .bajada { color: #fff; font-size: 1.25rem; max-width: 70ch; }
+[data-vista="cloudops"] #comprobar { grid-column: 2; grid-row: 1 / span 3; background: #ffd166; border-color: #ffd166; color: #14323b; min-height: 72px; padding-inline: 2rem; font-size: 1.5rem; font-weight: 800; }
+[data-vista="cloudops"] #comprobar:hover:not(:disabled) { background: #ffe09a; }
+.fecha-libro::first-letter { text-transform: none; }
+
+.libro { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: var(--panel); color: var(--texto); }
+.pagina { margin: 0; padding: 1.4rem clamp(1rem, 2.4vw, 2.2rem) 1.6rem; min-width: 0; }
+.pagina + .pagina { border-left: 1px solid var(--linea); box-shadow: inset 22px 0 22px -22px rgb(10 40 50 / 55%); }
+#ronda { box-shadow: inset -22px 0 22px -22px rgb(10 40 50 / 55%); }
+.pagina h2 { font-size: 1.6rem; font-weight: 800; }
+/* Lo que queda de la hoja sigue con renglones, como en el cuaderno. */
+#novedades-pagina { display: flex; flex-direction: column; padding-bottom: 0; }
+#novedades-pagina::after { content: ""; flex: 1; margin-top: 1rem; background: linear-gradient(90deg, #0000 4.4rem, var(--margen) 4.4rem calc(4.4rem + 2px), #0000 calc(4.4rem + 2px)), repeating-linear-gradient(#0000 0 2.7rem, var(--linea) 2.7rem calc(2.7rem + 1px)); }
+.puestos { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--texto); }
+.puesto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding: .5rem .7rem; border-bottom: 1px solid var(--linea); align-items: baseline; }
+.puesto h3 { font-size: 1.55rem; font-weight: 600; }
+.puesto .estado { font-size: 1.55rem; font-weight: 800; text-align: right; }
+.puesto.bien .estado { color: var(--ok); }
+.puesto.sin-ronda .estado { color: var(--suave); font-weight: 600; }
+.puesto .desde { margin: 0; color: var(--suave); }
+.puesto details { grid-column: 1 / -1; }
+.puesto summary { font-size: 1rem; }
+/* Una caída ocupa todo el renglón: se ve sin leer. */
+.puesto.mal { background: #b3202c; color: #fff; --texto: #fff; --suave: #fff; --panel: #8f1520; --lab: #fff; --sobre-lab: #8f1520; }
+.puesto.lento { background: #ffd166; color: #14323b; --texto: #14323b; --suave: #14323b; --panel: #fff; --lab: #14323b; --sobre-lab: #fff; }
+.marcas { display: flex; gap: 4px; justify-self: end; align-items: center; min-height: 1.4rem; }
+.marcas i { width: 5px; height: 1.1rem; background: currentColor; opacity: .45; }
+.marcas i.lento { height: .55rem; opacity: 1; }
+.marcas i.mal { width: 1.1rem; background: #b3202c; opacity: 1; }
+.puesto.mal .marcas i.mal { background: #fff; }
+.regla { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; padding: .3rem 0 .6rem; }
+.regla input[type="number"] { width: 6rem; }
+
+#novedades { border-top: 2px solid var(--texto); }
+#nuevo-incidente { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: .8rem; align-items: end; padding: .8rem 0 1rem; }
+#nuevo-incidente select { min-height: 58px; }
+#nuevo-incidente textarea { min-height: 58px; }
+#nuevo-incidente button { min-height: 58px; font-size: 1.2rem; }
+.incidente { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); border-top: 1px solid var(--linea); }
+.incidente time { font-size: 1.35rem; font-weight: 600; padding: .6rem .4rem 0 0; }
+.incidente small { display: block; font-size: .9rem; font-weight: 400; }
+.incidente > div { border-left: 2px solid var(--margen); padding: .6rem 0 .8rem 1rem; min-width: 0; }
+.incidente p { margin: .1rem 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.incidente h3 { font-size: 1.35rem; font-weight: 800; }
+.incidente .firma { font-size: 1rem; color: var(--suave); }
+.incidente.abierta time { background: #b3202c; color: #fff; padding-left: .5rem; }
+.incidente .cerrar { margin-top: .4rem; }
+#novedades .nada { border-top: 1px solid var(--linea); padding: .8rem 0 3rem; margin: 0; color: var(--suave); }
+#entregar { margin-top: 1.4rem; padding: 1rem 1.2rem; background: var(--panel-2); }
+#entrega { font-size: 1.15rem; overflow-wrap: anywhere; }
+
+/* Guía: las consignas del puesto, pegadas en la tapa. */
+[data-vista="cloudops"] .guia { background: #fff; color: #14323b; border: 3px solid #14323b; outline: 6px solid #fff; margin: 6px 6px 1.6rem; display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 0 2rem; --texto: #14323b; --lab: #14323b; --sobre-lab: #fff; }
+[data-vista="cloudops"] .guia > * { grid-column: 2; }
+[data-vista="cloudops"] .guia > h2:first-child, [data-vista="cloudops"] .guia > h2:first-child ~ * { grid-column: 1 / -1; }
+[data-vista="cloudops"] .guia h2 { font-size: 1.6rem; font-weight: 800; }
+[data-vista="cloudops"] .guia .cuenta { margin: 0; }
+[data-vista="cloudops"] .guia .consignas { grid-column: 1; grid-row: 1 / span 6; margin: 0; padding: 0 1.4rem 0 1.4rem; border-right: 2px solid #d58a8f; }
+/* Dentro de la hoja no cabe la lista: queda solo el paso. */
+[data-vista="cloudops"] .pagina .guia { grid-template-columns: minmax(0, 1fr); }
+[data-vista="cloudops"] .pagina .guia > * { grid-column: 1; }
+[data-vista="cloudops"] .pagina .guia .consignas { display: none; }
+.consignas li { padding: .12rem 0; }
+.consignas .hecho { text-decoration: line-through; color: #3f5f69; }
+.consignas [aria-current] { font-weight: 800; }
+
+@media (max-width: 1080px) {
+  .libro { grid-template-columns: minmax(0, 1fr); }
+  .pagina + .pagina { border-left: 0; border-top: 1px solid var(--linea); box-shadow: none; }
+  #ronda { box-shadow: none; }
+}
+@media (max-width: 720px) {
+  [data-vista="cloudops"] { font-size: 112%; }
+  [data-vista="cloudops"] .encabezado { grid-template-columns: minmax(0, 1fr); }
+  [data-vista="cloudops"] #comprobar { grid-column: 1; grid-row: auto; margin-top: .8rem; min-height: 60px; }
+  [data-vista="cloudops"] .guia { grid-template-columns: minmax(0, 1fr); }
+  [data-vista="cloudops"] .guia > * { grid-column: 1; }
+  [data-vista="cloudops"] .guia .consignas { display: none; }
+  .puesto h3, .puesto .estado { font-size: 1.35rem; }
+  .puesto .desde, .marcas { grid-column: 1 / -1; justify-self: start; }
+  #nuevo-incidente { grid-template-columns: minmax(0, 1fr); }
+  .incidente { grid-template-columns: 3.6rem minmax(0, 1fr); }
+  .incidente time { font-size: 1.15rem; }
+}

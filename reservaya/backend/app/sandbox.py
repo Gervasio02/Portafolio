@@ -18,6 +18,9 @@ from .seed import add_courts
 from .time_slots import local, now_utc, slot_price, slot_time
 
 MAX_SPACES = 60
+DEMO_DOMAIN = "@demo.reservaya.test"
+# Los usuarios públicos de la pantalla de ingreso (frontend/src/perfiles.tsx).
+DEMO_ALIASES = {"dueno@reservaya.test", "jugador@reservaya.test"}
 NO_LOGIN = "!"  # No es un hash válido: estas cuentas solo entran por /api/demo.
 PLAYERS = [
     "Matías Soto",
@@ -28,6 +31,12 @@ PLAYERS = [
     "Valentina Mora",
 ]
 CALLERS = [("Club Los Cóndores", "+56 9 5555 0101"), ("Rodrigo Pinto", "+56 9 5555 0102")]
+
+
+def reserved_email(email: str) -> bool:
+    """Correos de la demostración: nadie puede registrarlos como cuenta real."""
+    email = email.strip().lower()
+    return email in DEMO_ALIASES or email.endswith(DEMO_DOMAIN)
 
 
 def purge_expired(session: Session) -> None:
@@ -76,7 +85,7 @@ def create_space(session: Session) -> dict[str, User]:
 
     def person(name: str, role: str, mailbox: str) -> User:
         return User(
-            email=f"{mailbox}.{tag}@demo.reservaya.test",
+            email=f"{mailbox}.{tag}{DEMO_DOMAIN}",
             name=name,
             role=role,
             password_hash=NO_LOGIN,

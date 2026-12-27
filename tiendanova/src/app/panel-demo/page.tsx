@@ -6,7 +6,7 @@ import { currentUser } from "@/lib/session";
 import { temporaryDays } from "@/lib/samples";
 
 export const metadata: Metadata = {
-  title: "Panel del dueño",
+  title: "Trastienda del dueño",
   description:
     "Prueba el panel de administración de una tienda: pedidos, stock, productos, clientes y ventas.",
 };
@@ -15,18 +15,18 @@ export default async function PanelDemoPage() {
   const user = await currentUser();
   if (user?.role === "ADMIN" || user?.role === "DEMO") redirect("/admin");
   return (
-    <section className="wrap page narrow">
-      <h1>Administra la tienda por un rato</h1>
+    <section className="wrap page narrow sheet">
+      <h1>Pasa detrás del mesón</h1>
       <p className="lead">
-        Entra al panel que usaría el dueño: pedidos por despachar, inventario,
-        productos, clientes, devoluciones y ventas.
+        Ahí está la trastienda del dueño: lo que hay que despachar hoy, lo que
+        se acaba, las devoluciones por responder y lo vendido.
       </p>
       <dl className="facts">
         <div>
           <dt>Puedes modificar</dt>
           <dd>
-            Los productos que crees y los pedidos que hagas tú. Te dejamos un
-            producto y un pedido de práctica para empezar.
+            Los productos que crees y los pedidos que hagas tú. Te dejamos una
+            lámpara, un pedido por despachar y una devolución de práctica.
           </dd>
         </div>
         <div>
@@ -45,7 +45,7 @@ export default async function PanelDemoPage() {
           </dd>
         </div>
       </dl>
-      <DemoForm label="Abrir el panel de demostración" />
+      <DemoForm label="Abrir el panel de la tienda" />
       {!user && (
         <p className="muted">
           ¿Administras esta tienda?{" "}

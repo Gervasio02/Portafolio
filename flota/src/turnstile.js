@@ -1,9 +1,8 @@
 const { createHash } = require('node:crypto');
-const { production, origin } = require('./config');
-const demo = process.env.FLOTA_DEMO === '1';
+const { production, demo, origin } = require('./config');
 
-const sitekey = (process.env.TURNSTILE_SITE_KEY || '').trim();
-const secret = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+const sitekey = demo ? '' : (process.env.TURNSTILE_SITE_KEY || '').trim();
+const secret = demo ? '' : (process.env.TURNSTILE_SECRET_KEY || '').trim();
 const isTestKey = (value) => /^[123]x0+[A-Z]{2}$/.test(value);
 const test = !production && isTestKey(sitekey) && isTestKey(secret);
 const hostname = new URL(origin).hostname;

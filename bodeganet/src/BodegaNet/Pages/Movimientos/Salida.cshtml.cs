@@ -30,7 +30,7 @@ public sealed class SalidaModel(BodegaDbContext db, ServicioInventario inventari
 
         var productoId = Datos.ProductoId!.Value;
         var bodegaId = Datos.BodegaId!.Value;
-        return await RegistrarAsync(productoId, bodegaId, $"Entregaste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya se descontaron del saldo.", () =>
+        return await RegistrarAsync(productoId, bodegaId, "salida", $"Entregaste {Formato.Numero(Datos.Cantidad!.Value)} unidades. Ya se descontaron del saldo.", () =>
             inventario.RegistrarSalidaAsync(
                 new SolicitudSalida(productoId, bodegaId, Datos.Cantidad!.Value, Datos.Referencia, OperacionId),
                 User.Nombre(), null, ct), ct);

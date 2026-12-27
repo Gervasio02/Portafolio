@@ -2,18 +2,18 @@
 //
 // Requiere el servidor en marcha en modo invitado y Playwright instalado en
 // tests/interrogatorio (npm ci). Desde la raíz del repositorio:
-//   node labs/tests/navegador/recorrido.js http://127.0.0.1:4108 <PANEL_CLAVE> [carpeta-de-capturas]
+//   node labs/tests/navegador/recorrido.js http://127.0.0.1:8001 <PANEL_CLAVE> [carpeta-de-capturas]
 // La clave es la que se usó al levantar el servidor local, nunca la real.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium, expect: esperar } = require(path.resolve(__dirname, "../../../tests/interrogatorio/node_modules/@playwright/test"));
 const expect = esperar.configure({ timeout: 15_000 });
 
-const [base = "http://127.0.0.1:4108", clave, carpeta] = process.argv.slice(2);
+const [base = "http://127.0.0.1:8001", clave, carpeta] = process.argv.slice(2);
 const MEDIDAS = [[1440, "oscuro"], [390, "claro"], [320, "oscuro"]];
 
 async function recorrer(navegador, ancho, tema) {
-  const contexto = await navegador.newContext({ viewport: { width: ancho, height: 850 }, reducedMotion: "reduce" });
+  const contexto = await navegador.newContext({ viewport: { width: ancho, height: 850 }, reducedMotion: "reduce", permissions: ["clipboard-read", "clipboard-write"] });
   await contexto.addInitScript((t) => localStorage.setItem("tema", t), tema);
   const page = await contexto.newPage();
   const fallas = [];
@@ -25,8 +25,12 @@ async function recorrer(navegador, ancho, tema) {
   const revisar = async (nombre) => {
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(desborde <= 0, `${nombre} se desborda ${desborde} px a ${ancho} px`);
-    const chicos = await page.locator("button:visible, select:visible, .barra a:visible").evaluateAll((l) => l.filter((n) => n.getBoundingClientRect().height < 43).map((n) => n.textContent));
+    // En el escritorio las celdas de la planilla son densas, como en Excel; en el teléfono miden 44 px.
+    const chicos = await page.locator(`button${ancho > 900 ? ":not(.celda)" : ""}:visible, select:visible, summary:visible, .barra a:visible`).evaluateAll((l) => l.filter((n) => n.getBoundingClientRect().height < 42.9).map((n) => n.textContent));
     assert.deepEqual(chicos, [], `${nombre}: controles de menos de 44 px`);
+    const regreso = page.locator(".volver-portafolio");
+    await expect(regreso).toBeVisible();
+    assert.equal(await regreso.getAttribute("href"), "https://gervasio.sbs/#laboratorios");
     const sinNombre = await page.locator("input:visible, select:visible, textarea:visible").evaluateAll((l) => l.filter((n) => !n.labels?.length && !n.getAttribute("aria-label")).length);
     assert.equal(sinNombre, 0, `${nombre}: campos sin etiqueta`);
     if (carpeta) await page.screenshot({ path: `${carpeta}/${nombre}-${ancho}.png`, fullPage: true });
@@ -37,20 +41,49 @@ async function recorrer(navegador, ancho, tema) {
   await revisar("inicio");
 
   // DataLab
-  await page.locator(".puerta").first().click();
-  await expect(page.locator("h1")).toHaveText("DataLab");
-  await expect(page.locator(".vacio")).toContainText("Todavía no hay archivos");
+  await page.getByRole("link", { name: "Ordenar la planilla" }).click();
+  await expect(page.locator("h1")).toHaveText("Trae la planilla que te mandaron");
+  await expect(page.locator("#guia")).toContainText("¿Primera vez?");
+  await page.getByRole("button", { name: "Ahora no" }).click();
+  await expect(page.locator("#guia")).toHaveCount(0);
   await page.locator("#ejemplo").click();
+  await expect(page.locator("h1")).toHaveText("De 76 filas quedan 72");
   await expect(page.locator(".hallazgos")).toContainText("3 filas repetidas");
-  await expect(page.locator("#respuesta h3")).toHaveText("Suma de total por sucursal");
+  await expect(page.locator("#respuesta h3")).toContainText("Maipú: 1.942.590, 39 % del total");
+  await expect(page.locator(".pregunta-hecha")).toContainText("Suma de total por sucursal. Con 72 filas limpias");
+  await expect(page.locator(".pregunta-hecha")).toContainText("2 no tenían un número");
+  // La celda pintada se explica con palabras y la fila quitada queda enfrente.
+  const llego = page.locator('[data-hoja="llego"]');
+  const queda = page.locator('[data-hoja="queda"]');
+  await expect(llego.locator("tbody tr")).toHaveCount(10);
+  await llego.locator(".m-rut .celda").click();
+  await expect(page.locator(".nombre-celda")).toHaveText("C7");
+  await expect(page.locator(".dice")).toContainText("debería ser 0");
+  await llego.locator(".m-fecha .celda").click();
+  await expect(page.locator(".dice")).toContainText("usa día-mes-año");
+  await llego.locator(".m-espacios .celda").click();
+  await expect(page.locator(".dice")).toContainText("espacios de más");
+  await llego.locator(".f-repetida .celda").first().click();
+  await expect(page.locator(".dice")).toContainText("La fila 74 es igual a la fila 10");
+  await page.locator('[data-tipo="repetida"]').click();
+  await expect(llego.locator("tbody tr")).toHaveCount(3);
+  if (ancho <= 900) {
+    await expect(queda).toBeHidden();
+    await page.getByRole("button", { name: "Como queda" }).click();
+  }
+  await expect(queda.locator("tbody tr").first()).toContainText("Quitada, repetía la fila 10");
+  await page.locator('[data-tipo="todas"]').click();
+  await expect(queda.locator("tbody tr")).toHaveCount(76);
+  await page.locator('[data-tipo="cambios"]').click();
   await expect(page.locator("#respuesta li").first()).toBeVisible();
   await expect(page.locator("#respuesta")).not.toContainText("false");
+  await page.getByText("Armar otra pregunta").click();
   await page.locator("#q-operacion").selectOption("count");
   await expect(page.locator("#q-metrica")).toBeHidden();
   await page.locator("#q-filtro").selectOption("categoría");
   await page.locator("#q-valor").selectOption("Pinturas");
   await page.getByRole("button", { name: "Calcular" }).click();
-  await expect(page.locator("#respuesta h3")).toContainText("solo categoría: Pinturas");
+  await expect(page.locator(".pregunta-hecha")).toContainText("solo categoría: Pinturas");
   const bajada = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descargar para Excel" }).click();
   assert.equal((await bajada).suggestedFilename(), "ventas-ferreteria-limpio.csv");
@@ -63,7 +96,8 @@ async function recorrer(navegador, ancho, tema) {
   await subir("malo.csv", "a,b\n1,2,3\n");
   await expect(mensaje).toContainText("La fila 2 tiene 3 columnas");
   await subir("<img src=x onerror=alert(1)>.csv", "a\n<b>x</b>\n");
-  await expect(page.locator("#resultado h2").first()).toHaveText("<img src=x onerror=alert(1)>.csv");
+  await expect(page.locator(".bajada")).toContainText("<img src=x onerror=alert(1)>.csv");
+  await expect(queda.locator("tbody")).toContainText("<b>x</b>");
   await expect(page.locator(".archivo")).toHaveCount(2);
   const borrar = page.locator(".archivo").first().locator(".peligro");
   await borrar.click();
@@ -73,53 +107,66 @@ async function recorrer(navegador, ancho, tema) {
 
   // DocFlow
   await page.getByRole("link", { name: "DocFlow" }).click();
-  await page.getByRole("button", { name: "Leer factura" }).click();
-  await expect(mensaje).toContainText("sin problemas");
-  await page.getByRole("button", { name: "Con el folio repetido" }).click();
-  await page.getByRole("button", { name: "Leer factura" }).click();
-  await expect(page.locator(".factura").first()).toContainText("Posible pago doble");
+  await expect(page.locator("h1")).toHaveText("Elige una factura");
+  await page.locator('[data-sobre="buena"]').click();
+  await expect(mensaje).toContainText("sin observaciones");
+  await expect(page.locator(".notas")).toContainText("RUT, fecha, IVA y total están en orden");
+  await page.locator('[data-sobre="repetida"]').click();
+  await expect(page.locator(".observaciones")).toContainText("Posible pago doble");
+  await expect(page.locator(".c-folio")).toHaveClass(/marcado/);
+  await page.getByText("Pegar el texto").click();
+  await page.getByLabel("Texto de la factura").fill(await page.locator(".leido pre").innerText());
   await page.getByRole("button", { name: "Leer factura" }).click();
   await expect(mensaje).toContainText("Ya subiste este mismo documento");
-  await page.getByRole("button", { name: "Con el IVA mal calculado" }).click();
-  await page.getByRole("button", { name: "Leer factura" }).click();
-  const conIva = page.locator(".factura").first();
-  await expect(conIva).toContainText("19 % del neto es $15.200");
-  await conIva.getByLabel("Motivo de tu decisión").fill("Corregido con el proveedor");
-  await conIva.getByRole("button", { name: "Aprobar" }).click();
+  await page.getByLabel("Motivo de tu decisión").fill("Es un duplicado");
+  await page.getByRole("button", { name: "Rechazar" }).click();
+  await expect(page.locator(".sello")).toHaveText("Rechazada");
+  await page.locator('[data-sobre="iva"]').click();
+  await expect(page.locator("h1")).toHaveText("¿Pagas esta factura?");
+  await expect(page.locator(".observaciones")).toContainText("19 % del neto es $15.200");
+  await expect(page.locator(".marcado")).toHaveCount(1);
+  await page.locator(".observaciones button").click();
+  await expect(page.getByLabel("IVA 19 %")).toBeFocused();
+  await page.getByLabel("Motivo de tu decisión").fill("Corregido con el proveedor");
+  await page.getByRole("button", { name: "Aprobar pago" }).click();
   await expect(mensaje).toContainText("No se puede aprobar");
-  await conIva.getByLabel("IVA").fill("15.200");
-  await conIva.getByLabel("Total").fill("95.200");
-  await conIva.getByRole("button", { name: "Aprobar" }).click();
-  await expect(conIva.locator(".sello")).toHaveText("Aprobada");
-  await conIva.locator("summary").click();
-  await expect(conIva).toContainText("Corregido con el proveedor");
-  const copia = page.locator(".factura").nth(1);
-  await copia.getByLabel("Motivo de tu decisión").fill("Es un duplicado");
-  await copia.getByRole("button", { name: "Rechazar" }).click();
-  await expect(copia.locator(".sello")).toHaveText("Rechazada");
+  // Preguntar prepara el mensaje y no decide nada.
+  await page.getByRole("button", { name: "Preguntar al proveedor" }).click();
+  await expect(page.getByLabel("Mensaje para el proveedor")).toHaveValue(/folio 388 del 18-11-2026[^]*15\.200/);
+  await page.getByRole("button", { name: "Copiar mensaje" }).click();
+  await expect(mensaje).toContainText("Mensaje copiado");
+  await expect(page.locator('[data-pila="review"] [aria-current]')).toContainText("Esperas respuesta");
+  await page.getByLabel("IVA 19 %").fill("15.200");
+  await page.getByLabel("Total").fill("95.200");
+  await page.getByRole("button", { name: "Aprobar pago" }).click();
+  await expect(page.locator(".sello")).toHaveText("Aprobada");
+  await expect(page.locator(".registro")).toContainText("Corregido con el proveedor");
+  await expect(page.locator('[data-pila="approved"]')).toContainText("Suman $95.200");
   // La primera subida encuentra el lector ocupado: la página espera y repite.
   await page.route("**/api/documents/upload*", (r) => r.fulfill({ status: 503, headers: { "Retry-After": "1" }, json: { detail: "Ocupado" } }), { times: 1 });
   await page.locator("#archivo").setInputFiles(path.resolve(__dirname, "../../web/ejemplos/factura-ejemplo.pdf"));
   await expect(mensaje).toContainText("Espero mi turno");
-  await expect(page.locator(".factura").first()).toContainText("Aceros Cordillera", { timeout: 40000 });
-  await expect(page.locator(".factura")).toHaveCount(4);
-  await expect(page.locator(".factura").first()).toContainText("RUT, fecha, IVA y total están en orden");
+  await expect(page.getByLabel("Proveedor", { exact: true })).toHaveValue("Aceros Cordillera SpA", { timeout: 40000 });
+  await expect(page.locator(".ficha-factura")).toHaveCount(4);
+  await expect(page.locator(".notas")).toContainText("RUT, fecha, IVA y total están en orden");
   await revisar("docflow");
 
   // CloudOps (sin comprobar servicios reales: eso los despertaría)
   await page.getByRole("link", { name: "CloudOps" }).click();
-  await expect(page.locator(".servicio")).toHaveCount(8);
+  await expect(page.locator(".puesto")).toHaveCount(9);
+  await expect(page.locator('[data-servicio="flota"] h3')).toHaveText("Rentacar");
   const alerta = page.locator('[data-servicio="snake"]');
   await alerta.locator("summary").click();
-  await alerta.getByLabel("Abrir un incidente si falla").check();
+  await alerta.getByLabel("Anotar una novedad si falla").check();
   await alerta.getByLabel("Fallos seguidos").fill("3");
-  await alerta.getByRole("button", { name: "Guardar alerta" }).click();
-  await expect(alerta.locator("summary")).toHaveText("Alerta activa: avisa tras 3 fallos seguidos");
+  await alerta.getByRole("button", { name: "Guardar aviso" }).click();
+  await expect(alerta.locator("summary")).toHaveText("Aviso puesto: se anota tras 3 fallos seguidos");
   await page.getByLabel("Qué pasó").fill("La página tardó demasiado en abrir");
-  await page.getByRole("button", { name: "Registrar incidente" }).click();
-  await expect(page.locator(".incidente")).toContainText("Abierto");
-  await page.getByRole("button", { name: "Marcar como resuelto" }).click();
-  await expect(page.locator(".incidente")).toContainText("Resuelto");
+  await page.getByRole("button", { name: "Anotar", exact: true }).click();
+  await expect(page.locator(".incidente")).toContainText("Abierta, lleva");
+  await expect(page.locator("#entrega")).toContainText("Quedan abiertas: Portafolio, La página tardó demasiado en abrir.");
+  await page.getByRole("button", { name: "Cerrar novedad" }).click();
+  await expect(page.locator(".incidente")).toContainText("Cerrada a las");
   await revisar("cloudops");
 
   // API y administración
@@ -138,10 +185,10 @@ async function recorrer(navegador, ancho, tema) {
 
   // Borrar todo deja un espacio nuevo y vacío
   await page.goto(`${base}/docflow`);
-  await expect(page.locator(".factura")).toHaveCount(4);
+  await expect(page.locator(".ficha-factura")).toHaveCount(4);
   await page.getByRole("button", { name: "Borrar mis datos ahora" }).click();
   await page.getByRole("button", { name: "Sí, borrar todo" }).click();
-  await expect(page.locator("#facturas .vacio")).toBeVisible();
+  await expect(page.locator(".en-blanco")).toBeVisible();
   assert.deepEqual(fallas, []);
   await contexto.close();
   console.log(`✓ ${ancho} px, tema ${tema}`);

@@ -8,11 +8,11 @@ export function DemoInvite() {
   return (
     <section className="invite" aria-labelledby="invite-title">
       <div>
-        <h2 id="invite-title">Pruébalo desde los dos lados</h2>
+        <h2 id="invite-title">Entra a un recinto de prueba</h2>
         <p>
-          Abre un recinto de prueba solo para ti, con datos ficticios y sin
-          crear cuenta. Reserva como jugador, administra como dueño y cambia de
-          uno a otro cuando quieras. Se borra solo a las 4 horas.
+          Es una copia solo para ti, con datos ficticios y sin crear cuenta.
+          Juega un turno o atiende la recepción, y cambia de lado cuando
+          quieras. Se borra a las 4 horas.
         </p>
         <ErrorNote error={demo.error} />
       </div>
@@ -21,17 +21,17 @@ export function DemoInvite() {
           type="button"
           className="button"
           disabled={demo.isPending}
-          onClick={() => demo.mutate("admin")}
+          onClick={() => demo.mutate("client")}
         >
-          {demo.isPending ? "Preparando tu recinto…" : "Probar como dueño"}
+          {demo.isPending ? "Preparando tu recinto…" : "Probar como jugador"}
         </button>
         <button
           type="button"
           className="button quiet"
           disabled={demo.isPending}
-          onClick={() => demo.mutate("client")}
+          onClick={() => demo.mutate("admin")}
         >
-          Probar como jugador
+          Probar como dueño
         </button>
       </div>
     </section>

@@ -1,0 +1,128 @@
+[data-temporada="navidad"] {
+  --season:#09241e; --shine:#edce89;
+  --campaign:url('/temporadas/navidad.webp');
+  --frieze:url('/temporadas/navidad.svg');
+}
+[data-temporada="ano-nuevo"] {
+  --season:#1c2025; --shine:#e0e3e6;
+  --campaign:url('/temporadas/ano-nuevo.webp');
+  --frieze:url('/temporadas/ano-nuevo.svg');
+}
+[data-temporada="enamorados"] {
+  --season:#2e101b; --shine:#f6b6b9;
+  --campaign:url('/temporadas/enamorados.webp');
+  --frieze:url('/temporadas/enamorados.svg');
+}
+[data-temporada="patrimonios"] {
+  --season:#272018; --shine:#ebc798;
+  --campaign:url('/temporadas/patrimonios.webp');
+  --frieze:url('/temporadas/patrimonios.svg');
+}
+[data-temporada="patrias"] {
+  --season:#131f32; --shine:#ffe1ab;
+  --campaign:url('/temporadas/patrias.webp');
+  --frieze:url('/temporadas/patrias.svg');
+}
+[data-temporada="halloween"] {
+  --season:#241811; --shine:#ffb765;
+  --campaign:url('/temporadas/halloween.webp');
+  --frieze:url('/temporadas/halloween.svg');
+}
+@media screen and (forced-colors:none) {
+  :root[data-temporada] body:is(.market-page,.access) {
+    --gold:var(--shine);
+    --metal:linear-gradient(106deg,color-mix(in srgb,var(--gold),white 26%),var(--gold));
+    --market-paper:color-mix(in srgb,var(--season) 48%,#10100f);
+    --market-white:color-mix(in srgb,var(--season) 54%,#292723);
+    --market-tint:color-mix(in srgb,var(--season) 55%,#393632);
+    --market-blue:var(--gold);
+    --surface:var(--market-white);
+  }
+  :root[data-temporada][data-theme="light"] body:is(.market-page,.access) {
+    --market-paper:color-mix(in srgb,var(--shine) 12%,white);
+    --market-white:#fffdf8;--surface:#fffdf8;--market-blue:var(--season);
+    --market-tint:color-mix(in srgb,var(--shine) 25%,white);
+  }
+  [data-temporada] :is(.market-header,.site-header,.market-footer,.site-footer,.assistant-head,.dialog-head,.preview-brand) {
+    background:color-mix(in srgb,var(--season) 64%,#070706);
+    color:#fff8eb;
+  }
+  [data-temporada] :is(.market-header,.site-header)::after,
+  [data-temporada] :is(.market-footer,.site-footer)::before,
+  [data-temporada] .preview-brand::after {
+    content:"";display:block;height:26px;width:100%;
+    background:var(--frieze) center / auto 100% repeat-x;
+    pointer-events:none;
+    mask-image:linear-gradient(90deg,#000, #000a 28%,#000 50%,#000a 72%,#000);
+  }
+  [data-temporada] :is(.market-footer,.site-footer) {padding-top:0;display:block}
+  [data-temporada] :is(.market-footer,.site-footer)::before {height:34px;margin-bottom:14px}
+  [data-temporada] :is(.market-footer,.site-footer) :is(a,p,span,.footer-links,.footer-content) {color:#eee6da}
+  [data-temporada] :is(.site-header,.market-header) :is(.wrap,.header-row){min-height:60px}
+  [data-temporada] .market-footer .market-brand{background:none}
+  [data-temporada] :is(.showroom,.preview-client) {background-color:var(--season)}
+  [data-temporada] :is(.fleet-intro,.account-banner,.preview-client){
+    background:linear-gradient(90deg,var(--season) 35%,transparent 77%),var(--campaign) right 51% / 63% auto no-repeat,var(--season)
+  }
+  [data-temporada] .road-scenery{--mesh:#d9cfa108}
+  [data-temporada] .road-art::before{filter:grayscale(1) sepia(.55) brightness(1.4)}
+  [data-temporada] :is(.market-dialog,.assistant-panel){border-top:2px solid color-mix(in srgb,var(--shine) 70%,var(--season))}
+  [data-temporada] .market-dialog .dialog-head :is(h2,button){color:var(--shine)}
+  [data-temporada] .site-header .support-link{color:var(--shine)}
+  @media(max-width:800px){
+    [data-temporada] :is(.market-header,.site-header)::after{height:21px}
+    [data-temporada] :is(.market-footer,.site-footer)::before{height:26px}
+    [data-temporada] :is(.fleet-intro,.account-banner){
+      background:linear-gradient(90deg,var(--season) 5%,color-mix(in srgb,var(--season) 61%,transparent)),var(--campaign) center/cover
+    }
+  }
+}
+
+@media screen and (forced-colors:none){
+  [data-temporada] .account-banner-row .btn-outline{background:#181713;color:#fff8df}
+}
+
+/* ---------- Temporada sobre la portada 3D (src/temporada, dentro de /js/luz.js) ----------
+   La portada es un estudio oscuro con autos en 3D. La temporada solo cambia el ambiente:
+   luz teñida, partículas finas en la franja alta y un sello con la fecha. Nada recibe clics
+   y el lienzo se apaga (máscara) antes de llegar a los autos y al personalizador. */
+[data-temporada] .market-hero{position:relative;isolation:isolate;overflow:hidden}
+:is(.market-hero,.showroom)>.efectos{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 0,#000 26%,#0009 40%,transparent 58%);
+  mask-image:linear-gradient(#000 0,#000 26%,#0009 40%,transparent 58%)}
+@media(max-width:800px){
+  :is(.market-hero,.showroom)>.efectos{-webkit-mask-image:linear-gradient(#000 0,#000 20%,transparent 42%);mask-image:linear-gradient(#000 0,#000 20%,transparent 42%)}
+}
+/* Sello de la fecha: esquina alta izquierda, alineado con el contenido */
+.temporada-sello{position:absolute;z-index:3;top:clamp(14px,3vh,26px);left:calc((100% - min(var(--market-max,1200px),100% - clamp(2rem,8vw,7.5rem))) / 2);
+  margin:0;display:flex;align-items:baseline;gap:10px;padding:7px 14px 7px 12px;border-radius:6px;pointer-events:none;
+  background:color-mix(in srgb,var(--season,#0d0d0c) 55%,#0d0d0cb3);border:1px solid color-mix(in srgb,var(--shine,#e5c893) 34%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#faf6ed;font-size:13px;
+  box-shadow:0 8px 28px #0006;animation:temporada-aparecer .9s cubic-bezier(.2,.7,.2,1) both}
+.temporada-sello b{font:600 15px/1.1 "Playfair Display",Georgia,serif;letter-spacing:0;color:var(--shine,#e5c893)}
+.temporada-sello span{color:#cec6b9;font-variant-numeric:tabular-nums}
+.temporada-sello span:empty{display:none}
+@keyframes temporada-aparecer{from{opacity:0;transform:translateY(-8px)}}
+@media(max-width:800px){.temporada-sello{position:relative;z-index:3;top:auto;left:auto;width:fit-content;max-width:calc(100% - 2rem);margin:14px 1rem 4px;font-size:12px;gap:8px;padding:6px 11px}.temporada-sello b{font-size:13.5px}}
+/* Ampolletas sobre la guirnalda del encabezado (Navidad): oro, marfil y un toque rubí */
+[data-temporada] .market-header{position:relative}
+.temporada-luces{position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none}
+.temporada-luces span{position:absolute;left:calc(var(--i) * 3.33% + 1.4%);top:calc(50% + sin(var(--i) * 1.1rad) * 3px);width:5px;height:7px;border-radius:50% 50% 45% 45%;background:var(--c);opacity:.35;animation:temporada-titilar 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.37s)}
+@keyframes temporada-titilar{to{opacity:.95;box-shadow:0 0 8px 2px var(--c)}}
+/* Banderines de Fiestas Patrias: finos, en el borde alto de la portada */
+.temporada-banderines{position:absolute;z-index:2;left:0;right:0;top:0;height:30px;pointer-events:none;opacity:.85}
+.temporada-banderines span{position:absolute;top:calc(sin(var(--i) * .24rad + .3rad) * 5px - 2px);left:calc(var(--i) * 3.85% + .5%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid var(--c);transform-origin:50% 0;animation:temporada-meneo 2.8s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -.21s);filter:drop-shadow(0 2px 2px #0007)}
+@keyframes temporada-meneo{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+/* Latido suave del remate (Enamorados) */
+.market-hero h1 em{transform-origin:0 60%}
+.market-hero h1 em.latido{display:inline-block;animation:temporada-latido 1.1s ease-out}
+@keyframes temporada-latido{18%{transform:scale(1.06);filter:drop-shadow(0 0 14px #ff8fa3aa)}36%{transform:scale(.99)}54%{transform:scale(1.03)}}
+@media(max-width:800px){.temporada-luces{height:21px}.temporada-banderines span{left:calc(var(--i) * 7.7%)}}
+@media(prefers-reduced-motion:reduce){.temporada-luces span,.temporada-banderines span,.temporada-sello,.market-hero h1 em.latido{animation:none}}
+/* Intensidad "Sin animación" elegida en Apariencia */
+:root[data-intensidad=sin] :is(.temporada-luces span,.temporada-banderines span,.temporada-sello,.market-hero h1 em.latido){animation:none}
+/* Celular: si .market-hero es display:contents, los efectos cubren .showroom y pasan bajo el buscador */
+@media(max-width:800px){
+  [data-temporada] .showroom{position:relative;isolation:isolate;overflow:hidden}
+  [data-temporada] .showroom .search-wrap{position:relative;z-index:2}
+}

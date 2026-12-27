@@ -1,0 +1,137 @@
+/* La bandeja al pie de la pizarra: no tapa nada, porque ocupa su lugar. */
+.bandeja {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px 32px;
+  padding: 12px clamp(12px, 2vw, 28px);
+  border-top: 6px solid var(--marco);
+  background: var(--hundido);
+}
+.guia-texto {
+  flex: 1;
+  min-width: 0;
+  max-width: 78ch;
+}
+.guia-texto h2 {
+  font-size: 1.2rem;
+}
+.guia-porque {
+  color: var(--tinta-suave);
+}
+.guia-cuenta {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.guia-botones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-left: auto;
+}
+.guia-dialogo {
+  display: grid;
+  gap: 8px;
+  margin: -16px -20px 0;
+  padding: 12px 20px;
+  background: var(--hundido);
+}
+.guia-dialogo {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.guia-dialogo > .guia-texto,
+.guia-dialogo > .guia-botones {
+  grid-column: 1 / -1;
+}
+.guia-dialogo .guia-cuenta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guia-dialogo .guia-despues {
+  grid-area: 1 / 2;
+}
+.guia-dialogo .guia-botones {
+  margin: 0;
+}
+[data-guia-foco] {
+  outline: 3px dashed var(--foco);
+  outline-offset: 3px;
+}
+.pestanas [data-guia-foco],
+.segmented [data-guia-foco] {
+  outline-offset: -4px;
+}
+.boton-guia {
+  min-height: 44px;
+  margin: 4px 0;
+  padding: 0 12px;
+  border: 2px solid var(--tinta);
+  border-radius: 4px;
+  background: var(--papel);
+  font-weight: 650;
+}
+.boton-guia span {
+  font-weight: 400;
+}
+.boton-guia:hover,
+.boton-guia[aria-expanded="true"] {
+  background: var(--cinta);
+  border-color: var(--cinta-tinta);
+  color: var(--cinta-tinta);
+}
+@media (max-width: 960px) {
+  .bandeja {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding-block: 4px 8px;
+  }
+  .bandeja > .guia-texto,
+  .bandeja > .guia-botones {
+    grid-column: 1 / -1;
+  }
+  .bandeja > .guia-despues {
+    grid-area: 1 / 2;
+  }
+  .bandeja-oferta,
+  .bandeja-fin {
+    padding-top: 10px;
+  }
+  .guia-cuenta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .guia-texto {
+    max-width: none;
+  }
+  .guia-botones {
+    margin: 0;
+  }
+  .bandeja,
+  .guia-dialogo {
+    font-size: 0.93rem;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 600px) {
+  .boton-guia span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 360px) {
+  .guia-dialogo .palitos {
+    display: none;
+  }
+}

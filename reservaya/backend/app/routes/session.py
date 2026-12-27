@@ -6,7 +6,7 @@ from ..deps import DB, AccountDep, OptionalAccount, SettingsDep
 from ..limits import client_ip
 from ..models import DemoSpace, User
 from ..queries import commit
-from ..sandbox import enter_demo
+from ..sandbox import enter_demo, reserved_email
 from ..schemas import Account, DemoRequest, Login, SessionOut, SignUp
 from ..time_slots import db_utc, now_utc
 
@@ -16,6 +16,8 @@ router = APIRouter(tags=["Sesión"])
 @router.post("/api/auth/register", response_model=Account, status_code=201)
 def register(data: SignUp, request: Request, response: Response, session: DB, settings: SettingsDep) -> User:
     request.app.state.limits.check("registro", client_ip(request), limit=20, seconds=3600)
+    if reserved_email(data.email):
+        raise HTTPException(422, "Ese correo está reservado para la demostración. Usa otro.")
     user = User(
         email=data.email.lower(),
         name=data.name,

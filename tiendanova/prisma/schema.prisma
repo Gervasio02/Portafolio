@@ -57,7 +57,7 @@ model User {
   email        String          @unique
   passwordHash String
   role         Role            @default(CUSTOMER)
-  // Cuenta creada con un clic para probar el panel; se borra a los 7 días.
+  // Cuenta creada con un clic para probar el panel; se borra a los 2 días.
   temporary    Boolean         @default(false)
   // Cliente ficticio que da datos de ejemplo al panel. No puede iniciar sesión.
   sample       Boolean         @default(false)
@@ -194,6 +194,8 @@ model OrderItem {
   quantity    Int
   variantId   String?
   variantName String?
+  // false en compras de demostración y de ejemplo: no se descontó, no se repone.
+  tookStock   Boolean @default(true)
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 

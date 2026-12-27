@@ -9,7 +9,9 @@ type Day = { key: string; label: string; sales: number };
 function niceMax(value: number) {
   if (value <= 0) return 10_000;
   const power = 10 ** Math.floor(Math.log10(value));
-  return [1, 2, 2.5, 5, 10].map((step) => step * power).find((n) => n >= value)!;
+  return [1, 2, 2.5, 5, 10]
+    .map((step) => step * power)
+    .find((n) => n >= value)!;
 }
 const compact = (value: number) =>
   value >= 1_000_000
@@ -23,7 +25,7 @@ export function SalesChart({ days }: { days: Day[] }) {
   const max = niceMax(Math.max(...days.map((day) => day.sales)));
   const shown = active === null ? null : days[active];
   // Con muchos días se rotulan pocos, siempre incluido el último.
-  const every = Math.ceil(days.length / 6);
+  const every = Math.ceil(days.length / 5);
   return (
     <figure className="chart">
       <p className="chart-read" aria-hidden>
@@ -37,10 +39,7 @@ export function SalesChart({ days }: { days: Day[] }) {
           <span>{compact(max / 2)}</span>
           <span>$0</span>
         </div>
-        <div
-          className="chart-bars"
-          onPointerLeave={() => setActive(null)}
-        >
+        <div className="chart-bars" onPointerLeave={() => setActive(null)}>
           {days.map((day, index) => (
             <div
               key={day.key}
@@ -58,7 +57,12 @@ export function SalesChart({ days }: { days: Day[] }) {
       </div>
       <details className="fold small">
         <summary>Ver los montos en una tabla</summary>
-        <div className="table-scroll" tabIndex={0} role="group" aria-label="Ventas por día">
+        <div
+          className="table-scroll"
+          tabIndex={0}
+          role="group"
+          aria-label="Ventas por día"
+        >
           <table>
             <thead>
               <tr>
