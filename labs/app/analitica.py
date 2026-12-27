@@ -296,7 +296,7 @@ def _categoria(destino: str) -> str:
 
 
 def _proyecto(destino: str) -> str:
-    for nombre in ("taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "flota", "datalab", "docflow", "cloudops", "labs"):
+    for nombre in ("taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "flota", "modernizador", "datalab", "docflow", "cloudops", "labs"):
         if nombre in destino.lower():
             return nombre
     return ""

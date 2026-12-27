@@ -1,5 +1,7 @@
 import json
+import re
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -75,6 +77,17 @@ def test_medicion_en_lote_cuenta_una_vez_por_servicio(client):
     malo = {"mediciones": [{"servicio": "snake", "ok": True, "ms": 1}, {"servicio": "otro", "ok": True, "ms": 1}]}
     assert client.post("/api/publico/medicion", content=json.dumps(malo), headers=ORIGEN).status_code == 422
     assert client.post("/api/publico/medicion", content=json.dumps({"mediciones": []}), headers=ORIGEN).status_code == 422
+
+
+def test_mide_todas_las_apps_que_registra_la_portada(client):
+    # Un servicio desconocido hace rechazar el lote completo de la visita.
+    registro = Path(__file__).resolve().parents[2] / "portal" / "apps.js"
+    if not registro.exists():
+        pytest.skip("Laboratorios está fuera del repositorio completo")
+    servicios = set(re.findall(r'salud: `\$\{azure\("([a-z]+)"\)', registro.read_text(encoding="utf-8")))
+    assert "modernizador" in servicios
+    lote = {"mediciones": [{"servicio": s, "ok": True, "ms": 200} for s in sorted(servicios)]}
+    assert client.post("/api/publico/medicion", content=json.dumps(lote), headers=ORIGEN).status_code == 204
 
 
 def test_metricas_publicas_no_exponen_sesiones(client):
