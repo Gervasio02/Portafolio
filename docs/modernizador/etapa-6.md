@@ -49,7 +49,7 @@ Las 20 diferencias aceptadas no cambiaron. Los bordes corregidos quedaron como p
 
 Después de corregir se repitió su búsqueda al azar, con 106.061 créditos. En diez, el nuevo rechaza una cuota fija y el antiguo
 entrega una tabla. El detalle de los cuatro primeros muestra tablas sin sentido, que es lo que cubre la decisión D: 8.984.273
-pesos al 1.100 % con cuotas de 23 dígitos, 8 pesos al 350 % que se pagan casi enteros en la última cuota, 37 pesos al 326 % con
+pesos al 1.100 % con cuotas de 24 dígitos, 8 pesos al 350 % que no bajan nunca y terminan en una cuota de 236, 37 pesos al 326 % con
 intereses negativos y un crédito de tres centavos con la última cuota negativa. Los otros seis no se revisaron uno por uno.
 
 ## Volver atrás
