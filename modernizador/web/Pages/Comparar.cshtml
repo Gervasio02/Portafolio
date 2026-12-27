@@ -1,0 +1,136 @@
+@page
+@model CompararModel
+@{
+    ViewData["Title"] = "Comparar";
+    var s = Model.Solicitud;
+}
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent Error(string campo)
+    {
+        var texto = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        if (Model.Solicitud.Errores.TryGetValue(campo, out var mensaje))
+            texto.AppendHtml($"<span class=\"error\" id=\"error-{campo}\">").Append(mensaje).AppendHtml("</span>");
+        return texto;
+    }
+
+    private string? Invalido(string campo) => Model.Solicitud.Errores.ContainsKey(campo) ? "true" : null;
+
+    private string? Describe(string campo) => Model.Solicitud.Errores.ContainsKey(campo) ? "error-" + campo : null;
+}
+<div class="titulo">
+    <h1>El mismo crédito, dos veces</h1>
+    <p>Elige un ejemplo o cambia los datos. Lo calculan el código antiguo y el nuevo, y las dos tablas se comparan número por número.</p>
+</div>
+
+<form class="ventana" method="get" action="/comparar#resultado" novalidate>
+    <div class="ventana-barra"><h2>Datos del crédito</h2></div>
+    <div class="ventana-ejemplos" role="group" aria-label="Ejemplos">
+        @foreach (var ejemplo in Ejemplos.Lista)
+        {
+            <a href="/comparar?ejemplo=@ejemplo.Id#resultado" id="ejemplo-@ejemplo.Id" aria-current="@(s.Ejemplo == ejemplo ? "true" : null)">@ejemplo.Nombre</a>
+        }
+    </div>
+    <div class="ventana-grupos">
+        <fieldset>
+            <legend>Crédito</legend>
+            <label>Tipo
+                <select name="tipo" aria-invalid="@Invalido("tipo")" aria-describedby="@Describe("tipo")">
+                    @foreach (var (clave, nombre, _) in Textos.Tipos)
+                    {
+                        <option value="@clave" selected="@(s["tipo"] == clave)">@nombre</option>
+                    }
+                </select>@Error("tipo")</label>
+            <label>Monto <input name="monto" inputmode="decimal" autocomplete="off" value="@s["monto"]" aria-invalid="@Invalido("monto")" aria-describedby="@Describe("monto")">@Error("monto")</label>
+            <label>Tasa anual, en % <input name="tasa" inputmode="decimal" autocomplete="off" value="@s["tasa"]" aria-invalid="@Invalido("tasa")" aria-describedby="@Describe("tasa")">@Error("tasa")</label>
+            <label>Cuotas, hasta @Model.Limites.Cuotas <input name="cuotas" inputmode="numeric" autocomplete="off" value="@s["cuotas"]" aria-invalid="@Invalido("cuotas")" aria-describedby="@Describe("cuotas")">@Error("cuotas")</label>
+        </fieldset>
+        <fieldset>
+            <legend>Fechas</legend>
+            <label>Entrega del dinero <input type="date" name="entrega" value="@s["entrega"]" aria-invalid="@Invalido("entrega")" aria-describedby="@Describe("entrega")">@Error("entrega")</label>
+            <label>Primer vencimiento <input type="date" name="primera" value="@s["primera"]" aria-invalid="@Invalido("primera")" aria-describedby="@Describe("primera")">@Error("primera")</label>
+            <label>Se paga
+                <select name="cada" aria-invalid="@Invalido("cada")" aria-describedby="@Describe("cada")">
+                    @foreach (var (clave, nombre, _) in Textos.Periodos)
+                    {
+                        <option value="@clave" selected="@(s["cada"] == clave)">@nombre</option>
+                    }
+                </select>@Error("cada")</label>
+            <label>Si vence en día inhábil
+                <select name="inhabil" aria-invalid="@Invalido("inhabil")" aria-describedby="@Describe("inhabil")">
+                    @foreach (var (clave, nombre, _) in Textos.DiasInhabiles)
+                    {
+                        <option value="@clave" selected="@(s["inhabil"] == clave)">@nombre</option>
+                    }
+                </select>@Error("inhabil")</label>
+        </fieldset>
+        <fieldset>
+            <legend>Interés y gracia</legend>
+            <label>Cuenta de días
+                <select name="base" aria-invalid="@Invalido("base")" aria-describedby="@Describe("base")">
+                    @foreach (var (clave, nombre, _) in Textos.Bases)
+                    {
+                        <option value="@clave" selected="@(s["base"] == clave)">@nombre</option>
+                    }
+                </select>@Error("base")</label>
+            <label>Cuotas de gracia <input name="gracia" inputmode="numeric" autocomplete="off" value="@s["gracia"]" aria-invalid="@Invalido("gracia")" aria-describedby="@Describe("gracia")">@Error("gracia")</label>
+            <label class="casilla"><input type="checkbox" name="cobra" value="si" checked="@(s["cobra"] != "")"> Cobrar interés en la gracia</label>
+            <label class="casilla"><input type="checkbox" name="real" value="si" checked="@(s["real"] != "")"> Primer interés real</label>
+        </fieldset>
+        <fieldset>
+            <legend>Redondeo</legend>
+            <label>Lo que sobra o falta va
+                <select name="ajuste" aria-invalid="@Invalido("ajuste")" aria-describedby="@Describe("ajuste")">
+                    @foreach (var (clave, nombre, _) in Textos.Ajustes)
+                    {
+                        <option value="@clave" selected="@(s["ajuste"] == clave)">@nombre</option>
+                    }
+                </select>@Error("ajuste")</label>
+            <label class="casilla"><input type="checkbox" name="decimales" value="si" checked="@(s["decimales"] != "")"> Usar dos decimales</label>
+            <button type="submit">Calcular cuotas</button>
+        </fieldset>
+    </div>
+</form>
+
+<section id="resultado" class="resultado" aria-labelledby="veredicto">
+    @if (s.Credito == null)
+    {
+        <h2 id="veredicto" class="veredicto">Falta corregir @Textos.Plural(s.Errores.Count, "dato", "datos")</h2>
+        <p>El mensaje está junto a cada campo del formulario.</p>
+    }
+    else if (Model.Hojas is not { } hojas)
+    {
+        <h2 id="veredicto" class="veredicto">El motor antiguo está ocupado</h2>
+        <p>Atiende un cálculo a la vez y ahora hay otros esperando. Vuelve a calcular en unos segundos.</p>
+    }
+    else
+    {
+        <h2 id="veredicto" class="veredicto">
+            @if (hojas.SoloRechazaElNuevo)
+            {
+                <text>El antiguo lo calcula, el nuevo lo rechaza</text>
+            }
+            else if (hojas.Antiguo.Resultado.Rechazo != null && hojas.Nuevo.Resultado.Rechazo != null)
+            {
+                <text>Los dos lo rechazan</text>
+            }
+            else if (hojas.Diferencias.Count > 0)
+            {
+                <text>No calzan</text>
+            }
+            else if (hojas.Nuevo.Resultado.Cuotas.Count == 1)
+            {
+                <text>La cuota calza en todo</text>
+            }
+            else
+            {
+                <text>Las @hojas.Nuevo.Resultado.Cuotas.Count cuotas calzan en todo</text>
+            }
+        </h2>
+        <p>@Textos.Credito(s.Credito).@(hojas.SoloRechazaElNuevo ? " Es la única clase de diferencia aprobada." : "")</p>
+        @if (s.Ejemplo is { } ejemplo)
+        {
+            <p class="nota">@ejemplo.Nota <a href="/diagnostico#@ejemplo.Regla.ToLowerInvariant()">Ver la regla @ejemplo.Regla</a></p>
+        }
+        <partial name="_Hojas" model="hojas" />
+    }
+</section>

@@ -3,10 +3,11 @@
 Toma el módulo que calcula las cuotas de un crédito en OpenCBS Desktop (C#, .NET Framework 4.0) para
 llevarlo a .NET 10 y demostrar, caso por caso, que da los mismos resultados.
 
-Estado: **etapa 4, módulo nuevo**. Todavía no hay página web. El plan
+Estado: **etapa 5, página web**. Funciona en local; todavía no está publicada. El plan
 completo está en la [propuesta](../docs/modernizador/propuesta.md); los resultados, en la
 [etapa 1](../docs/modernizador/etapa-1.md), el [diagnóstico](../docs/modernizador/diagnostico.md), la
-[etapa 3](../docs/modernizador/etapa-3.md) y la [etapa 4](../docs/modernizador/etapa-4.md).
+[etapa 3](../docs/modernizador/etapa-3.md), la [etapa 4](../docs/modernizador/etapa-4.md) y la
+[etapa 5](../docs/modernizador/etapa-5.md).
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -14,9 +15,11 @@ completo está en la [propuesta](../docs/modernizador/propuesta.md); los resulta
 | `nuevo/` | El mismo cálculo en .NET 10, sin dependencias del código antiguo |
 | `grabador/` | Consola que calcula créditos ficticios con el motor antiguo y guarda cada cuota sin redondear |
 | `diagnostico/` | Consola que ejecuta un caso por cada regla encontrada y genera la [evidencia](../docs/modernizador/evidencia.md) |
-| `casos/` | 232 créditos elegidos y 2.000 al azar, con las cuotas que calculó el sistema antiguo. Los graba `grabador/`: no se editan a mano. `diferencias-aceptadas.json` sí se edita, solo con aprobación de una persona |
+| `casos/` | 232 créditos elegidos y 2.000 al azar, con las cuotas que calculó el sistema antiguo. Los graba `grabador/`: no se editan a mano. `errores.json` lo genera `comparador/`. `diferencias-aceptadas.json` sí se edita, solo con aprobación de una persona |
 | `comparador/` | Consola que compara cuota por cuota contra `casos/`, sin tolerancia, y se prueba con [cuatro errores preparados](../docs/modernizador/errores-preparados.md) |
-| `pruebas/` | Pruebas del módulo nuevo, del comparador y del lector de casos |
+| `web/` | La página, en ASP.NET Core Razor Pages. Calcula con los dos motores, sin base de datos ni cuentas |
+| `pruebas/` | Pruebas del módulo nuevo, del comparador, del lector de casos y de la página |
+| `pruebas-navegador/` | Pruebas de la página en Chromium, con Playwright |
 
 ## Ejecutar
 
@@ -30,7 +33,23 @@ dotnet test pruebas/Pruebas.csproj -c Release
 dotnet run --project comparador -c Release -- nuevo casos/diferencias-aceptadas.json casos/elegidos.json casos/azar.json
 dotnet run --project comparador -c Release -- ambos 2027
 dotnet run --project comparador -c Release -- antiguo casos/elegidos.json casos/azar.json
-dotnet run --project comparador -c Release -- errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md
+dotnet run --project comparador -c Release -- errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md casos/errores.json
+```
+
+Para abrir la página en `http://localhost:4109`, sin claves ni configuración, después de compilar el motor antiguo:
+
+```powershell
+dotnet run --project web -c Release --urls http://localhost:4109
+```
+
+La ruta de salud es `/health`. Los topes de plazo, monto, tasa y solicitudes están en `web/appsettings.json`. Las pruebas
+de navegador levantan la página solas, en el puerto 4119, y necesitan que `web/` esté compilada en Release:
+
+```powershell
+cd pruebas-navegador
+npm ci
+npx playwright install chromium
+npm test
 ```
 
 `nuevo` y `antiguo` comparan cada motor con lo grabado. `ambos` calcula con los dos a la vez la malla completa y

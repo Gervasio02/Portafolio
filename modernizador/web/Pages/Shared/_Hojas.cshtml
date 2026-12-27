@@ -1,0 +1,75 @@
+@model Hojas
+@{
+    // Primero las fechas, que se entienden de una mirada; después los montos.
+    var escritas = Model.Diferencias.Where(d => d.Cuota != null).OrderBy(d => d.Campo != "vencimiento").Take(3).ToList();
+    var restantes = Model.Diferencias.Count - escritas.Count;
+}
+@functions {
+    private static string Marca(bool distinta) => distinta ? "distinta" : "";
+}
+@if (escritas.Count > 0)
+{
+    <ul class="diferencias">
+        @if (Model.CambioEnElTotal != 0)
+        {
+            <li>En todo el crédito se pagan @Textos.Monto(Math.Abs(Model.CambioEnElTotal)) @(Model.CambioEnElTotal > 0 ? "de más" : "de menos").</li>
+        }
+        @foreach (var diferencia in escritas)
+        {
+            <li>@Textos.Diferencia(diferencia)</li>
+        }
+        @if (restantes > 0)
+        {
+            <li>Y @Textos.Plural(restantes, "diferencia más", "diferencias más"), marcadas en las hojas.</li>
+        }
+    </ul>
+}
+<div class="hojas" data-hojas>
+    @foreach (var (nombre, calculo, clase) in new[] { (Model.NombreAntiguo, Model.Antiguo, "antigua"), (Model.NombreNuevo, Model.Nuevo, "nueva") })
+    {
+        <section class="hoja @clase" aria-label="@nombre">
+            <header>
+                <h3>@nombre</h3>
+                <p>@Textos.Tiempo(calculo.Tiempo)</p>
+            </header>
+            @if (calculo.Resultado.Rechazo != null)
+            {
+                <div class="rechazo">
+                    <p class="sello">Rechazado</p>
+                    <p>@(clase == "antigua" ? "El programa antiguo se cae con este crédito y no dice qué dato está mal." : calculo.Resultado.Rechazo)</p>
+                </div>
+            }
+            else
+            {
+                <div class="desliza" tabindex="0" role="group" aria-label="Cuotas de @nombre">
+                    <table class="cuotas @(Model.MontoMasLargo switch { <= 9 => "", <= 13 => "larga", _ => "muy-larga" })">
+                        <thead>
+                            <tr><th scope="col"><abbr title="Número de cuota">N.º</abbr></th><th scope="col">Vence</th><th scope="col">Capital</th><th scope="col">Interés</th><th scope="col" class="total">A pagar</th><th scope="col">Saldo</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cuota in calculo.Resultado.Cuotas)
+                            {
+                                var d = (string campo) => Marca(Model.Distinta(cuota.Numero, campo));
+                                <tr>
+                                    <th scope="row">@cuota.Numero</th>
+                                    <td class="@d("vencimiento")">@Textos.Fecha(cuota.Vencimiento)</td>
+                                    <td class="@d("capital")">@Textos.Monto(cuota.Capital, Model.Decimales)</td>
+                                    <td class="@d("interés")">@Textos.Monto(cuota.Interes, Model.Decimales)</td>
+                                    <td class="total @d("total")">@Textos.Monto(cuota.Capital + cuota.Interes, Model.Decimales)</td>
+                                    <td class="@d("saldo")">@Textos.Monto(cuota.Saldo, Model.Decimales)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+@if (Model.Antiguo.Resultado.Rechazo == null && Model.Nuevo.Resultado.Rechazo == null)
+{
+    <p class="calco" hidden>
+        <button type="button" class="boton" data-calco aria-pressed="false">Poner la hoja nueva encima</button>
+        <span data-calco-texto role="status">Si calzan, se lee una sola tabla. Si no, los números salen dobles.</span>
+    </p>
+}

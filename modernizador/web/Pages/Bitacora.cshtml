@@ -1,0 +1,62 @@
+@page
+@{
+    ViewData["Title"] = "Bitácora de IA";
+    const string Repositorio = "https://github.com/Gervasio02/Portafolio/";
+    const string Informes = Repositorio + "blob/main/docs/modernizador/";
+    // Solo hechos que constan en los PR y en los informes de cada etapa.
+    var revisiones = new (string Que, string Ia, string Persona, string Prueba, string Enlace, string Fuente)[]
+    {
+        ("Qué sistema y qué pieza",
+            "Comparó cinco sistemas antiguos y propuso OpenCBS y su cálculo de cuotas.",
+            "Gervasio aprobó el sistema, el alcance y las descargas.",
+            "El mismo código antiguo da lo mismo en Windows y en Linux en 20.736 créditos.",
+            Informes + "etapa-1.md", "Etapa 1"),
+        ("Las 24 reglas",
+            "Leyó el código y propuso cada regla con su archivo y su línea.",
+            "Gervasio aprobó seguir con ese diagnóstico.",
+            "Cada regla tiene un crédito ejecutado. En la etapa 1 no aparecían cuotas negativas; al buscarlas, 1.000 pesos en 60 cuotas terminan en −3.",
+            Informes + "diagnostico.md", "Etapa 2"),
+        ("Los créditos de prueba",
+            "Propuso los créditos, pero no los resultados.",
+            "Gervasio aprobó publicar esa red de casos.",
+            "Los resultados los graba el programa antiguo en Windows. El grabador se niega a hacerlo en otro entorno.",
+            Informes + "etapa-3.md", "Etapa 3"),
+        ("Un error mal preparado",
+            "Su primera versión de «fin de mes arreglado» cambiaba créditos que no vencían a fin de mes.",
+            "No intervino.",
+            "Se vio al revisar qué créditos cambiaban. Se corrigió antes de publicar el informe.",
+            Informes + "errores-preparados.md", "Etapa 3"),
+        ("Créditos sin sentido",
+            "Recomendó rechazarlos con un mensaje claro en vez de copiar el resultado absurdo.",
+            "Gervasio decidió: «Rechazarlos».",
+            "Son 20 casos en una lista cerrada. Si aparece otro, o cambia el motivo, la prueba falla.",
+            Informes + "etapa-4.md", "Etapa 4"),
+        ("Un hueco en las pruebas",
+            "Rompió el módulo nuevo de 13 maneras para ver si los casos lo notaban. Notaron 12.",
+            "No intervino.",
+            "Agregó seis créditos que cubren la regla que faltaba y ahora se detectan las 13.",
+            Informes + "etapa-4.md", "Etapa 4"),
+    };
+}
+<div class="titulo">
+    <h1>Quién propuso, quién decidió y qué lo prueba</h1>
+    <p>La IA escribió el diagnóstico, los casos y el módulo nuevo. Lo que nunca escribió es el resultado correcto: ese lo da el sistema antiguo. Esta página no usa IA.</p>
+</div>
+<div class="revisiones">
+    @for (var i = 0; i < revisiones.Length; i++)
+    {
+        var revision = revisiones[i];
+        <section>
+            <h2><svg viewBox="0 0 40 36" width="40" height="36" aria-hidden="true"><path d="M20 2 38 34H2Z" /><text x="20" y="30">@(i + 1)</text></svg>@revision.Que</h2>
+            <dl>
+                <div><dt>La IA</dt><dd>@revision.Ia</dd></div>
+                <div><dt>La persona</dt><dd>@revision.Persona</dd></div>
+                <div class="prueba"><dt>La prueba</dt><dd>@revision.Prueba <a href="@revision.Enlace">@revision.Fuente</a></dd></div>
+            </dl>
+        </section>
+    }
+</div>
+<section class="riesgos">
+    <h2>Lo que falta</h2>
+    <p>La propuesta incluía que un segundo agente revisara el módulo sin conocer la explicación del primero. Esa revisión no se ha hecho. Tampoco se sabe si las reglas antiguas eran intencionales: nadie del proyecto original lo confirmó.</p>
+</section>

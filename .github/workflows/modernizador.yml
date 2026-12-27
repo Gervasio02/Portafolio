@@ -83,7 +83,7 @@ jobs:
           dotnet build diagnostico/Diagnostico.csproj -c Release -f net10.0
           dotnet diagnostico/bin/Release/net10.0/diagnostico.dll .. ../docs/modernizador/evidencia.md
           git diff --exit-code -- ../docs/modernizador/evidencia.md
-      - name: Pruebas del módulo nuevo y del comparador
+      - name: Pruebas del módulo nuevo, del comparador y de la página
         run: dotnet test pruebas/Pruebas.csproj -c Release
       - name: Casos grabados, sin tolerancia
         run: dotnet comparador/bin/Release/net10.0/comparador.dll antiguo casos/elegidos.json casos/azar.json
@@ -96,5 +96,15 @@ jobs:
           dotnet comparador/bin/Release/net10.0/comparador.dll ambos "$GITHUB_RUN_ID"
       - name: El comparador detecta los errores preparados
         run: |
-          dotnet comparador/bin/Release/net10.0/comparador.dll errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md
-          git diff --exit-code -- ../docs/modernizador/errores-preparados.md
+          dotnet comparador/bin/Release/net10.0/comparador.dll errores casos/elegidos.json casos/azar.json ../docs/modernizador/errores-preparados.md casos/errores.json
+          git diff --exit-code -- ../docs/modernizador/errores-preparados.md casos/errores.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      # La página ya quedó compilada con las pruebas de .NET.
+      - name: La página en el navegador, a 1440, 390 y 320 px
+        working-directory: modernizador/pruebas-navegador
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test

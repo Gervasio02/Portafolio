@@ -1,0 +1,47 @@
+@page
+@inject Diagnostico Datos
+@{
+    ViewData["Title"] = "Diagnóstico";
+}
+<div class="titulo">
+    <h1>@Datos.CantidadDeReglas reglas que nadie había escrito</h1>
+    <p>Antes de mover un muro se mira qué sostiene. Cada regla salió de leer el código antiguo y se confirmó con un crédito calculado por ese mismo código. Ábrela para ver la línea y el caso.</p>
+</div>
+@foreach (var grupo in Datos.Grupos)
+{
+    <section class="reglas">
+        <h2>@grupo.Nombre</h2>
+        @foreach (var regla in grupo.Reglas)
+        {
+            <details id="@regla.Id.ToLowerInvariant()">
+                <summary><span class="codigo">@regla.Id</span><span>@Html.Raw(regla.Que)</span><span class="propuesta">@Html.Raw(regla.Propuesta)</span></summary>
+                <div class="evidencia">@Html.Raw(regla.Evidencia)</div>
+            </details>
+        }
+    </section>
+}
+<section class="riesgos">
+    <h2>Riesgos encontrados</h2>
+    <dl>
+        @foreach (var riesgo in Datos.Riesgos)
+        {
+            <div>
+                <dt>@Html.Raw(riesgo[0])</dt>
+                <dd>@Html.Raw(riesgo[1])<br><strong>Qué se hace:</strong> @Html.Raw(riesgo[2])</dd>
+            </div>
+        }
+    </dl>
+</section>
+<section class="riesgos">
+    <h2>Decisiones que no toma la IA</h2>
+    <p>Gervasio decidió la D: rechazar esos créditos. Las otras tres se copiaron tal cual, como dice la recomendación.</p>
+    <dl>
+        @foreach (var decision in Datos.Decisiones)
+        {
+            <div>
+                <dt>@Html.Raw(decision[0]). @Html.Raw(decision[1])</dt>
+                <dd>@Html.Raw(decision[2])</dd>
+            </div>
+        }
+    </dl>
+</section>

@@ -1,7 +1,28 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Unicode;
 
 namespace Modernizador.Comparador;
+
+/// <summary>Lo que muestra la página de cada error preparado.</summary>
+internal sealed record ResumenDeError(string Id, int CuotasDistintas, decimal CambioEnElTotal, IReadOnlyList<string> Elegidos, int AlAzar);
+
+internal sealed record ResumenDeErrores(int Elegidos, int AlAzar, IReadOnlyList<ResumenDeError> Errores)
+{
+    private static readonly JsonSerializerOptions Formato = new()
+    {
+        WriteIndented = true,
+        NewLine = "\n",
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+    };
+
+    public static ResumenDeErrores Leer(string ruta) => JsonSerializer.Deserialize<ResumenDeErrores>(File.ReadAllText(ruta), Formato)!;
+
+    public void Guardar(string ruta) => File.WriteAllText(ruta, JsonSerializer.Serialize(this, Formato) + "\n");
+}
 
 /// <summary>Prueba el comparador con los errores preparados y deja el resultado en Markdown.</summary>
 internal static class InformeDeErrores
@@ -14,10 +35,11 @@ internal static class InformeDeErrores
 
     private static readonly CultureInfo Chile = CrearCultura();
 
-    public static (string Texto, IReadOnlyList<string> SinDetectar) Generar(IReadOnlyList<CasoGrabado> elegidos, IReadOnlyList<CasoGrabado> alAzar)
+    public static (string Texto, ResumenDeErrores Resumen, IReadOnlyList<string> SinDetectar) Generar(IReadOnlyList<CasoGrabado> elegidos, IReadOnlyList<CasoGrabado> alAzar)
     {
         var muestra = alAzar.Take(AlAzar).ToList();
         var sinDetectar = new List<string>();
+        var resumen = new List<ResumenDeError>();
         var tabla = new StringBuilder();
         var detalle = new StringBuilder();
         foreach (var error in ErroresPreparados.Lista)
@@ -30,8 +52,11 @@ internal static class InformeDeErrores
 
             var todos = enElegidos.Concat(enMuestra).ToList();
             var conMontos = todos.Where(caso => !SinMontos.Contains(caso.Caso.Grupo)).ToList();
+            var datos = new ResumenDeError(error.Id, todos.Sum(caso => caso.CuotasDistintas), conMontos.Sum(caso => Math.Abs(caso.CambioEnElTotal)),
+                [.. enElegidos.Select(caso => caso.Caso.Id)], enMuestra.Count);
+            resumen.Add(datos);
             tabla.Append($"| {error.Nombre} | {enElegidos.Count} de {elegidos.Count} | {enMuestra.Count} de {muestra.Count} | ")
-                .Append($"{Numero(todos.Sum(caso => caso.CuotasDistintas))} | {Numero(conMontos.Sum(caso => Math.Abs(caso.CambioEnElTotal)))} |\n");
+                .Append($"{Numero(datos.CuotasDistintas)} | {Numero(datos.CambioEnElTotal)} |\n");
             Detallar(detalle, error, enElegidos);
         }
 
@@ -48,7 +73,7 @@ internal static class InformeDeErrores
             El cambio en el total suma lo que varía cada crédito, hacia arriba o hacia abajo. No incluye los grupos
             `limite-cuota-fija` e `invalidos`, donde el propio motor antiguo da montos sin sentido.
             {detalle}
-            """.ReplaceLineEndings("\n").TrimEnd() + "\n", sinDetectar);
+            """.ReplaceLineEndings("\n").TrimEnd() + "\n", new(elegidos.Count, muestra.Count, resumen), sinDetectar);
     }
 
     private static void Detallar(StringBuilder detalle, ErrorPreparado error, IReadOnlyList<CasoRevisado> casos)

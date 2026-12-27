@@ -1,0 +1,59 @@
+@{
+    var ruta = Context.Request.Path.Value?.TrimEnd('/').ToLowerInvariant() ?? "";
+    var laminas = new (string Ruta, string Nombre)[]
+    {
+        ("", "Planta general"),
+        ("/comparar", "Comparar"),
+        ("/romper", "Romper la migración"),
+        ("/gradual", "Cambio gradual"),
+        ("/diagnostico", "Diagnóstico"),
+        ("/bitacora", "Bitácora de IA"),
+    };
+}
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#d3dce6">
+    <meta name="description" content="El cálculo de cuotas de un sistema antiguo de créditos, llevado a .NET 10 y comparado cuota por cuota.">
+    <title>@ViewData["Title"] | Modernizador</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="~/fuentes/sofia-sans-condensed-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="~/css/plano.css" asp-append-version="true">
+    <script src="~/js/plano.js" asp-append-version="true" defer></script>
+</head>
+<body data-pagina="@(ruta == "" ? "planta" : ruta[1..])" data-estado="@ViewData["Estado"]">
+    <a class="saltar" href="#lamina">Saltar al contenido</a>
+    <div class="pliego">
+        <div class="columna"><header class="rotulo">
+            <a class="nombre" href="/">Modernizador</a>
+            <p class="obra">Remodelación del cálculo de cuotas de un sistema de créditos</p>
+            <nav aria-label="Láminas">
+                <ol class="laminas">
+                    @for (var i = 0; i < laminas.Length; i++)
+                    {
+                        <li><a href="@(laminas[i].Ruta == "" ? "/" : laminas[i].Ruta)" aria-current="@(laminas[i].Ruta == ruta ? "page" : null)"><span class="numero" aria-hidden="true">@(i + 1)</span>@laminas[i].Nombre</a></li>
+                    }
+                </ol>
+            </nav>
+            <section class="visita" id="visita" aria-label="Visita guiada" hidden></section>
+        </header></div>
+        <main id="lamina" class="lamina" tabindex="-1">
+            @RenderBody()
+        </main>
+        <footer class="pie">
+            <h2>Simbología</h2>
+            <ul class="simbologia">
+                <li><svg viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path class="muro" d="M0 6h40" /></svg>Lo antiguo que queda</li>
+                <li><svg viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path class="retiro" d="M0 6h40" /></svg>Lo que se retira</li>
+                <li><svg viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path class="obra-nueva" d="M0 6h40" /></svg>Lo nuevo</li>
+            </ul>
+            <p>Demostración con créditos ficticios. No sirve para calcular un crédito real.</p>
+            <p>Ejercicio independiente, sin relación con los autores de <a href="https://github.com/OpenCBS/OpenCBS-Desktop">OpenCBS</a>. El código antiguo y el nuevo tienen licencia LGPL 3 o posterior y están en <a href="https://github.com/Gervasio02/Portafolio/tree/main/modernizador">GitHub</a>.</p>
+            <p><a class="portafolio" href="https://gervasio.sbs">Volver al portafolio</a></p>
+        </footer>
+    </div>
+</body>
+</html>
