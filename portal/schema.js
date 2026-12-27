@@ -18,7 +18,7 @@
         url: "https://gervasio.sbs/",
         image: "https://gervasio.sbs/capturas/gervasio-social.jpg",
         jobTitle: "Analista Programador y egresado de Ingeniería Informática",
-        sameAs: ["https://github.com/Gervasio02"],
+        sameAs: ["https://github.com/Gervasio02", "https://www.linkedin.com/in/gervasio-torres-62083a148"],
         knowsAbout: [
           "Desarrollo web full stack",
           "React",
