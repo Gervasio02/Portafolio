@@ -26,7 +26,8 @@ La imagen corre en GitHub Actions limitada a 0,25 de procesador y 512 MB, lo mis
 | Memoria al terminar | 49 MB |
 
 El tope de 48 cuotas se queda como estaba. En Azure hay que sumar el tiempo de bajar la imagen y encender el contenedor
-cuando nadie ha entrado hace rato; eso está por medir.
+cuando nadie ha entrado hace rato; eso está por medir: tras doce minutos sin visitas desde este PC, la app seguía encendida
+y respondió en 0,1 s.
 
 Ya publicada, desde un PC en Chile: el cálculo más lento tardó 4,3 s y, con ocho visitantes a la vez, el último esperó 6 s.
 Las seis páginas y `/health` respondieron bien, sin desbordes a 1440, 390 y 320 px.
@@ -38,7 +39,10 @@ dirección pública. Lo que está antes lo puede inventar cualquiera. Se comprob
 solicitud no se salta el límite. El flujo repite esa prueba cada vez que publica.
 
 La primera versión publicada usaba la última dirección, fuera cual fuera. Si Azure agregara un paso interno al final, todos
-los visitantes compartirían un solo límite. No se confirmó que ocurriera, porque la prueba necesita dos redes distintas.
+los visitantes compartirían un solo límite. No se confirmó que ocurriera en esa versión.
+
+Con la segunda versión se probó desde dos redes a la vez: GitHub quedó bloqueado en su solicitud 41 y un PC en Chile siguió
+recibiendo respuestas. El límite de una persona no afecta a otra.
 
 ## El segundo revisor
 
@@ -62,11 +66,11 @@ intereses negativos y un crédito de tres centavos con la última cuota negativa
 ## Volver atrás
 
 *Actions → Modernizador → Run workflow*, con el commit de la versión anterior en `volver_a`. Usa la imagen que ya está en el
-registro, así que no compila ni prueba de nuevo, y termina bien solo si la versión pedida responde. Se probó
-en Azure reponiendo la única versión publicada: tardó 1 minuto y 22 segundos.
+registro, así que no compila ni prueba de nuevo, y termina bien solo si la versión pedida responde.
+
+Se probó en Azure con dos versiones: volver de `22d382c` a `46fce14` tardó 59 segundos y regresar, un minuto. `/health` se
+consultó cada uno o dos segundos durante los dos cambios y siempre respondió bien.
 
 ## Qué falta
 
-- Volver en Azure a una versión distinta de la actual, y regresar.
-- Comprobar desde dos redes que el límite de una persona no afecta a otra.
-- Medir el arranque real después de un rato sin visitas.
+- Medir el arranque real con la app apagada por falta de visitas.
