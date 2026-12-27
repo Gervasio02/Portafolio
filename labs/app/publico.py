@@ -29,7 +29,7 @@ from fastapi.responses import JSONResponse, Response
 from .analitica import ZONA, Almacen, _origenes, _proyecto, _texto
 from .red import leer_json
 
-SERVICIOS = {"taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "labs", "flota"}
+SERVICIOS = {"taskflow", "reservaya", "tiendanova", "snake", "interrogatorio", "bodeganet", "labs", "flota", "modernizador"}
 TIPOS_CONTACTO = {"empleo", "proyecto", "consulta"}
 CORREO = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,24}$", re.I)
 FRIO_MS = 4000
