@@ -30,11 +30,12 @@ pruebas, el historial y la recuperación que sí ofrece GitHub.
 | Laboratorios | <https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/datalab> | `/health` |
 | BodegaNet | <https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/health` |
 | Control de Flota | <https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> | `/salud` |
+| Modernizador | <https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/> (se crea al fusionar su etapa 6) | `/health` |
 
-Las ocho aplicaciones contenedorizadas están en el grupo
+Las nueve aplicaciones contenedorizadas están en el grupo
 `rg-portafolio-gervasio`. Un cambio en `taskflow/`, `reservaya/`, `tiendanova/`,
-`snake/`, `interrogatorio/`, `labs/`, `bodeganet/` o `flota/` activa su flujo de
-GitHub Actions: prueba el proyecto,
+`snake/`, `interrogatorio/`, `labs/`, `bodeganet/`, `flota/` o `modernizador/` activa su
+flujo de GitHub Actions: prueba el proyecto,
 publica una imagen privada en Azure Container Registry, crea una revisión nueva
 y comprueba su URL de salud.
 

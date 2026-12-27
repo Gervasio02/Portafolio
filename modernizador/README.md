@@ -3,11 +3,11 @@
 Toma el módulo que calcula las cuotas de un crédito en OpenCBS Desktop (C#, .NET Framework 4.0) para
 llevarlo a .NET 10 y demostrar, caso por caso, que da los mismos resultados.
 
-Estado: **etapa 5, página web**. Funciona en local; todavía no está publicada. El plan
+Estado: **etapa 6, lista para publicar**. Se publica en Azure al llegar a `main`. El plan
 completo está en la [propuesta](../docs/modernizador/propuesta.md); los resultados, en la
 [etapa 1](../docs/modernizador/etapa-1.md), el [diagnóstico](../docs/modernizador/diagnostico.md), la
-[etapa 3](../docs/modernizador/etapa-3.md), la [etapa 4](../docs/modernizador/etapa-4.md) y la
-[etapa 5](../docs/modernizador/etapa-5.md).
+[etapa 3](../docs/modernizador/etapa-3.md), la [etapa 4](../docs/modernizador/etapa-4.md), la
+[etapa 5](../docs/modernizador/etapa-5.md) y la [etapa 6](../docs/modernizador/etapa-6.md).
 
 | Carpeta | Contenido |
 | --- | --- |
@@ -19,6 +19,7 @@ completo está en la [propuesta](../docs/modernizador/propuesta.md); los resulta
 | `comparador/` | Consola que compara cuota por cuota contra `casos/`, sin tolerancia, y se prueba con [cuatro errores preparados](../docs/modernizador/errores-preparados.md) |
 | `web/` | La página, en ASP.NET Core Razor Pages. Calcula con los dos motores, sin base de datos ni cuentas |
 | `pruebas/` | Pruebas del módulo nuevo, del comparador, del lector de casos y de la página |
+| `imagen/` | La prueba de la página empaquetada y el guion para volver a una versión anterior en Azure |
 | `pruebas-navegador/` | Pruebas de la página en Chromium, con Playwright |
 
 ## Ejecutar
@@ -54,6 +55,27 @@ npm test
 
 `nuevo` y `antiguo` comparan cada motor con lo grabado. `ambos` calcula con los dos a la vez la malla completa y
 otros 2.000 créditos al azar; el número es la semilla.
+
+## Publicar
+
+Al llegar a `main`, el flujo `modernizador.yml` prueba todo, arma la imagen con esa misma compilación y la publica en
+Azure Container Apps como `modernizador-gervasio-std`. No usa secretos ni base de datos. Para armar la imagen a mano se
+necesita Docker:
+
+```powershell
+dotnet publish web/Web.csproj -c Release -o publicado -p:UseAppHost=false
+docker build -t modernizador .
+docker run --rm -p 8080:8080 --cpus 0.25 --memory 512m modernizador
+node imagen/probar.mjs http://localhost:8080
+```
+
+La última línea se corre en otra terminal. La imagen confía en la cabecera `X-Forwarded-For` que agrega Azure: no la
+expongas directo a internet, porque el límite por minuto se podría saltar.
+
+Para **volver a una versión anterior**: *Actions → Modernizador → Run workflow* en `main`, con el commit completo en
+`volver_a`.
+
+## Volver a generar los archivos
 
 Para volver a grabar los casos (solo en Windows, con .NET Framework). Si no cambiaron, git no muestra diferencias:
 

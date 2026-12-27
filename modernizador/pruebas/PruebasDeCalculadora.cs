@@ -44,6 +44,35 @@ public class PruebasDeCalculadora
         }
     }
 
+    /// <summary>Bordes que encontró el segundo revisor. Los resultados salen del motor antiguo, no están escritos aquí.</summary>
+    [Fact]
+    public void NoRechazaDeMasUnaCuotaFija()
+    {
+        var antiguo = new MotorOpenCbs();
+        var cuotaFija = Base with { Tipo = TipoDeCredito.CuotaFija };
+        var iguales = new[]
+        {
+            // Una sola cuota: el capital siempre es el monto.
+            cuotaFija with { Monto = 5_000_000m, TasaAnual = 101.2m, Cuotas = 1, Meses = 0, Dias = 730, PrimerVencimiento = new(2028, 1, 15) },
+            // Montos tan chicos que el redondeo pesa más que la cuota.
+            cuotaFija with { Monto = 7m, TasaAnual = 3.5m, Cuotas = 89, Meses = 0, Dias = 7, PrimerVencimiento = new(2026, 1, 22), Decimales = true },
+            // Tasas casi cero.
+            cuotaFija with { TasaAnual = 2e-13m, Cuotas = 12 },
+            cuotaFija with { TasaAnual = 1e-28m, Cuotas = 12 },
+        };
+        Assert.All(iguales, credito =>
+        {
+            var resultado = CalculadoraDeCuotas.Calcular(credito, SinFeriados);
+            Assert.Null(resultado.Rechazo);
+            Assert.Empty(Comparacion.Comparar(antiguo.Calcular(credito), resultado));
+        });
+
+        var casiCero = cuotaFija with { TasaAnual = 1e-20m };
+        Assert.NotNull(antiguo.Calcular(casiCero).Rechazo);
+        Assert.Contains("demasiado baja", CalculadoraDeCuotas.Calcular(casiCero, SinFeriados).Rechazo);
+        Assert.Contains("cuota fija", CalculadoraDeCuotas.Calcular(cuotaFija with { TasaAnual = 368.6m, Cuotas = 12 }, SinFeriados).Rechazo);
+    }
+
     [Fact]
     public void AceptaLosBordesValidos()
     {

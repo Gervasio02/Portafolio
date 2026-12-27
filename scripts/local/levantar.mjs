@@ -12,9 +12,10 @@
 //   node scripts/local/levantar.mjs estado           Solo consulta las rutas de salud.
 //
 // Apps: taskflow (4101), reservaya (4102), tiendanova (4103), snake (4104),
-// interrogatorio (4105), bodeganet (4106), flota (4107) y labs (4108). Sin
-// nombres, son todas. Ábrelas con http://localhost:<puerto>, no con 127.0.0.1:
-// las sesiones dependen de esa dirección.
+// interrogatorio (4105), bodeganet (4106), flota (4107), labs (4108) y
+// modernizador (4109). Sin nombres, son todas. Ábrelas con
+// http://localhost:<puerto>, no con 127.0.0.1: las sesiones dependen de esa
+// dirección.
 // El portal va aparte: node scripts/local/servir-portal.mjs (puerto 8080).
 //
 // Todo queda en .local/ (ignorado por git):
@@ -23,10 +24,11 @@
 //   datos/       bases SQLite de interrogatorio, bodeganet, flota y labs
 //   python/      un entorno virtual por app
 //   bodeganet/   BodegaNet compilada
+//   modernizador/ Modernizador compilado
 //   registros/   salida de cada app (<app>.log) y de su preparación (preparar-<app>.log)
 // Para empezar de cero: detener, borrar .local/ y volver a preparar.
 //
-// BodegaNet necesita el SDK de .NET 10. Se busca en DOTNET_ROOT, en
+// BodegaNet y Modernizador necesitan el SDK de .NET 10. Se busca en DOTNET_ROOT, en
 // %LOCALAPPDATA%\CodexTools\dotnet-bodeganet y en Archivos de programa.
 //
 // Es solo para desarrollo: usa las cuentas de demostración de cada README.
@@ -264,6 +266,26 @@ const APPS = {
     },
     iniciar: () => [process.execPath, "server.js"],
   },
+  modernizador: {
+    puerto: 4109,
+    salud: "/health",
+    carpeta: path.join(LOCAL, "modernizador"),
+    entorno: () => ({
+      DOTNET_ROOT: buscarDotnet(),
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1",
+      DOTNET_NOLOGO: "1",
+    }),
+    async preparar(correr) {
+      const dotnet = path.join(buscarDotnet(), "dotnet.exe");
+      const opciones = ["-c", "Release", "-nodeReuse:false", "-p:UseSharedCompilation=false"];
+      // Primero el motor antiguo: la página usa sus DLL ya compilados.
+      await correr("Motor antiguo", [dotnet, "build", "antiguo/motor/OpenCBS.Engine.csproj", ...opciones], { cwd: enApp("modernizador") });
+      await correr("Compilación", [dotnet, "publish", "web/Web.csproj", "-o", this.carpeta, "-p:UseAppHost=false", ...opciones], { cwd: enApp("modernizador") });
+    },
+    iniciar: () => [
+      path.join(buscarDotnet(), "dotnet.exe"), "Modernizador.Web.dll", "--urls", "http://127.0.0.1:4109",
+    ],
+  },
   labs: {
     puerto: 4108,
     salud: "/health",
@@ -297,7 +319,7 @@ function buscarDotnet() {
     const sdk = carpeta && path.join(carpeta, "sdk");
     return sdk && existsSync(sdk) && readdirSync(sdk).some((version) => version.startsWith("10."));
   });
-  if (!encontrada) throw new Error("BodegaNet necesita el SDK de .NET 10. Instálalo o indica su carpeta en DOTNET_ROOT.");
+  if (!encontrada) throw new Error("BodegaNet y Modernizador necesitan el SDK de .NET 10. Instálalo o indica su carpeta en DOTNET_ROOT.");
   return encontrada;
 }
 

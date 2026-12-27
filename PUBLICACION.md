@@ -84,6 +84,20 @@ privada con el perfil que elija y no pide Turnstile ni correo. Los datos viven e
 vuelven a sembrar cada vez que la app despierta. No usa el dominio ni el logo
 del proyecto original.
 
+## 5c. Modernizador (.NET)
+
+`modernizador-gervasio-std` la crea el flujo `modernizador.yml` la primera vez
+que llega a `main`, igual que BodegaNet. No usa base de datos ni secretos. El
+flujo es más largo que los otros: graba con el programa antiguo en Windows,
+repite los cálculos en Linux y publica esa misma compilación, sin volver a
+compilar. Antes de publicar prueba la imagen con el procesador y la memoria
+que tendrá en Azure.
+
+Para volver a una versión anterior: *Actions → Modernizador → Run workflow* en
+`main`, con el commit completo de esa versión en `volver_a`. Pone la imagen que
+ya está en el registro y comprueba la ruta de salud. El siguiente cambio que
+llegue a `main` vuelve a publicar la versión nueva.
+
 ## 6. Panel privado de visitas
 
 1. GitHub → *Settings → Secrets and variables → Actions → New repository secret*:
