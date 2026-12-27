@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    El mismo programa para los dos entornos: net48 graba la referencia en Windows y
+    net10.0 comprueba que los DLL antiguos, sin recompilar, calculan lo mismo.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>grabador</AssemblyName>
+    <RootNamespace>Modernizador.Grabador</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Antiguo Condition="'$(Antiguo)' == ''">$(MSBuildProjectDirectory)/../antiguo/compilado</Antiguo>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Referencias a los archivos compilados, no a los proyectos: tienen que ser los mismos DLL. -->
+    <Reference Include="OpenCBS.Engine" HintPath="$(Antiguo)/OpenCBS.Engine.dll" />
+    <Reference Include="OpenCBS.CoreDomain" HintPath="$(Antiguo)/OpenCBS.CoreDomain.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="System.ComponentModel.Composition" Version="10.0.16" />
+  </ItemGroup>
+</Project>

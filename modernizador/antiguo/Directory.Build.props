@@ -1,0 +1,18 @@
+<Project>
+  <!-- Opciones comunes para compilar el código original de OpenCBS sin modificarlo. -->
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <LangVersion>5</LangVersion>
+    <Version>15.8.0.0</Version>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/antiguo/</PathMap>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Las advertencias son del código ajeno y no se corrigen aquí. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningLevel>0</WarningLevel>
+    <!-- Los dos DLL quedan juntos en antiguo/compilado. -->
+    <OutputPath>$(MSBuildThisFileDirectory)compilado/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+</Project>

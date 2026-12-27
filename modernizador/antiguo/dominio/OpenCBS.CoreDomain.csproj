@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Reúne en un DLL los cinco proyectos originales de los que depende el motor. Este archivo
+    es propio: los originales exigen Visual Studio y cientos de traducciones que el cálculo no usa.
+  -->
+  <PropertyGroup>
+    <RootNamespace>OpenCBS</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../original/**/*.cs" Exclude="../original/OpenCBS.Engine/**;../original/**/AssemblyInfo.cs;../original/SolutionInfo.Template.cs" />
+    <Compile Include="RevisionOriginal.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml.Linq" />
+  </ItemGroup>
+</Project>
