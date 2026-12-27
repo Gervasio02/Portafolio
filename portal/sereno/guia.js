@@ -1,15 +1,16 @@
 import { h, s } from "./dom.js";
+import { FALLA } from "./datos.js";
 import { guardarEn, leerDe } from "./memoria.js";
 import { alCambiar, estado, prepararFalla } from "./simulador.js";
 
-const caso = () => estado().problemas.find((p) => p.clave === "app-rentacar");
+const caso = () => estado().problemas.find((p) => p.clave === FALLA.clave);
 const en = (ruta) => (location.hash || "#/") === ruta;
 const menu = (seccion) => [`.lateral a[data-seccion="${seccion}"]`, `.barra > a[data-seccion="${seccion}"]`, ".mas > summary"];
 
 const PARADAS = [
   {
     titulo: "Mira qué dice la ronda", lista: () => en("#/problemas"),
-    texto: "Rentacar dejó de responder. Hoy pone lo grave arriba, para verlo sin buscar. Pulsa «Ver» en ese aviso.",
+    texto: "Vivero Quillay, una app inventada, dejó de responder. En el panel real este aviso va arriba de todo, para verlo sin buscar. Pulsa «Ver».",
     donde: () => (en("#/") ? ['[data-k="ver-problemas"]'] : menu("")),
   },
   {
@@ -23,13 +24,13 @@ const PARADAS = [
     donde: () => (en("#/problemas") ? [".pasos", ".problemas"] : menu("problemas")),
   },
   {
-    titulo: "Compruébalo tú", lista: ({ desde }) => estado().apps.rentacar.medidas.some((m) => m.motivo === "latido" && m.momento > desde),
-    texto: "Que el agente diga «listo» no basta. Abre Rentacar y pulsa «Medir ahora»: si contesta, Sereno cierra el problema.",
-    donde: () => (en("#/apps/rentacar") ? ['[data-k="/apps/rentacar/medir"]'] : en("#/problemas") ? ['.problemas a[href="#/apps/rentacar"]', ...menu("apps")] : en("#/apps") ? ['[data-k="ficha-rentacar"]'] : en("#/") ? ['[data-k="fila-rentacar"]'] : menu("apps")),
+    titulo: "Compruébalo tú", lista: ({ desde }) => estado().practica.medidas.some((m) => m.motivo === "latido" && m.momento > desde),
+    texto: "Que el agente diga «listo» no basta. Abre Vivero Quillay y pulsa «Medir ahora»: si contesta, Sereno cierra el problema.",
+    donde: () => (en("#/apps/quillay") ? ['[data-k="/apps/quillay/medir"]'] : en("#/problemas") ? ['.problemas a[href="#/apps/quillay"]', ...menu("apps")] : en("#/apps") ? ['[data-k="ficha-quillay"]'] : en("#/") ? ['[data-k="fila-quillay"]'] : menu("apps")),
   },
   {
     titulo: "Vuelve a Hoy", lista: () => en("#/") && caso()?.estado === "resuelto",
-    texto: "El aviso rojo ya no debería estar. En su lugar queda qué falló y cómo se arregló, para no tener que recordarlo.",
+    texto: "En el caso de práctica ya no debería estar el aviso rojo. En su lugar queda qué falló y cómo se arregló, para no tener que recordarlo.",
     donde: () => (en("#/") ? [".alerta.resuelta"] : menu("")),
   },
   {
@@ -121,16 +122,16 @@ function pintar() {
   nodo.hidden = ["pausada", "cerrada"].includes(g.modo) || (g.modo === "ofrecida" && !en("#/"));
   if (nodo.hidden) nodo.replaceChildren();
   else if (g.modo === "ofrecida") {
-    nodo.replaceChildren(camino(-1), h("div", { clase: "m-dicho" }, h("h2", { id: "m-parada" }, "¿Hacemos una ronda?"), h("p", null, "Una app acaba de fallar. En seis paradas la encuentras, se la pasas al agente, compruebas el arreglo y cierras el caso.")),
+    nodo.replaceChildren(camino(-1), h("div", { clase: "m-dicho" }, h("h2", { id: "m-parada" }, "¿Hacemos una ronda?"), h("p", null, "Es un caso de práctica con una app inventada que acaba de fallar. En seis paradas la encuentras, se la pasas al agente, compruebas el arreglo y cierras el caso. Las apps de verdad no se tocan.")),
       h("div", { clase: "m-botones" }, boton("Empezar la ronda", empezar, "boton principal"), boton("Prefiero mirar por mi cuenta", () => dejar("cerrada"))));
   } else if (g.modo === "terminada") {
-    nodo.replaceChildren(camino(PARADAS.length), h("div", { clase: "m-dicho" }, h("h2", { id: "m-parada" }, "Ronda terminada, todo sereno"), h("p", null, "Viste una falla completa: se detectó, se reparó, la comprobaste y quedó anotada. Si quieres seguir, en Empleo puedes conversar con el agente que prepara postulaciones.")),
+    nodo.replaceChildren(camino(PARADAS.length), h("div", { clase: "m-dicho" }, h("h2", { id: "m-parada" }, "Ronda terminada, todo sereno"), h("p", null, "Viste una falla de práctica completa: se detectó, se reparó, la comprobaste y quedó anotada. Si quieres seguir, en Empleo puedes conversar con el agente que prepara postulaciones.")),
       h("div", { clase: "m-botones" }, h("a", { clase: "boton", href: "#/empleo" }, "Ir a Empleo"), boton("Repetir la ronda", empezar), boton("Cerrar", () => dejar("cerrada"))));
   } else {
     const { titulo, texto } = PARADAS[g.parada];
     const perdida = caso()?.estado === "solo";
     nodo.replaceChildren(camino(g.parada), h("div", { clase: "m-dicho" }, h("h2", { id: "m-parada" }, h("span", null, `Parada ${g.parada + 1} de ${PARADAS.length}. `), titulo),
-      h("p", null, perdida ? "Apagaste Rentacar y el problema se cerró solo. Repite la ronda para verlo completo." : texto)),
+      h("p", null, perdida ? "Apagaste Vivero Quillay y el problema se cerró solo. Repite la ronda para verlo completo." : texto)),
     h("div", { clase: "m-botones" }, perdida ? boton("Repetir la ronda", empezar, "boton") : boton("Mostrar dónde", mostrar, "boton"), boton("Saltar parada", () => avanzar()), boton("Seguir después", () => dejar("pausada"))));
   }
   if (!nodo.hidden) voz.textContent = nodo.querySelector(".m-dicho").innerText;

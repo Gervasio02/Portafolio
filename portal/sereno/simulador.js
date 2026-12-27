@@ -1,9 +1,11 @@
+import { APPS } from "./apps-reales.js";
 import * as D from "./datos.js";
 import { BUSCADAS, CRITERIOS, NUEVA } from "./empleos.js";
 import { guardarEn, leerDe } from "./memoria.js";
 import { calcular } from "./plazos.js";
 
-const { MIN, HORA, DIA, TRAMO, APPS, SITIO, appDe, azar, iso } = D;
+const { MIN, HORA, DIA, PRACTICA, azar, iso } = D;
+const appDe = (id) => APPS.find((a) => a.id === id);
 
 export class ErrorApi extends Error {
   constructor(estado, mensaje) {
@@ -37,6 +39,10 @@ const id = () => (e.siguiente += 1);
 function anotar(tipo, titulo, detalle = null, resultado = "hecho") {
   e.registro.unshift({ id: id(), momento: Date.now(), tipo, titulo, detalle, resultado });
 }
+export function anotarReal(titulo, detalle, resultado) {
+  anotar("accion", titulo, detalle, resultado);
+  cambio("registro");
+}
 
 let reloj = null;
 function programar(ms, que, dato = null) {
@@ -59,71 +65,70 @@ function correr() {
 
 
 const DETALLES = {
-  "en-linea": "Encendida, según Azure.", dormida: "Durmiendo: se enciende con la primera visita.", apagada: "La apagaste. No abre para nadie hasta que la enciendas.",
+  "en-linea": "Encendida.", dormida: "Durmiendo: se enciende con la primera visita.", apagada: "La apagaste. No abre para nadie hasta que la enciendas.",
   despertando: "Encendiendo.", apagando: "Apagando.", caida: "Tres intentos seguidos sin respuesta.",
 };
-function poner(cual, nuevo) {
-  Object.assign(e.apps[cual], { estado: nuevo, desde: Date.now(), inicio: ["despertando", "apagando"].includes(nuevo) ? Date.now() : null });
+function poner(nuevo) {
+  Object.assign(e.practica, { estado: nuevo, desde: Date.now(), inicio: ["despertando", "apagando"].includes(nuevo) ? Date.now() : null });
 }
-function dejarDormir(cual) {
-  e.tareas = e.tareas.filter((t) => !(t.que === "dormir" && t.dato === cual));
-  programar(5 * MIN, "dormir", cual);
+function dejarDormir() {
+  quitar("dormir");
+  programar(5 * MIN, "dormir");
 }
-const falla = () => e.problemas.find((p) => p.clave === "app-rentacar" && !p.cerrado);
+const falla = () => e.problemas.find((p) => p.clave === D.FALLA.clave && !p.cerrado);
 
-function encender(cual) {
-  if (["despertando", "apagando", "en-linea"].includes(e.apps[cual].estado)) return;
-  e.apps[cual].rota = cual === "rentacar" && ["detectado", "encargado"].includes(falla()?.estado);
-  poner(cual, "despertando");
-  programar(3200 + azar(`${cual}${Date.now()}`) * 3000, "encendida", cual);
+function encender() {
+  if (["despertando", "apagando", "en-linea"].includes(e.practica.estado)) return;
+  e.practica.rota = ["detectado", "encargado"].includes(falla()?.estado);
+  poner("despertando");
+  programar(3200 + azar(`${Date.now()}`) * 3000, "encendida");
 }
-function apagar(cual) {
-  poner(cual, "apagando");
-  programar(2400, "apagada", cual);
+function apagar() {
+  poner("apagando");
+  programar(2400, "apagada");
 }
-function medir(cual) {
-  if (e.apps[cual].estado !== "en-linea") throw new ErrorApi(409, "Está dormida: enciéndela antes de medir.");
-  const ms = Math.round(95 + azar(`${cual}${Date.now()}`) * 160);
-  e.apps[cual].medidas.push({ momento: Date.now(), ms, bien: true, motivo: "latido" });
-  anotar("accion", `Medir ${appDe(cual).nombre}`, `${ms} ms`);
-  dejarDormir(cual);
-  if (cual === "rentacar" && falla()?.estado === "comprobando") {
+function medir() {
+  if (e.practica.estado !== "en-linea") throw new ErrorApi(409, "Está dormida: enciéndela antes de medir.");
+  const ms = Math.round(95 + azar(`${Date.now()}`) * 160);
+  e.practica.medidas.push({ momento: Date.now(), ms, bien: true, motivo: "latido" });
+  anotar("accion", `Medir ${PRACTICA.nombre}`, `${ms} ms, inventados`);
+  dejarDormir();
+  if (falla()?.estado === "comprobando") {
     quitar("cerrar");
     programar(900, "cerrar");
   }
 }
 
 const TAREAS = {
-  encendida(cual) {
-    const app = e.apps[cual];
-    const { nombre } = appDe(cual);
-    const ms = Date.now() - app.inicio;
-    if (app.rota) {
-      poner(cual, "caida");
+  encendida() {
+    const { nombre } = PRACTICA;
+    const ms = Date.now() - e.practica.inicio;
+    if (e.practica.rota) {
+      poner("caida");
       anotar("accion", `Encender ${nombre}`, "No respondió. El problema sigue abierto.", "falló");
     } else {
-      poner(cual, "en-linea");
-      app.medidas.push({ momento: Date.now(), ms, bien: true, motivo: "despertar" });
-      anotar("accion", `Encender ${nombre}`, `Respondió en ${(ms / 1000).toFixed(1).replace(".", ",")} s.`);
-      dejarDormir(cual);
+      poner("en-linea");
+      e.practica.medidas.push({ momento: Date.now(), ms, bien: true, motivo: "despertar" });
+      anotar("accion", `Encender ${nombre}`, `Respondió en ${(ms / 1000).toFixed(1).replace(".", ",")} s, inventados.`);
+      dejarDormir();
     }
-    cambio("apps", "problemas");
+    cambio("practica", "problemas");
   },
-  apagada(cual) {
-    poner(cual, "apagada");
-    anotar("accion", `Apagar ${appDe(cual).nombre}`, "Quedó apagada hasta que la enciendas.");
-    if (cual === "rentacar" && falla()) {
+  apagada() {
+    poner("apagada");
+    anotar("accion", `Apagar ${PRACTICA.nombre}`, "Quedó apagada hasta que la enciendas.");
+    if (falla()) {
       quitar("tomar", "paso", "reparado", "cerrar");
       e.encargo = null;
       Object.assign(falla(), { estado: "solo", cerrado: Date.now(), resultado: null });
     }
-    cambio("apps", "problemas");
+    cambio("practica", "problemas");
   },
-  dormir(cual) {
-    if (e.apps[cual].estado !== "en-linea") return;
-    poner(cual, "dormida");
-    anotar("suceso", `${appDe(cual).nombre} se durmió`, "Cinco minutos sin visitas.");
-    cambio("apps");
+  dormir() {
+    if (e.practica.estado !== "en-linea") return;
+    poner("dormida");
+    anotar("suceso", `${PRACTICA.nombre} se durmió`, "Cinco minutos sin visitas.");
+    cambio("practica");
   },
 
   tomar() {
@@ -134,28 +139,28 @@ const TAREAS = {
   paso(n) {
     e.encargo.pasos.push({ texto: D.PASOS[n], momento: Date.now() });
     if (n === 2) {
-      e.tareas = e.tareas.filter((t) => !(t.que === "encendida" && t.dato === "rentacar"));
-      poner("rentacar", "despertando");
+      quitar("encendida");
+      poner("despertando");
     }
-    if (n === 3) poner("rentacar", "en-linea");
+    if (n === 3) poner("en-linea");
     if (n + 1 < D.PASOS.length) programar(3400, "paso", n + 1);
     else programar(3000, "reparado");
-    cambio("problemas", "apps");
+    cambio("problemas", "practica");
   },
   reparado() {
     Object.assign(falla(), { estado: "comprobando", resultado: D.ARREGLO, intentos: 1 });
     e.encargo = null;
-    anotar("suceso", "El agente terminó con Rentacar", "Sereno lo está comprobando con su propia lectura.");
-    dejarDormir("rentacar");
+    anotar("suceso", `El agente terminó con ${PRACTICA.nombre}`, "Sereno lo está comprobando con su propia lectura.");
+    dejarDormir();
     programar(90_000, "cerrar");
-    cambio("problemas", "apps");
+    cambio("problemas", "practica");
   },
   cerrar() {
     const abierta = falla();
     if (!abierta) return;
     Object.assign(abierta, { estado: "resuelto", cerrado: Date.now() });
     anotar("suceso", `Resuelto: ${abierta.titulo}`, abierta.resultado);
-    cambio("problemas", "apps");
+    cambio("problemas", "practica");
   },
 
   leida(fuente) {
@@ -164,17 +169,6 @@ const TAREAS = {
     if (fuente === "enlaces") e.cuentasLeidas = Date.now();
     cambio(fuente === "enlaces" ? "enlaces" : fuente);
   },
-  revisar(listas) {
-    if (listas >= 42) {
-      e.revision = { momento: Date.now(), avance: null };
-      anotar("suceso", "Revisión del portafolio terminada", "42 enlaces, uno roto.");
-    } else {
-      e.revision.avance = { fase: listas < 12 ? "páginas" : "enlaces", listas: listas < 12 ? listas : listas - 11, total: listas < 12 ? 11 : 31 };
-      programar(420, "revisar", listas + 5);
-    }
-    cambio("revision");
-  },
-
   local({ accion, apps }) {
     e.locales.abiertas = accion === "levantar" ? apps : [];
     e.locales.propia = accion === "levantar";
@@ -207,15 +201,14 @@ const TAREAS = {
 
 
 export function prepararFalla() {
-  if (falla()?.estado === "detectado" && e.apps.rentacar.estado === "caida") return;
-  quitar("tomar", "paso", "reparado", "cerrar");
-  e.tareas = e.tareas.filter((t) => t.dato !== "rentacar");
+  if (falla()?.estado === "detectado" && e.practica.estado === "caida") return;
+  quitar("tomar", "paso", "reparado", "cerrar", "encendida", "apagada", "dormir");
   e.encargo = null;
-  e.problemas = e.problemas.filter((p) => p.clave !== "app-rentacar");
+  e.problemas = e.problemas.filter((p) => p.clave !== D.FALLA.clave);
   e.problemas.unshift({ ...D.FALLA, id: id(), estado: "detectado", abierto: Date.now() - MIN, cerrado: null, resultado: null, intentos: 0 });
-  Object.assign(e.apps.rentacar, { estado: "caida", desde: Date.now() - 2 * MIN, inicio: null, rota: false });
+  Object.assign(e.practica, { estado: "caida", desde: Date.now() - 2 * MIN, inicio: null, rota: false });
   anotar("suceso", D.FALLA.titulo, D.FALLA.detalle, "falló");
-  cambio("problemas", "apps");
+  cambio("problemas", "practica");
 }
 const abiertos = () => e.problemas.filter((p) => !p.cerrado);
 const vistaProblema = (p) => ({ ...p, desde: p.abierto });
@@ -231,86 +224,19 @@ function promptDe(lista) {
 
 
 const fuente = (cual, nombre, extra = {}) => ({ id: cual, nombre, estado: "conectado", momento: Date.now() - 4 * MIN, error: null, motivo: null, leyendo: Boolean(e.leyendo[cual]), conexion: "bien", fallos: 0, ...extra });
-const sinConectar = (cual, nombre) => fuente(cual, nombre, { estado: "sin-conectar", momento: null, motivo: "Sin conectar en esta muestra.", datos: null });
-const deAzure = () => fuente("azure", "Azure", { momento: e.azure });
 
-const version = (cual) => {
-  const pendientes = { reservaya: 2, labs: 1 }[cual] ?? 0;
-  return { sha: D.cambio(cual), pendientes, titulo: { rentacar: "Cotización con hora de entrega", taskflow: "Buscar tarjetas por responsable", snake: "Tabla de puntajes por semana" }[cual] ?? "Mejoras de lectura en pantallas chicas" };
-};
-function flujo(cual, atras) {
-  const { nombre } = appDe(cual);
-  const mal = cual === "snake" && atras === 0;
-  const momento = iso(Date.now() - (1 + atras * 3 + azar(`${cual}p`) * 4) * DIA);
-  return { archivo: `${cual}.yml`, titulo: nombre, estado: "completed", conclusion: mal ? "failure" : atras && azar(`${cual}${atras}`) > 0.86 ? "failure" : "success", commit: version(cual).titulo, sha: D.cambio(cual), url: `https://codigo.example/pruebas/${cual}-${atras}`, momento, duracion: 95_000 };
-}
-const flujos = () => APPS.map(({ id: cual }) => ({ ...flujo(cual, 0), historial: Array.from({ length: 8 }, (_, i) => flujo(cual, i)) }));
-
-function vistaApp({ id: cual, nombre, tipo, stack, url, partes, usaBase }) {
-  const { estado: hoy, inicio, medidas, desde } = e.apps[cual];
-  return {
-    id: cual, nombre, tipo, stack, url, partes, estado: hoy, detalle: DETALLES[hoy], despertando: inicio ? { inicio } : null, medicion: medidas.at(-1) ?? null, version: version(cual),
-    desplegada: iso(Date.now() - (3 + azar(`${cual}v`) * 16) * DIA), pruebas: [flujo(cual, 0)],
-    azure: { replicas: hoy === "en-linea" ? 1 : 0, maximo: 1, cpu: 0.25, memoria: "0.5Gi", region: "Región de ejemplo", usaBase }, desde,
-  };
-}
+const vistaPractica = () => ({ ...PRACTICA, ...e.practica, detalle: DETALLES[e.practica.estado], despertando: e.practica.inicio ? { inicio: e.practica.inicio } : null });
 
 const vencenPronto = () => e.suscripciones.equipos.filter((x) => x.tipo === "suscripcion" && ficha(x).atencion);
-function atencion() {
-  const lista = abiertos().filter((p) => p.estado !== "comprobando").map((p) => ({ gravedad: p.gravedad, id: p.clave, titulo: p.titulo, detalle: p.detalle, destino: p.destino, quien: null }));
+function practica() {
+  const lista = [];
   const vencen = vencenPronto();
-  if (vencen.length) lista.push({ gravedad: 2, id: "suscripciones", titulo: vencen.length === 1 ? "Una suscripción vence pronto" : `${vencen.length} suscripciones vencen pronto`, detalle: vencen.map((x) => x.cliente || x.codigo).join(", "), destino: "#/suscripciones", quien: null });
+  if (vencen.length) lista.push({ gravedad: 2, id: "suscripciones", titulo: vencen.length === 1 ? "Una suscripción vence pronto" : `${vencen.length} suscripciones vencen pronto`, detalle: vencen.map((x) => x.cliente || x.codigo).join(", "), destino: "#/suscripciones" });
   const decidir = e.empleo.propuestas.filter((p) => !p.decision && p.estado === "preparado").length;
-  if (decidir) lista.push({ gravedad: 3, id: "empleo", titulo: decidir === 1 ? "Una postulación por decidir" : `${decidir} postulaciones por decidir`, detalle: "El agente espera tu respuesta para enviarlas.", destino: "#/empleo", quien: null });
-  lista.push({ gravedad: 2, id: "pruebas-snake", titulo: "Fallaron las pruebas de Snake", detalle: "La versión publicada sigue siendo la anterior.", destino: "#/apps/snake", quien: null });
-  lista.push({ gravedad: 3, id: "rotos", titulo: "Un enlace roto en el portafolio", detalle: "Lleva a un artículo que ya no existe.", destino: "#/portafolio", quien: null });
-  return lista;
-}
-
-const sitio = () => ({ nombre: "Portafolio", url: `${SITIO}/`, dominio: "portafolio.example", bien: true, estado: 200, ms: 164, detalle: "Responde." });
-const otros = () => [{ nombre: "Tienda de ejemplo", url: "https://tienda.example/", dominio: "tienda.example", bien: true, estado: 200, ms: 231, detalle: "Responde." }];
-const dominio = () => ({ dominio: "portafolio.example", a: [], ns: ["ns1.nombres.example", "ns2.nombres.example"], www: null, certificado: { vence: iso(Date.now() + 57.5 * DIA), emisor: "Emisor de ejemplo", valido: true }, vence: iso(Date.now() + 291.5 * DIA), registrador: "Registrador de ejemplo", dnsEsperado: true });
-const base = () => ({ nombre: "base-de-ejemplo", estado: "Ready", version: "17", region: "Región de ejemplo", respaldoDias: 7, discoGb: 32 });
-const PAGINAS = [["", "pagina", 118, 41], ["proyectos/", "pagina", 96, 28], ["casos/", "pagina", 104, 22], ["casos/caja/", "pagina", 121, 35], ["a-pedido/", "pagina", 99, 24], ["estado/", "pagina", 87, 17], ["arquitectura/", "pagina", 92, 19], ["laboratorio-ia/", "pagina", 133, 46], ["cv.html", "pagina", 75, 14], ["tf/", "atajo", 58, 2], ["rv/", "atajo", 61, 2]];
-const revisado = () => ({
-  sitio: SITIO, total: 42, bien: 38, omitidos: 3, dudosos: [], recortado: false, error404: true,
-  paginas: PAGINAS.map(([ruta, tipo, ms, kb]) => ({ url: `${SITIO}/${ruta}`, titulo: ruta, tipo, estado: 200, bien: true, ms, kb, cuenta: tipo === "pagina", faltas: [] })),
-  rotos: [{ url: "https://revista.example/articulo-antiguo", resultado: "roto", detalle: "Respondió 404.", estado: 404, paginas: [`${SITIO}/casos/`] }],
-});
-const github = () => fuente("github", "GitHub", { datos: {
-  repo: "ejemplo/portafolio", modo: "sin clave", cupo: { limite: 60, quedan: 47, renueva: Date.now() + 38 * MIN }, flujos: flujos(),
-  pr: [{ numero: 12, titulo: "ReservaYa: aviso antes de liberar una hora", borrador: false, actualizado: iso(Date.now() - 7 * HORA), url: "https://codigo.example/cambios/12" }],
-  descargas: [{ archivo: "Caja-1.1.zip", version: "caja-v1.1.0", momento: iso(Date.now() - 9 * DIA), veces: 23, mb: 70, url: "https://codigo.example/caja/1.1" }, { archivo: "Caja-1.0.zip", version: "caja-v1.0.0", momento: iso(Date.now() - 31 * DIA), veces: 14, mb: 69, url: "https://codigo.example/caja/1.0" }],
-} });
-const proveedores = () => ["github", "cloudflare", "hostinger", "claude", "openai", "groq"].map((cual) => ({ id: cual, nombre: cual, url: "https://estado.example/", nivel: cual === "openai" ? "minor" : "none" }));
-
-const fallasDe = (cual, desde) => (cual === "rentacar" ? e.problemas.filter((p) => p.clave === "app-rentacar" && p.abierto >= desde).map((p) => p.abierto) : []);
-function actividad(horas) {
-  const hasta = Date.now();
-  const desde = hasta - horas * HORA;
-  return { desde, hasta, tramo: TRAMO, fuente: fuente("actividad", "Actividad en Azure"), apps: APPS.map(({ id: cual, nombre }) => ({ id: cual, nombre, tramos: D.tramos(cual, desde, hasta, e.apps[cual]), fallas: fallasDe(cual, desde), respuestas: [] })) };
-}
-
-function estadisticas() {
-  const ahora = Date.now();
-  const dias = Array.from({ length: 30 }, (_, i) => ({ dia: new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora - (29 - i) * DIA), vistas: 6 + Math.floor(azar(`v${i}`) * 31) }));
-  const vistas = dias.reduce((n, d) => n + d.vistas, 0);
-  const clics = { taskflow: 34, reservaya: 22, tiendanova: 27, bodeganet: 19, rentacar: 15, snake: 31, interrogatorio: 12, modernizador: 9 };
+  if (decidir) lista.push({ gravedad: 3, id: "empleo", titulo: decidir === 1 ? "Una postulación por decidir" : `${decidir} postulaciones por decidir`, detalle: "El agente espera tu respuesta para enviarlas.", destino: "#/empleo" });
   return {
-    visitas: fuente("visitas", "Visitas del portafolio", { datos: {
-      vistas, visitantes: Math.round(vistas * 0.41), dias, dispositivos: [{ tipo: "movil", porcentaje: 61 }, { tipo: "escritorio", porcentaje: 36 }, { tipo: "tablet", porcentaje: 3 }],
-      paginas: [["/", 0.44], ["/proyectos/", 0.19], ["/casos/caja/", 0.12], ["/laboratorio-ia/", 0.09], ["/cv.html", 0.07]].map(([ruta, parte]) => ({ ruta, vistas: Math.round(vistas * parte) })),
-      clics: Object.entries(clics).map(([app, n]) => ({ app, clics: n })).sort((a, b) => b.clics - a.clics), abiertas: {},
-    } }),
-    trafico: fuente("trafico", "Errores y demoras en Azure"), actividad: fuente("actividad", "Actividad en Azure"), descargas: github().datos.descargas, desde: ahora - 14 * DIA,
-    apps: APPS.map(({ id: cual, nombre }) => {
-      const suyos = D.tramos(cual, ahora - 14 * DIA, ahora, e.apps[cual]);
-      const mediciones = 24 + Math.floor(azar(`${cual}m`) * 60);
-      return {
-        id: cual, nombre, peticiones: suyos.reduce((n, t) => n + t.peticiones, 0), errores: cual === "rentacar" ? 7 : cual === "reservaya" ? 1 : 0, rechazos: Math.floor(azar(`${cual}r`) * 26), demora: 70 + Math.round(azar(cual) * 150),
-        reinicios: cual === "rentacar" ? 1 : 0, encendida: suyos.filter((t) => t.replicas).length * TRAMO, conDatos: true, caidas: 0, clics: clics[cual] ?? 0, abierta: { mediciones, porcentaje: cual === "rentacar" ? 96.4 : 100, mediana: 240, arranques: 9, dias: [] },
-      };
-    }),
+    app: vistaPractica(), pendientes: lista,
+    agente: { atento: true, visto: Date.now(), abiertos: abiertos().map(vistaProblema), encargo: encargo(), resueltos: e.problemas.filter((p) => p.estado === "resuelto" && p.clave === D.FALLA.clave && Date.now() - p.cerrado < HORA) },
   };
 }
 
@@ -540,24 +466,7 @@ function mandarLocal(accion, apps) {
 
 const LECTURAS = [
   [/^\/sesion$/, () => ({ configurado: true, abierta: e.sesion, remoto: false })],
-  [/^\/resumen$/, () => {
-    const resueltos = e.problemas.filter((p) => p.estado === "resuelto" && Date.now() - p.cerrado < HORA);
-    return {
-      apps: APPS.map(vistaApp), conexiones: [], atencion: atencion(), agente: { atento: true, visto: Date.now(), abiertos: abiertos().map(vistaProblema), encargo: encargo(), resueltos },
-      fuentes: [deAzure(), fuente("github", "GitHub"), fuente("sitios", "Sitios públicos"), fuente("dominios", "Dominios")], sitios: [sitio(), ...otros()], dominio: dominio(),
-      pruebas: flujos().map(({ historial, ...f }) => f), revision: { momento: e.revision.momento, paginas: PAGINAS.length, conError: 0, rotos: 1 },
-    };
-  }],
-  [/^\/actividad\?horas=(\d+)$/, (horas) => actividad(Number(horas))],
-  [/^\/apps\/([a-z]+)$/, (cual) => {
-    const app = appDe(cual);
-    if (!app) throw new ErrorApi(404, "No hay una app con ese nombre.");
-    const ahora = Date.now();
-    return {
-      ...vistaApp(app), salud: `${app.url}salud`, carpeta: cual, repo: "ejemplo/portafolio", mediciones: e.apps[cual].medidas, actividad: D.tramos(cual, ahora - 14 * DIA, ahora, e.apps[cual]),
-      historialPruebas: Array.from({ length: 5 }, (_, i) => flujo(cual, i)), fuentes: { azure: deAzure(), github: fuente("github", "GitHub"), actividad: fuente("actividad", "Actividad en Azure") },
-    };
-  }],
+  [/^\/practica$/, practica],
   [/^\/problemas$/, () => {
     const lista = abiertos().map(vistaProblema);
     return {
@@ -566,22 +475,8 @@ const LECTURAS = [
       fallas: [{ gravedad: 3, id: "copia", titulo: "Hace un mes que no guardas una copia de respaldo", detalle: "Conecta el disco y copia la carpeta de proyectos.", destino: "#/registro", quien: "dueño" }],
     };
   }],
-  [/^\/estadisticas$/, estadisticas],
   [/^\/suscripciones$/, vistaSuscripciones],
   [/^\/empleo$/, vistaEmpleo],
-  [/^\/mapa$/, () => ({
-    apps: APPS.map((a) => ({ id: a.id, nombre: a.nombre, estado: e.apps[a.id].estado, detalle: DETALLES[e.apps[a.id].estado], usaBase: a.usaBase })), bases: [base()], portal: sitio(), dominio: dominio(), otros: otros(),
-    repo: "ejemplo/portafolio", pruebas: flujos().map(({ titulo, conclusion }) => ({ titulo, conclusion })), proveedores: proveedores(), fuentes: [],
-  })],
-  [/^\/portafolio$/, () => ({
-    sitios: fuente("sitios", "Sitios públicos", { datos: [sitio()] }), dominios: fuente("dominios", "Dominios", { datos: [dominio()] }), github: github(), portal: "portafolio.example",
-    revision: fuente("revision", "Revisión del portafolio", { momento: e.revision.momento, avance: e.revision.avance, leyendo: Boolean(e.revision.avance), datos: revisado() }), local: { rama: "main", traido: Date.now() - 3 * HORA, copias: 2 },
-  })],
-  [/^\/plataformas$/, () => ({
-    azure: { ...deAzure(), leyendo: Boolean(e.leyendo.azure), apps: APPS.length, bases: [base()], antiguos: [] }, github: github(), hostinger: sinConectar("hostinger", "Hostinger"), cloudflare: sinConectar("cloudflare", "Cloudflare"),
-    dominios: fuente("dominios", "Dominios", { datos: [dominio()] }), proveedores: fuente("proveedores", "Estado de proveedores", { datos: proveedores() }), sitios: fuente("sitios", "Sitios públicos", { datos: [sitio(), ...otros()] }),
-    suscripciones: fuente("suscripciones", "Suscripciones", { momento: e.suscripciones.momento, equipos: e.suscripciones.equipos.length }),
-  })],
   [/^\/agentes$/, () => ({
     herramientas: D.herramientas(Date.now()), cuentas: e.cuentas.map(vistaCuenta), consumo: fuente("consumo", "Consumo de IA", { avance: null }), enlaces: fuente("enlaces", "Cuentas de IA", { momento: e.cuentasLeidas }), ordenes: {},
   })],
@@ -598,21 +493,9 @@ const ORDENES = [
     e.sesion = true;
     cambio();
   }],
-  [/^\/apps\/encender$/, () => {
-    const dormidas = APPS.filter((a) => e.apps[a.id].estado === "dormida");
-    dormidas.forEach((a) => encender(a.id));
-    cambio("apps");
-    return { encendiendo: dormidas.length };
-  }],
-  [/^\/apps\/([a-z]+)\/(encender|apagar|medir)$/, (cual, orden) => {
-    if (!appDe(cual)) throw new ErrorApi(404, "No hay una app con ese nombre.");
-    ({ encender, apagar, medir })[orden](cual);
-    cambio("apps");
-  }],
-  [/^\/estado\/actualizar$/, () => {
-    e.azure = Date.now();
-    cambio("azure");
-    for (const oyente of [...oyentes]) oyente("leido", String(e.azure));
+  [/^\/apps\/quillay\/(encender|apagar|medir)$/, (orden) => {
+    ({ encender, apagar, medir })[orden]();
+    cambio("practica");
   }],
   [/^\/problemas\/enviar$/, () => {
     if (e.encargo) throw new ErrorApi(409, "El agente ya tiene un encargo.");
@@ -637,11 +520,7 @@ const ORDENES = [
   }],
   [/^\/empleo\/mensaje$/, mensaje],
   [/^\/empleo\/correos$/, () => mensaje({ texto: "Revisa los correos de mis postulaciones." })],
-  [/^\/plataformas\/([a-z]+)\/comprobar$/, (cual) => {
-    if (cual !== "revision") return leerFuente(cual);
-    if (e.revision.avance) throw new ErrorApi(409, "La revisión ya está en marcha.");
-    TAREAS.revisar(1);
-  }],
+  [/^\/plataformas\/([a-z]+)\/comprobar$/, (cual) => leerFuente(cual)],
   [/^\/cuentas$/, guardarCuenta],
   [/^\/cuentas\/uso$/, anotarUso],
   [/^\/cuentas\/quitar$/, ({ id: cual }) => {
@@ -682,13 +561,14 @@ export function reiniciar() {
 }
 
 export function decir(ruta) {
-  const [, cual, orden] = ruta.match(/^\/apps\/([a-z]+)\/(encender|apagar)$/) ?? [];
-  if (cual) return `${orden === "encender" ? "Encendiendo" : "Apagando"} ${appDe(cual).nombre} solo en esta página.`;
+  const [, orden] = ruta.match(/^\/apps\/quillay\/(encender|apagar)$/) ?? [];
+  if (orden) return `${orden === "encender" ? "Encendiendo" : "Apagando"} ${PRACTICA.nombre}, que es inventada.`;
   return { "/empleo/mensaje": "Las respuestas del agente están preparadas." }[ruta] ?? null;
 }
 
 try {
-  for (const ruta of ["/resumen", "/actividad?horas=24", "/problemas", "/estadisticas", "/suscripciones", "/empleo", "/mapa", "/portafolio", "/plataformas", "/agentes", "/locales", "/registro", ...APPS.map((a) => `/apps/${a.id}`)]) leer(ruta);
+  for (const ruta of ["/practica", "/problemas", "/suscripciones", "/empleo", "/agentes", "/locales", "/registro"]) leer(ruta);
+  if (!Object.hasOwn(DETALLES, e.practica.estado) || !Array.isArray(e.practica.medidas)) throw new Error("practica");
   if (!e.tareas.every((t) => Number.isFinite(t.cuando) && Object.hasOwn(TAREAS, t.que))) throw new Error("tareas");
 } catch {
   e = nuevo;

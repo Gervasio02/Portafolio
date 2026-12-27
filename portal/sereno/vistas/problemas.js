@@ -32,7 +32,7 @@ export const problemas = {
     const abiertos = [...d.abiertos].sort((a, b) => (b.estado === "ayuda") - (a.estado === "ayuda"));
     const puede = !encargo && abiertos.length > 0;
     return h("div", null,
-      encabezado("Problemas", "Sereno los detecta, el agente de Claude los repara y Sereno comprueba el arreglo.",
+      encabezado("Problemas", "Un caso de práctica con una app inventada. Sereno los detecta, el agente de Claude los repara y Sereno comprueba el arreglo.",
         puede && accion("Enviar al agente ahora", "/problemas/enviar", { clase: "boton principal", listo: "Encargo enviado." })),
       h("p", { clase: "situacion" }, h("strong", null, "Agente"), enPalabras(d),
         !atento && h("span", null, visto ? ["Se conectó por última vez ", cuando(visto), ". "] : "", "Abre Claude en el computador para que atienda. Mientras tanto, los problemas quedan en cola.")),

@@ -51,6 +51,9 @@ palabras omitidas.
   ejemplo `https://www.google.com/search?q={pregunta}`).
 - Lo que cambia a diario (clima, dólar, noticias, lanzamientos) no se
   responde con cifras: se entrega un enlace a una fuente confiable.
+- La red siempre elige alguna intención, incluso con letras al azar. Por eso el modelo
+  incluye los trigramas aprendidos (`trigramas`): si casi ninguno aparece en la pregunta,
+  el asistente admite que no sabe.
 - Si la red no reconoce la pregunta (seguridad bajo el umbral o
   `fuera_de_tema`), el chat la envía a `POST /api/asistente/ia` en Labs, que
   responde con un modelo del plan gratuito de Groq usando como contexto las

@@ -168,7 +168,7 @@ function anotarLectura(momento) {
 let espera = null;
 const refrescar = () => (espera ??= setTimeout(() => {
   espera = null;
-  if (!document.hidden) cargar();
+  if (!document.hidden && actual) cargar();
 }, 250));
 
 

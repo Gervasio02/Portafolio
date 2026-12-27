@@ -90,7 +90,9 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
   procesó cobros reales.
 - `portal/cuadra/`, `portal/sereno/` y `portal/empleo/` son **muestras** de herramientas
   con código privado: páginas estáticas, con datos inventados y una CSP que bloquea toda
-  conexión. Por eso no llevan `analitica.js` ni `asistente.js`; esos van en su ficha
+  conexión. La excepción es Sereno: mide en vivo las apps de `apps.js`, y su CSP enumera solo
+  esos orígenes. Si agregas una app, pide al proyecto de Sereno que regenere la muestra; una
+  prueba lo exige. Ninguna lleva `analitica.js` ni `asistente.js`; esos van en su ficha
   (`portal/casos/<id>/`). No las edites aquí: las genera el proyecto privado de cada una.
   Sereno y el agente de empleo se presentan como de uso personal. Nunca agregues datos
   reales, direcciones del panel verdadero ni enlaces a él.

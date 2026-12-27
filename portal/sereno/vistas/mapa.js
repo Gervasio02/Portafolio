@@ -2,31 +2,8 @@ import { leer } from "../api.js";
 import { h, s } from "../dom.js";
 import { diasHasta, plural } from "../formato.js";
 import { encabezado, ESTADOS, frescura, glifo, seccion, vacio } from "../piezas.js";
+import { nota, piezas } from "./mapa-piezas.js";
 
-function piezas(m) {
-  const falladas = m.pruebas?.filter((p) => p.conclusion === "failure").length ?? 0;
-  const base = m.bases?.[0];
-  const groq = m.proveedores?.find((p) => p.id === "groq");
-  const nodos = [
-    { id: "repo", columna: 1, nombre: "Repositorio", texto: m.repo ?? "GitHub", tono: m.repo ? "en-linea" : "sin-datos" },
-    { id: "dominio", columna: 1, nombre: "Dominio", texto: m.dominio ? `${m.dominio.dominio}, en Hostinger` : "Sin datos",
-      tono: !m.dominio ? "sin-datos" : m.dominio.dnsEsperado === false ? "aviso" : "en-linea" },
-    { id: "actions", columna: 2, nombre: "GitHub Actions", texto: m.pruebas ? (falladas ? plural(falladas, "flujo con fallas", "flujos con fallas") : "pruebas aprobadas") : "Sin datos",
-      tono: !m.pruebas ? "sin-datos" : falladas ? "aviso" : "en-linea" },
-    { id: "acr", columna: 3, nombre: "Imágenes", texto: "Azure Container Registry", tono: "nota" },
-    { id: "pages", columna: 3, nombre: "Portada", texto: "GitHub Pages, siempre encendida", tono: m.portal.bien === null ? "sin-datos" : m.portal.bien ? "en-linea" : "caida" },
-    { id: "postgres", columna: 5, nombre: "PostgreSQL", texto: base ? `versión ${base.version}, ${base.region}` : "Sin datos", tono: !base ? "sin-datos" : base.estado === "Ready" ? "en-linea" : "caida" },
-    { id: "groq", columna: 5, nombre: "Groq", texto: "respaldo del asistente", tono: !groq?.nivel ? "sin-datos" : groq.nivel === "none" ? "en-linea" : "aviso" },
-  ];
-  const lineas = [
-    ["repo", "actions", "Cada cambio en main inicia las pruebas"], ["actions", "pages", "Publica la portada si pasan"],
-    ["actions", "acr", "Sube la imagen de cada app si pasan"], ["dominio", "pages", "El DNS lleva a los visitantes a la portada"],
-    ["pages", "azure", "Despierta las apps cuando alguien entra"], ["acr", "azure", "Entrega la versión que corre cada app"],
-    ...m.apps.filter((a) => a.usaBase).map((a) => [`app-${a.id}`, "postgres", `${a.nombre} guarda sus datos`]),
-    ["app-labs", "groq", "Responde lo que la red propia no sabe"],
-  ];
-  return { nodos, lineas };
-}
 const FORMA = { "en-linea": "en-linea", aviso: "aviso", caida: "caida", "sin-datos": "sin-datos", nota: "nota" };
 
 export const mapa = {
@@ -93,10 +70,7 @@ export const mapa = {
     return h("div", null,
       encabezado("Mapa", "De un cambio en main a una app en línea, y de un visitante a sus datos."),
       m.fuentes.filter((f) => f.estado === "error" || f.estado === "sin-conectar").map(frescura),
-      plano, detalle,
-      seccion("Otros productos", "Viven en sus propios servidores. El panel solo mira su dirección pública.",
-        !m.otros ? vacio("Leyendo los sitios") : m.otros.length ? h("ul", { clase: "flujos" }, m.otros.map((o) => h("li", null, h("a", { href: o.url }, o.nombre), h("span", { clase: "estado" }, glifo(o.bien ? "en-linea" : "caida"), o.detalle), h("span", null, o.ms ? `${o.ms} ms` : ""))))
-          : vacio("Ninguno configurado")),
-      m.dominio?.certificado && h("p", { clase: "frescura" }, `El certificado del portafolio se renueva solo; al actual le quedan ${plural(diasHasta(m.dominio.certificado.vence), "día", "días")}.`));
+      nota(m), plano, detalle,
+    );
   },
 };

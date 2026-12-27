@@ -199,7 +199,7 @@ window.PORTFOLIO_PROJECTS = [
     features:
       "Estado de cada app, problemas con su avance, estadísticas, mapa, plataformas, cuentas de IA, suscripciones y aprobación de postulaciones.",
     architecture:
-      "Node.js 24 sin dependencias, con SQLite integrado. La muestra usa la misma interfaz con un simulador en vez del servidor.",
+      "Node.js 24 sin dependencias, con SQLite integrado. La muestra usa la misma interfaz: el navegador mide el estado real de las apps y un simulador pone los datos personales.",
     learning:
       "Distinguir una app dormida de una caída sin tocarla, porque preguntarle la despierta.",
   },

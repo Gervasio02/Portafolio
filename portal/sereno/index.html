@@ -2,10 +2,10 @@
 <html lang="es-CL">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
-  <title>Sereno, muestra con datos inventados</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://taskflow-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://bodeganet-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://tiendanova-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://snake-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://interrogatorio-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <title>Sereno, muestra pública</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Muestra navegable de Sereno, el panel con que Gervasio Torres vigila las apps de su portafolio. Todos los datos son inventados.">
+  <meta name="description" content="Muestra navegable de Sereno, el panel con que Gervasio Torres vigila las apps de su portafolio. El estado de las apps es real; los datos personales son inventados.">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0f2029" data-tema-color>
   <script src="tema.js"></script>
@@ -18,7 +18,7 @@
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <aside class="m-franja" aria-label="Sobre esta muestra">
-    <p><strong>Muestra con datos inventados.</strong> Sereno es la herramienta con que Gervasio vigila su portafolio. <span>Lo que pruebes queda solo en este navegador.</span></p>
+    <p><strong id="m-que">Muestra pública.</strong> <span id="m-detalle">El estado de las apps es real. Los clientes, las postulaciones y las cuentas son inventados.</span></p>
     <div>
       <button type="button" id="m-guia" hidden>Guía</button>
       <button type="button" id="m-reiniciar" hidden>Reiniciar</button>

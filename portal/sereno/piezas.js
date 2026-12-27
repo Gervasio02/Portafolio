@@ -4,6 +4,7 @@ import { cuando, leidoHace, transcurrido } from "./formato.js";
 
 export const ESTADOS = {
   "en-linea": "Encendida", dormida: "Durmiendo", apagada: "Apagada", despertando: "Encendiendo", apagando: "Apagando", caida: "Caída", "sin-datos": "Sin datos",
+  comprobando: "Comprobando", tarda: "Tarda en responder", "no-responde": "No respondió", "con-error": "Responde con error", "sin-medir": "No se pudo medir",
 };
 
 const giro = () => [s("circle", { cx: 8, cy: 8, r: 5.2, fill: "none", stroke: "currentColor", "stroke-width": 1.8 }), s("path", { d: "M8 2.800a5.200 5.200 0 0 1 0 10.400z", clase: "gira" })];
@@ -19,6 +20,7 @@ const FORMAS = {
   aviso: () => s("path", { d: "M8 1 15 8l-7 7-7-7zM7.200 4.600v4h1.600v-4zm0 5.200v1.600h1.600V9.800z", "fill-rule": "evenodd" }),
   nota: () => s("circle", { cx: 8, cy: 8, r: 3.2 }),
 };
+Object.assign(FORMAS, { comprobando: giro, tarda: FORMAS.aviso, "no-responde": FORMAS.aviso, "con-error": FORMAS.caida, "sin-medir": FORMAS["sin-datos"] });
 export const glifo = (forma, tono = forma) =>
   s("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", clase: `glifo tono-${tono}` }, FORMAS[forma]());
 

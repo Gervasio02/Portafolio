@@ -69,10 +69,10 @@
       traducido !== normal
         ? `«${normal}» → en neutro: «${traducido}» → ${n} rasgos activos`
         : `«${normal}» → ${n} rasgos activos`;
-    const { resultado } = red.predecir(texto);
+    const { resultado, vacio } = red.predecir(texto);
     resultado.slice(0, 5).forEach(({ intencion, probabilidad }, i) => {
       const li = document.createElement("li");
-      if (i === 0) li.className = probabilidad >= red.umbral ? "gana" : "duda";
+      if (i === 0) li.className = !vacio && probabilidad >= red.umbral ? "gana" : "duda";
       const nombre = document.createElement("span");
       nombre.textContent = intencion.id.replaceAll("_", " ");
       const valor = document.createElement("b");
@@ -85,7 +85,9 @@
     const aviso = document.createElement("li");
     aviso.className = "nota";
     aviso.textContent =
-      resultado[0].probabilidad >= red.umbral
+      vacio
+        ? "No reconoce estas palabras: diría que no sabe y guardaría la pregunta."
+        : resultado[0].probabilidad >= red.umbral
         ? `Respondería con la intención «${resultado[0].intencion.id.replaceAll("_", " ")}».`
         : `Bajo el umbral de ${Math.round(red.umbral * 100)} %: diría que no sabe y guardaría la pregunta.`;
     lista.append(aviso);

@@ -30,7 +30,7 @@ import yaml
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
-from caracteristicas import DIMENSION, chilenismos, fnv1a, informales, normalizar, vector  # noqa: E402
+from caracteristicas import DIMENSION, chilenismos, fnv1a, informales, normalizar, rasgos, vector  # noqa: E402
 
 RAIZ = AQUI.parent
 CONOCIMIENTO = AQUI / "conocimiento.yml"
@@ -261,6 +261,17 @@ def preguntas_revisadas(intenciones: list[dict]) -> dict[str, str]:
     return {clave: next(iter(ids)) for clave, ids in destinos.items() if len(ids) == 1}
 
 
+def trigramas_conocidos(intenciones: list[dict]) -> str:
+    """Trigramas de los ejemplos y claves, pegados en un solo texto.
+
+    La red siempre reparte el 100 % entre las intenciones, así que un texto sin
+    sentido puede superar el umbral. Con esta lista el navegador reconoce que
+    ninguna palabra se parece a lo aprendido y admite que no sabe.
+    """
+    frases = [f for i in intenciones for f in [*i["ejemplos"], *i.get("claves", [])]]
+    return "".join(sorted({r[2:] for f in frases for r, _ in rasgos(f) if r.startswith("c:")}))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--informe", action="store_true", help="muestra las preguntas de validación que falló")
@@ -317,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
         # separar las preguntas ya aprendidas de las que faltan por enseñar.
         "huellas": sorted({format(fnv1a(normalizar(e)), "08x") for i in intenciones for e in i["ejemplos"]}),
         "informales": informales(),
+        "trigramas": trigramas_conocidos(intenciones),
         "intenciones": [exportar_intencion(i) for i in intenciones],
     }
     args.salida.parent.mkdir(parents=True, exist_ok=True)
