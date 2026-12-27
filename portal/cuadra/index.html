@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuadra: cuadra un mes de ejemplo</title>
+  <meta name="description" content="Muestra de Cuadra, una app de Windows que compara la cartola del banco con las ventas y facturas de un negocio pequeño. Datos inventados.">
+  <meta name="theme-color" content="#5B1023">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cuadra.css">
+  <script defer src="datos.js"></script>
+  <script defer src="libro.js"></script>
+  <script defer src="guia.js"></script>
+  <script defer src="pagina.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#libro">Ir al libro</a>
+  <header class="presentacion">
+    <h1>Cuadra</h1>
+    <p>Es una app de Windows que funciona sin internet. Esto es una muestra para el navegador, con un negocio y datos inventados.</p>
+    <div class="salidas">
+      <button type="button" class="sobre-tapa" id="reiniciar">Empezar de nuevo</button>
+      <a class="sobre-tapa" href="../">Volver al portafolio</a>
+    </div>
+  </header>
+  <div class="canto" id="canto"></div>
+  <div class="mesa">
+    <aside class="guia" id="guia" aria-label="Guía"></aside>
+    <main class="libro" id="libro" tabindex="-1">
+      <noscript><p class="sin-js">Para usar esta muestra hay que activar JavaScript. Cuadra pone la cartola del banco al lado de las ventas, tacha lo que calza y deja a la vista lo que falta por explicar.</p></noscript>
+    </main>
+  </div>
+  <div class="aviso" id="aviso" role="status"></div>
+</body>
+</html>

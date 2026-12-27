@@ -14,6 +14,8 @@ P=[
   "Multi-warehouse inventory with a valued stock ledger. Stock never goes negative: optimistic concurrency with retries, proven by a test that fires 10 simultaneous withdrawals at 10 units. Each visitor gets a private copy to try all three roles.","C# · ASP.NET Core · EF Core · PostgreSQL"),
  ("Rentacar","Car rental and sales",A("flota")+"/",A("flota")+"/salud","../casos/flota/",
   "Customers find a car, get a quote for their dates, pay (simulated) and download a receipt; the company publishes cars, handles orders and deliveries, and keeps the fleet in order. Built entirely by me on Node.js 24 with its built-in SQLite. Each visitor gets a private copy with sample data, one admin and two customer accounts.","Node.js 24 · SQLite · Three.js · Docker"),
+ ("Modernizador","Legacy migration · .NET",A("modernizador")+"/",A("modernizador")+"/health","../casos/modernizador/",
+  "Moves the instalment calculation of an open-source Windows loan system to .NET 10 and proves, instalment by instalment, that both give the same result. The old program recorded 2,232 loans as the reference, with zero tolerance.","C# · .NET 10 · ASP.NET Core · .NET Framework 4.0"),
  ("Snake","Game",A("snake")+"/",A("snake")+"/api/health",None,
   "The classic game with an honest leaderboard: the browser sends the whole game, not the score, and the server replays it with the same engine before saving it. Anyone can watch the replays. Installable on a phone.","React · TypeScript · Express · Prisma"),
  ("Interrogatorio","Deduction game",A("interrogatorio")+"/",A("interrogatorio")+"/health","../interrogatorio/",
@@ -24,6 +26,12 @@ P=[
   "Extracts data from fictional invoices in text, PDF or scanned images (OCR). Nothing is approved without human review.","FastAPI · Python · OCR"),
  ("CloudOps","Tool",A("labs")+"/cloudops",A("labs")+"/health","../laboratorio.html",
   "Checks whether the portfolio's apps respond and how long they take, with incidents and alerts per service.","FastAPI · Python"),
+ ("Cuadra","Windows program","../cuadra/",None,"../casos/cuadra/",
+  "Puts a small shop's bank statement next to its sales and invoices, matches whatever has a single explanation and shows what is still missing. Works offline. Try it here with a made-up café; the code is private.","C# · .NET 10 · WPF · SQLite"),
+ ("Sereno","Personal tool","../sereno/",None,"../casos/sereno/",
+  "The private panel I use to watch over this portfolio: which app is up, asleep or failing. An agent investigates failures and waits for my approval before publishing a fix. This is a guest tour with made-up data.","Node.js 24 · SQLite · JavaScript"),
+ ("Job agent","Personal tool","../empleo/",None,"../casos/empleo/",
+  "Reads job ads, explains which ones fit and prepares each application. Nothing goes out until the person reads and approves that exact text. The demo follows a fictional designer.","Python · SQLite · JavaScript"),
  ("AI lab","Lab","../laboratorio-ia/",None,None,
   "Five families of algorithms on fictional data: warehouse and delivery routes, search, sorting, bookings, a knapsack budget and tic-tac-toe against minimax or Monte Carlo. Runs entirely in your browser.","JavaScript · Canvas"),
 ]
@@ -31,7 +39,7 @@ cards=[]
 for n,t,url,sal,ficha,txt,stack in P:
     det=f'<a href="{ficha}" hreflang="es">Details (Spanish)</a>' if ficha else ""
     abrir=(f'<a href="{url}" target="_blank" rel="noopener noreferrer" data-salud="{sal}">Open the app <span class="estado" data-estado></span></a>' if sal
-           else f'<a href="{url}" hreflang="es">Open the lab</a>')
+           else f'<a href="{url}" hreflang="es">{"Open the lab" if n=="AI lab" else "Try the demo"} (Spanish)</a>')
     cards.append(f'''          <article class="en-proyecto" id="{n.lower().replace(' ', '-')}">
             <p class="trabajo-tipo">{t}</p>
             <h3>{n}</h3>

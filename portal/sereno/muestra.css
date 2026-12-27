@@ -1,0 +1,82 @@
+.m-franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; padding: 0.6rem 1.75rem; border-bottom: 1px solid var(--borde); background: var(--plano); font-size: 0.9375rem; }
+.m-franja p { flex: 1 1 24rem; color: var(--suave); }
+.m-franja strong { color: var(--tinta); font-weight: 640; }
+.m-franja > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.m-franja button, .m-franja a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--dormida); text-underline-offset: 0.2em; }
+.m-franja button:hover, .m-franja a:hover { text-decoration-color: currentColor; }
+
+.m-entrada { max-width: 76rem; min-height: calc(100dvh - 5rem); gap: 3rem; padding: 2.5rem 2.5rem 3rem; }
+.m-saludo { display: grid; gap: 0.9rem; max-width: 40rem; }
+.m-saludo h1 { font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem); font-stretch: 114%; line-height: 1.04; letter-spacing: -0.02em; }
+.m-saludo p { color: var(--suave); font-size: 1.0625rem; }
+.m-saludo .boton { justify-self: start; padding-inline: 1.5rem; }
+.m-calle { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.m-calle li { display: grid; justify-items: center; align-content: start; min-width: 0; text-align: center; font-size: 0.875rem; }
+.m-calle strong { margin-top: 0.6rem; font-weight: 600; line-height: 1.2; }
+.m-calle .estado { color: var(--suave); }
+.m-casa { display: block; width: 100%; }
+.m-techo { fill: var(--dormida); }
+.m-muro { fill: var(--alzado); stroke: var(--dormida); stroke-width: 1; }
+.m-puerta { fill: var(--fondo); stroke: var(--borde); }
+.m-toldo { fill: var(--borde); }
+.m-vereda { stroke: var(--dormida); stroke-width: 2; }
+.m-ventana { fill: var(--fondo); }
+.m-en-linea .m-ventana, .m-despertando .m-ventana { fill: var(--luz); }
+.m-caida .m-ventana { fill: none; stroke: var(--caida); stroke-width: 1.5; }
+.m-caida .m-techo { fill: var(--caida); }
+.m-apagada .m-techo { fill: var(--borde); }
+
+.m-guia { position: sticky; z-index: 6; top: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 1.75rem; max-width: 72rem; margin: 0 auto; padding: 0.9rem 2.5rem 1rem; background: var(--fondo); box-shadow: 0 1px 0 var(--borde); }
+.m-guia:focus { outline: none; }
+.m-guia h2 { font-size: 1.0625rem; }
+.m-guia h2 span { color: var(--suave); font-weight: 480; }
+.m-guia p { max-width: 46rem; color: var(--suave); font-size: 0.9375rem; line-height: 1.4; }
+.m-camino { display: flex; align-items: flex-end; gap: 0.3rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--borde); }
+.m-camino svg { display: block; width: 0.95rem; height: 1.35rem; color: var(--dormida); }
+.m-camino .m-llama { fill: none; stroke: currentColor; stroke-width: 2.5; }
+.m-camino .m-prendido .m-llama, .m-camino .m-actual .m-llama { fill: var(--luz); }
+.m-camino .m-actual svg { width: 1.45rem; height: 2.05rem; color: var(--tinta); }
+.m-botones { display: grid; grid-template-columns: auto auto; justify-content: start; justify-items: start; gap: 0 1.25rem; }
+.m-botones .boton { grid-column: 1 / -1; }
+.m-botones .enlace-boton { min-height: 2.75rem; }
+.m-guia:not([hidden]) ~ main :is(a, button, summary, section, li) { scroll-margin-top: 11rem; }
+.m-aqui { outline: 3px solid var(--foco); outline-offset: 4px; border-radius: 6px; animation: m-alumbrar 1.8s ease-in-out 3; }
+.barra .m-aqui, .mas .m-aqui { outline-offset: -4px; }
+@keyframes m-alumbrar { 50% { outline-color: transparent; } }
+
+.dialogo .m-simulado { margin: 1rem 0; padding-left: 0.8rem; border-left: 3px solid var(--luz); color: var(--tinta); }
+.aviso strong { font-weight: 680; }
+
+@media (min-width: 861px) {
+  .m-guia ~ main { padding-top: 1.75rem; }
+}
+@media (max-width: 1080px) {
+  .m-guia { grid-template-columns: minmax(0, 1fr); }
+  .m-camino { justify-self: start; }
+  .m-botones { display: flex; flex-wrap: wrap; align-items: center; }
+}
+@media (max-width: 860px) {
+  .m-franja { padding: 0.6rem 1rem 0.15rem; }
+  .m-franja p { flex-basis: 100%; }
+  .m-guia { position: static; padding: 1rem 1rem 0.75rem; border-bottom: 1px solid var(--borde); box-shadow: none; background: var(--plano); }
+  .m-guia:not([hidden]) ~ main :is(a, button, summary, section, li) { scroll-margin-top: 1rem; }
+  main { padding-top: 1.1rem; }
+  .m-entrada { align-content: start; min-height: 0; gap: 2rem; padding: 1.75rem 1rem 2.5rem; }
+  .m-saludo .boton { justify-self: stretch; }
+  .m-calle { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0; }
+}
+@media (max-width: 600px) {
+  .m-franja p span { display: none; }
+  .m-calle li { font-size: 0.8125rem; }
+}
+@media (max-width: 460px) {
+  .m-calle { margin-inline: -0.5rem; }
+  .m-calle li { font-size: 0.75rem; }
+  .m-botones { column-gap: 0.8rem; }
+  .m-botones .enlace-boton { font-size: 0.9375rem; }
+  .m-calle .estado { gap: 0.25rem; }
+}
+@media (max-width: 359px) {
+  .m-calle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-calle li { font-size: 0.875rem; }
+}

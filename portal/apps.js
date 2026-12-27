@@ -35,6 +35,18 @@
         "El kardex calcula el costo promedio en cada movimiento.",
       ],
     },
+    modernizador: {
+      nombre: "Modernizador",
+      tipo: "Migración de sistemas · .NET",
+      url: `${azure("modernizador")}/`,
+      salud: `${azure("modernizador")}/health`,
+      stack: "C# · .NET 10 · ASP.NET Core · .NET Framework 4.0",
+      datos: [
+        "Calcula cada crédito con el programa antiguo y con el nuevo, y compara cuota por cuota.",
+        "Los resultados correctos los graba el programa antiguo en Windows, no la IA.",
+        "El cálculo de cuotas es menos del 1 % de un programa de 232.000 líneas.",
+      ],
+    },
     flota: {
       nombre: "Rentacar",
       tipo: "Arriendo y venta de autos",

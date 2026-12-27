@@ -1,0 +1,270 @@
+/* Los colores y las letras de la app: tapa burdeo, papel blanco, tinta azul; rojo solo para lo que falta y amarillo para la guía. */
+:root {
+  --tapa: #5B1023; --tapa-clara: #7A2239; --tapa-honda: #420817; --sobre-tapa: #F0CFD6;
+  --tinta: #1D3B94; --tinta-suave: #E4EBFA; --raya: #C5D4EE; --al-pasar: #F3F6FD;
+  --rojo: #C01420; --destacador: #FFE24A; --hoja: #FFFFFF; --borde: #6B7794;
+  --texto: #1A2033; --suave: #4C566F;
+  --escrito: Cambria, Caladea, Georgia, "Noto Serif", serif;
+  --lectura: "Segoe UI", "Selawik", system-ui, sans-serif;
+  --alto-canto: 76px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--tapa); color: var(--texto); font: 16px/1.45 var(--lectura); }
+h1, h2, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font-family: var(--escrito); line-height: 1.2; }
+h2 { font-size: 1.25rem; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.suave { color: var(--suave); }
+.rojo { color: var(--rojo); }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.presentacion :focus-visible, .canto :focus-visible, .aviso :focus-visible, .unero:focus-visible, .saltar:focus-visible { outline-color: #fff; }
+#libro:focus { outline: none; }
+.saltar { position: absolute; left: 12px; top: -60px; z-index: 9; background: var(--hoja); color: var(--tinta); padding: 10px 16px; }
+.saltar:focus { top: 8px; }
+
+/* ---------- Botones ---------- */
+.principal, .secundario, .sobre-tapa { min-height: 44px; padding: 9px 18px; border-radius: 3px; font-weight: 600; text-align: center; }
+.principal { background: var(--tinta); color: #fff; }
+.principal:hover { background: #16307B; }
+.secundario { background: var(--hoja); color: var(--tinta); border: 1px solid var(--borde); }
+.secundario:hover { background: var(--al-pasar); }
+.sobre-tapa { display: inline-flex; align-items: center; background: var(--tapa-clara); color: #fff; text-decoration: none; }
+.sobre-tapa:hover { background: #8F2B46; }
+.escrito { min-height: 44px; padding: 0 4px; color: var(--tinta); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.escrito:hover { text-decoration-thickness: 2px; }
+.escrito.rojo { color: var(--rojo); }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 12px; }
+
+/* ---------- Arriba ---------- */
+.presentacion { display: flex; align-items: center; gap: 8px 22px; max-width: 1400px; margin: 0 auto; padding: 14px 24px 12px; color: #fff; }
+.presentacion h1 { font-size: 1.9rem; }
+.presentacion p { flex: 1; max-width: 62ch; color: var(--sobre-tapa); }
+.salidas { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* El canto del libro: queda fijo, para tener siempre a la vista lo que falta. */
+.canto { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-end; gap: 0 18px; max-width: 1400px; min-height: var(--alto-canto); margin: 0 auto; padding: 8px 24px 0; background: var(--tapa); }
+.etiqueta { align-self: center; padding: 6px 14px 7px; background: var(--hoja); line-height: 1.25; }
+.etiqueta strong { display: block; color: var(--tinta); font: 700 1.05rem/1.25 var(--escrito); }
+.etiqueta span { font-size: .875rem; color: var(--suave); }
+.hojas { display: flex; gap: 4px; }
+.pestana { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 18px 8px 14px; background: var(--tapa-clara); color: #fff; border-radius: 4px 4px 0 0; }
+.pestana:hover { background: #8F2B46; }
+.pestana .numero { font: 700 1.7rem/1 var(--escrito); color: var(--sobre-tapa); }
+.pestana .nombre { display: block; font-weight: 600; line-height: 1.2; }
+.pestana .resumen { display: block; font-size: .84rem; color: var(--sobre-tapa); white-space: nowrap; }
+.pestana[aria-current] { min-height: 64px; background: var(--hoja); color: var(--texto); }
+.pestana[aria-current] .numero { color: var(--tinta); }
+.pestana[aria-current] .resumen { color: var(--suave); }
+.canto .pestana[aria-current]:focus-visible { outline-color: var(--tinta); outline-offset: -5px; }
+.falta { align-self: center; margin-left: auto; padding: 6px 16px 5px; background: var(--hoja); line-height: 1.2; min-width: 168px; }
+.falta span { font-size: .875rem; }
+.falta .cifra { display: block; font: 700 1.6rem/1.15 var(--escrito); color: var(--rojo); font-variant-numeric: tabular-nums; }
+.falta.cero .cifra { color: var(--tinta); }
+.guia-corta { display: none; }
+
+/* ---------- El libro abierto ---------- */
+.mesa { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; max-width: 1400px; margin: 0 auto; padding: 0 24px 40px; }
+.libro { position: relative; grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; min-height: 560px; padding: 8px 0 28px; background: linear-gradient(90deg, transparent calc(50% - 22px), #CFD6E4 50%, transparent calc(50% + 22px)) var(--hoja); }
+.sobre-paginas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 4px 30px 0; }
+.pagina { min-width: 0; padding: 12px 34px 0 30px; }
+.papeles { padding: 12px 30px 0 34px; }
+.pagina > h2 { padding-bottom: 7px; border-bottom: 2px solid var(--tinta); }
+.pagina > p { margin-top: 12px; }
+.sin-js { grid-column: 1 / -1; max-width: 60ch; padding: 24px 30px; }
+.vistas, .cual-pagina { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.vista { min-height: 44px; color: var(--suave); border-bottom: 3px solid transparent; }
+.vista b { margin-left: 7px; color: var(--texto); }
+.vista:hover { color: var(--tinta); }
+.vista[aria-pressed=true] { color: var(--tinta); font-weight: 600; border-color: var(--tinta); }
+.casilla { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-left: auto; cursor: pointer; }
+.casilla input { width: 20px; height: 20px; margin: 0; accent-color: var(--tinta); }
+.cual-pagina, .pareja, .de-que { display: none; }
+.vacio { padding: 26px 0; font-family: var(--escrito); }
+
+/* ---------- Una línea ---------- */
+.renglon { position: relative; border-bottom: 1px solid var(--raya); }
+.linea { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr) 104px; width: 100%; min-height: 52px; font-family: var(--escrito); }
+.linea > span:not(.oculto) { padding: 7px 0 6px 10px; }
+.fecha { white-space: nowrap; }
+.linea .fecha { font-variant-numeric: tabular-nums; }
+.linea .cuerpo { border-left: 1px solid var(--raya); }
+.linea .titulo { display: block; line-height: 1.35; overflow-wrap: break-word; }
+.linea .nota { display: block; font: .84rem/1.3 var(--lectura); color: var(--suave); }
+.linea .monto { padding-right: 10px !important; border-left: 3px double var(--raya); text-align: right; font-variant-numeric: tabular-nums; }
+button.linea:hover { background: var(--al-pasar); }
+.pendiente .monto, .por-decidir.pendiente .nota { color: var(--rojo); }
+.elegido, .elegido > button.linea:hover { background: var(--tinta-suave); }
+.elegido > .linea { font-weight: 600; }
+.elegido > .linea .nota { font-weight: 400; }
+.tachado .fecha, .tachado .titulo, .tachado .monto { color: var(--suave); }
+.tachado .linea .nota { color: var(--tinta); }
+/* La raya de lapicera cruza de la fecha al monto. */
+.tachado > .linea::after { content: ""; position: absolute; left: 4px; right: 4px; top: 17px; height: 2px; border-radius: 2px; background: var(--tinta); transform: rotate(-.12deg); transform-origin: left; }
+.recien > .linea::after { animation: tachar .5s ease-out; }
+@keyframes tachar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.detalle { padding: 2px 14px 14px 68px; }
+.detalle > * + * { margin-top: 6px; }
+.detalle .principal { margin-top: 8px; }
+
+.hilos { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.hilos path { fill: none; stroke: var(--borde); stroke-width: 2; stroke-dasharray: 6 5; stroke-linecap: round; }
+.hilos circle { fill: var(--borde); }
+.hilos.firme path { stroke: var(--tinta); stroke-width: 2.5; stroke-dasharray: none; }
+.hilos.firme circle { fill: var(--tinta); }
+
+/* ---------- Opciones comparadas ---------- */
+.opcion { border-bottom: 2px solid var(--tinta); padding-bottom: 14px; }
+.opcion:last-of-type { border-bottom: 0; }
+.comparada { display: grid; grid-template-columns: 3fr 4fr 3fr; gap: 4px 12px; padding: 10px 10px 0; }
+.comparada dt { font-size: .84rem; color: var(--suave); }
+.comparada dd { font-weight: 600; }
+.nota-opcion { padding: 8px 10px 0; }
+.opcion .acciones { padding-left: 10px; }
+.ninguna { padding-top: 4px; }
+
+/* ---------- Explicar ---------- */
+.grupo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 10px 7px 0; border-bottom: 2px solid var(--tinta); }
+.grupo h2 { font-size: 1.1rem; }
+.grupo strong { font-family: var(--escrito); color: var(--rojo); font-variant-numeric: tabular-nums; }
+.renglones + .grupo { margin-top: 18px; }
+legend, .campo { display: block; padding: 0; font-weight: 600; }
+.motivos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.motivos.senalado { outline-offset: 5px; box-shadow: 0 0 0 5px var(--hoja), 0 0 0 10px var(--texto); background: var(--hoja); margin: 14px 4px 22px; }
+.vista.senalado { outline-offset: 4px; box-shadow: 0 0 0 4px var(--hoja), 0 0 0 9px var(--texto); }
+.motivos label { position: relative; cursor: pointer; }
+.motivos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.motivos span { display: flex; align-items: center; min-height: 44px; padding: 6px 13px; background: var(--hoja); color: var(--tinta); border: 1px solid var(--borde); border-radius: 3px; }
+.motivos input:hover + span { background: var(--al-pasar); }
+.motivos input:checked + span { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.motivos input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
+input[type=text] { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 6px 11px; background: var(--hoja); border: 1px solid var(--borde); border-radius: 3px; }
+.error { color: var(--rojo); font-weight: 600; }
+.error:empty { display: none; }
+
+/* ---------- Cerrar ---------- */
+.pagina > .grande { font-size: 1.6rem; }
+.suma { font-family: var(--escrito); }
+.suma > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--raya); }
+.suma dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.suma .total { margin-top: -1px; padding: 14px 0 12px; border-top: 2px solid var(--tinta); border-bottom: 6px double var(--tinta); font-size: 1.35rem; font-weight: 700; color: var(--texto); }
+.suma .total.rojo dd { color: var(--rojo); }
+.suma.menor { margin-top: 14px; font-family: var(--lectura); }
+.suma.menor > div { padding: 7px 0; }
+.cierre { display: grid; grid-template-columns: 178px 1fr; gap: 24px; align-items: center; padding-bottom: 20px; border-bottom: 2px solid var(--tinta); }
+.cierre p { margin: 6px 0 10px; }
+.hueco { display: grid; place-items: center; width: 178px; height: 178px; padding: 40px; border: 2px dashed var(--borde); border-radius: 50%; text-align: center; color: var(--suave); }
+.timbre { width: 178px; height: 178px; overflow: visible; transform: rotate(-9deg); stroke: var(--tinta); font-family: var(--escrito); }
+.timbre text { fill: var(--tinta); stroke: none; }
+.timbre.recien { animation: timbrar .26s cubic-bezier(.6, 0, 1, .7); }
+@keyframes timbrar { from { opacity: 0; transform: rotate(-9deg) scale(1.5); } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
+.entrega { padding-top: 20px; }
+.entrega p { margin-top: 5px; }
+
+/* ---------- La guía: una huincha de sumadora ---------- */
+.guia { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--alto-canto) + 12px); margin-top: 12px; }
+.unero { writing-mode: vertical-rl; min-width: 44px; min-height: 104px; padding: 12px 9px; background: var(--tapa-clara); color: #fff; font-weight: 600; text-align: center; border-radius: 0 4px 4px 0; }
+.unero:hover { background: #8F2B46; }
+.huincha { width: 292px; margin-left: 22px; padding: 10px 18px 30px; background: var(--hoja); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 95% 100%, 90% calc(100% - 9px), 85% 100%, 80% calc(100% - 9px), 75% 100%, 70% calc(100% - 9px), 65% 100%, 60% calc(100% - 9px), 55% 100%, 50% calc(100% - 9px), 45% 100%, 40% calc(100% - 9px), 35% 100%, 30% calc(100% - 9px), 25% 100%, 20% calc(100% - 9px), 15% 100%, 10% calc(100% - 9px), 5% 100%, 0 calc(100% - 9px)); }
+.cabeza { display: flex; align-items: center; justify-content: space-between; }
+.huincha > p { margin-bottom: 12px; }
+.pasos { margin: 4px -8px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); font-family: var(--escrito); }
+.pasos li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 8px; line-height: 1.3; }
+.pasos .hecho { color: var(--suave); }
+.pasos .hecho > span:first-child { text-decoration: line-through; text-decoration-color: var(--tinta); text-decoration-thickness: 2px; }
+.pasos .va { font-variant-numeric: tabular-nums; }
+.pasos .ahora { background: var(--destacador); font-weight: 700; }
+.paso p + p { margin-top: 7px; }
+.paso .secundario { padding: 9px 13px; }
+.paso > .secundario { margin-top: 12px; }
+.senalado { outline: 4px solid var(--destacador); outline-offset: 3px; box-shadow: 0 0 0 3px var(--texto), 0 0 0 8px var(--texto); border-radius: 3px; z-index: 1; position: relative; }
+.senalado:focus-visible { outline: 4px solid var(--destacador); }
+
+/* ---------- Aviso ---------- */
+.aviso { position: fixed; left: 24px; bottom: 20px; z-index: 6; display: none; align-items: center; gap: 8px 18px; max-width: min(560px, calc(100vw - 48px)); padding: 10px 12px 10px 18px; background: var(--tapa-honda); color: #fff; border: 1px solid var(--sobre-tapa); }
+.aviso.visible { display: flex; }
+.aviso > div { display: flex; gap: 8px; }
+
+/* ---------- Medidas ---------- */
+@media (max-width: 1180px) {
+  .etiqueta { display: none; }
+  .huincha { width: 252px; margin-left: 14px; padding-inline: 14px; }
+  .pagina { padding: 12px 26px 0 18px; }
+  .papeles { padding: 12px 18px 0 26px; }
+  .sobre-paginas { padding-inline: 18px; }
+  .linea { grid-template-columns: 56px minmax(0, 1fr) 88px; }
+  .detalle { padding-left: 14px; }
+  .cierre { grid-template-columns: 1fr; }
+}
+/* Con la guía al costado ya no caben dos páginas: la guía pasa arriba y su paso queda en el canto. */
+@media (max-width: 1023px) {
+  .mesa { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+  .presentacion { flex-wrap: wrap; padding: 12px 16px 6px; }
+  .presentacion p { flex-basis: 100%; order: 3; }
+  .canto { flex-wrap: wrap; padding: 6px 16px 0; }
+  .guia { grid-column: 1; grid-row: 1; position: static; margin: 12px 0; }
+  .libro { grid-row: 2; }
+  .huincha { width: auto; margin: 0; }
+  .unero { writing-mode: horizontal-tb; min-height: 44px; padding: 9px 20px; border-radius: 4px; }
+  .guia-corta { order: -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-basis: 100%; margin-bottom: 6px; padding: 2px 12px; background: var(--destacador); line-height: 1.25; font-size: .9rem; }
+  .guia-corta strong { display: block; font: 700 1rem/1.2 var(--escrito); }
+  .guia-corta .escrito:focus-visible { outline-color: var(--tinta); outline-offset: -2px; }
+}
+/* En el teléfono se mira una página a la vez. */
+@media (max-width: 819px) {
+  .libro { display: block; padding: 2px 0 24px; background: var(--hoja); min-height: 0; }
+  .pagina, .papeles { padding: 10px 14px 0; }
+  .papeles { margin-top: 18px; }
+  .sobre-paginas { padding: 0 14px; }
+  .lineas .cual-pagina { display: flex; order: 1; }
+  .casilla { order: 2; margin-left: 0; }
+  .vistas { flex-basis: 100%; border-bottom: 1px solid var(--raya); }
+  .de-que { display: block; margin: 0 0 12px; }
+  .pagina > .de-que + h2 { margin-top: 0; }
+  .lineas.ve-banco .papeles, .lineas.ve-papeles .banco { display: none; }
+  .lineas .papeles { margin-top: 0; }
+  .lineas .pagina > h2 { display: none; }
+  .pareja { display: block; margin: 0 -8px 8px; background: var(--hoja); border: 1px solid var(--raya); font-family: var(--escrito); font-weight: 400; }
+  .pareja li { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; }
+  .pareja li + li { border-top: 1px solid var(--raya); }
+  .pareja li > span { padding: 5px 8px; }
+  .canto { gap: 0 10px; }
+  /* Lugar para que el aviso nunca quede encima del último botón. */
+  .mesa { padding-bottom: 130px; }
+  .hojas { order: 2; flex-basis: 100%; }
+  .pestana, .pestana[aria-current] { flex: 1; min-height: 48px; padding: 5px 8px; gap: 7px; justify-content: center; }
+  .pestana .numero { font-size: 1.35rem; }
+  .pestana .resumen { display: none; }
+  .falta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-basis: 100%; margin: 0 0 6px; padding: 5px 12px; }
+  .falta .cifra { font-size: 1.35rem; }
+  .cierre { grid-template-columns: 1fr; justify-items: center; }
+  .cierre > div:last-child { width: 100%; }
+  .aviso { left: 8px; right: 8px; bottom: 8px; max-width: none; padding: 6px 6px 6px 12px; justify-content: space-between; line-height: 1.3; }
+  .aviso .sobre-tapa { padding-inline: 11px; }
+  /* Lo que falta ya está fijo arriba. */
+  .aviso .cuanto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 479px) {
+  .presentacion { padding-inline: 12px; }
+  .mesa { padding-inline: 8px; }
+  .canto { padding-inline: 8px; }
+  .salidas { width: 100%; margin: 0; order: 4; }
+  .salidas > * { flex: 1; justify-content: center; padding-inline: 8px; }
+  .presentacion h1 { font-size: 1.6rem; }
+  .linea { grid-template-columns: 54px minmax(0, 1fr) 84px; }
+  .linea > span:not(.oculto) { padding-left: 7px; }
+  .linea .monto { padding-right: 6px !important; }
+  .comparada { grid-template-columns: 1fr; }
+  .comparada > div { display: flex; justify-content: space-between; gap: 10px; }
+  .comparada dd { text-align: right; }
+}
+/* En un título de dos renglones la raya pasaría entre medio: ahí se tacha el texto. */
+@media (max-width: 1180px) {
+  .tachado > .linea::after { content: none; }
+  .tachado .fecha, .tachado .titulo, .tachado .monto { text-decoration: line-through; text-decoration-color: var(--tinta); text-decoration-thickness: 2px; }
+}
+@media (max-height: 480px) { .canto { position: static; } .guia { position: static; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

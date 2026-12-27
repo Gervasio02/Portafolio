@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio de Modernizador: el cálculo de cuotas de un sistema de créditos en .NET Framework 4.0, llevado a .NET 10 con ayuda de IA y comparado cuota por cuota con el original.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/modernizador/">
+  <meta property="og:title" content="Caso: Modernizador · Gervasio Torres">
+  <meta property="og:description" content="Un cálculo antiguo y su reemplazo en .NET 10, lado a lado y sin tolerancia.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/modernizador/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/modernizador-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Un error preparado en Modernizador, con los 15 créditos que lo delatan en rojo"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Modernizador · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="stylesheet" href="../../tema-claro.css" />
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../apps.js" defer></script>
+  <script src="../../despertar.js" defer></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="preload" href="../../asistente.css" as="style" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Ejercicio independiente</p>
+      <h1>Modernizador</h1>
+      <p class="project-summary">Tomé el cálculo de cuotas de OpenCBS Desktop, un programa de créditos para Windows en .NET Framework 4.0, y lo llevé a .NET 10. La IA escribió el módulo nuevo; el programa antiguo decide si está bien.</p>
+      <p class="caso-acciones"><a href="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Abrir la demo <span class="estado" data-estado></span></a><a href="https://github.com/Gervasio02/Portafolio/tree/main/modernizador" target="_blank" rel="noopener noreferrer">Ver el código</a></p>
+      <p class="caso-nota">Los créditos son ficticios y la página no sirve para calcular uno real. No tengo relación con los autores de OpenCBS. Su código es abierto y lo publico con su licencia, LGPL.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>24</strong><span>reglas encontradas en el código, cada una con un crédito que la demuestra</span></p>
+      <p><strong>2.232</strong><span>créditos grabados con el programa antiguo en Windows</span></p>
+      <p><strong>0</strong><span>diferencias sin aprobar, sin tolerancia de ningún tipo</span></p>
+      <p><strong>20</strong><span>diferencias que aprobé: créditos sin sentido que el nuevo rechaza</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El punto de partida</h2>
+      <p>El programa tiene unas 232.000 líneas de C#, ventanas de Windows y SQL Server. Reescribirlo entero sería lento y riesgoso. Se cambia una sola pieza, de 1.681 líneas, donde un error cuesta plata: la que calcula cuánto se paga en cada cuota.</p></section>
+
+    <section class="caso-bloque"><h2>Qué puedes hacer en la demo</h2>
+      <ul class="caso-lista">
+        <li><strong>Comparar:</strong> escribe un crédito, lo calculan los dos motores y puedes poner una tabla sobre la otra.</li>
+        <li><strong>Romper la migración:</strong> mete uno de cuatro errores típicos y mira qué créditos lo delatan.</li>
+        <li><strong>Cambio gradual:</strong> decide si responde el antiguo, los dos o el nuevo, y vuelve atrás con un botón.</li>
+        <li><strong>Diagnóstico y bitácora:</strong> revisa las 24 reglas con su línea de código, qué propuso la IA y qué decidí yo.</li>
+      </ul></section>
+
+    <figure class="caso-figura"><img src="../../capturas/modernizador-1200.webp" srcset="../../capturas/modernizador-720.webp 720w, ../../capturas/modernizador-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="890" alt="Romper la migración en Modernizador: un error preparado y, en rojo, los 15 créditos que lo delatan" loading="lazy" decoding="async"><figcaption>Un error típico de migración y los créditos que lo delatan.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>La respuesta correcta no la escribe la IA</h3><p>Los resultados esperados los graba el programa antiguo en Windows. El módulo nuevo se compara con ellos en número, fecha, capital, interés y saldo de cada cuota.</p></article>
+        <article><h3>Copiar primero, corregir después</h3><p>Un crédito que vence el 31 pasa al 28 en febrero y nunca vuelve. Parece un error, pero alguien puede depender de eso. Quedó igual, anotado como regla.</p></article>
+        <article><h3>El código antiguo también corre en la nube</h3><p>Azure Container Apps no acepta contenedores de Windows. Cargo los mismos DLL desde .NET 10 en Linux, y 20.736 créditos dieron el mismo resultado en los dos sistemas.</p></article>
+        <article><h3>Probar las pruebas</h3><p>La IA rompió el módulo nuevo de 13 maneras para ver si los casos lo notaban. Notaron 12, y se agregaron los que faltaban. Después, otro agente comparó unos 310.000 créditos y encontró cuotas fijas que el nuevo rechazaba sin motivo. Se corrigió.</p></article>
+      </div></section>
+
+    <section class="caso-bloque"><h2>Lo difícil</h2>
+      <p>El motor antiguo guarda sus ajustes en un objeto compartido: dos personas calculando a la vez se mezclan. En la demo atiende de a un crédito y los demás esperan su turno. El módulo nuevo es una función que no guarda nada, así que no tiene ese problema.</p></section>
+
+    <section class="caso-bloque"><h2>Qué falta</h2>
+      <ul class="caso-lista"><li>Pagos, mora y reprogramaciones, que usan base de datos.</li><li>Confirmar con alguien del proyecto original qué reglas eran intencionales.</li></ul></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Modernizador · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

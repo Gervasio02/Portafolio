@@ -146,7 +146,7 @@ edita `asistente/conocimiento.yml` (detalle en `asistente/README.md`).
    `az containerapp update --set-env-vars DATABASE_URL=secretref:database-url`;
    los despliegues siguientes la conservan. BodegaNet no necesita base para la
    demo: solo con `BODEGANET_MODO=empresa`.
-6. **Comprobar** que las ocho rutas de salud respondan con
+6. **Comprobar** que las nueve rutas de salud respondan con
    `Access-Control-Allow-Origin: *` y recién ahí publicar `portal/`.
 
 El detalle de la auditoría de diciembre de 2026 y la forma de volver atrás de

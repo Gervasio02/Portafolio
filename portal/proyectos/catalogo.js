@@ -62,10 +62,11 @@ function render() {
     if (p.live) links.push(["Aplicación en vivo", p.live]);
     // Apps sin demo en el navegador: su ficha explica qué probar en la app.
     if (p.ficha) links.push(["Cómo funciona", p.ficha]);
-    links.push([
-      "Código",
-      `https://github.com/Gervasio02/Portafolio/tree/main/${p.code || p.id}`,
-    ]);
+    if (!p.privado)
+      links.push([
+        "Código",
+        `https://github.com/Gervasio02/Portafolio/tree/main/${p.code || p.id}`,
+      ]);
     for (const [label, url] of links) {
       const a = element("a", label);
       a.href = url;

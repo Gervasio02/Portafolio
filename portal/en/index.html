@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gervasio Torres, programmer analyst and Computer Engineering graduate from Chile. Full-stack development with React, Node.js, Python, .NET and PostgreSQL: seven apps, three tools and an interactive AI lab, live and open source."
+      content="Gervasio Torres, programmer analyst and Computer Engineering graduate from Chile. Full-stack development with React, Node.js, Python, .NET and PostgreSQL: eight apps, three tools and an interactive AI lab, live and open source."
     />
     <meta name="theme-color" content="#0b0812" />
     <meta
@@ -30,7 +30,7 @@
     <meta property="og:image:alt" content="Gervasio Torres's development portfolio" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gervasio Torres · Portfolio" />
-    <meta name="twitter:description" content="Seven apps, three tools and an interactive AI lab." />
+    <meta name="twitter:description" content="Eight apps, three tools and an interactive AI lab." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
     <link rel="stylesheet" href="../tema-claro.css" />
     <script src="../tema-modo.js"></script>
@@ -107,7 +107,7 @@
       </section>
 
       <section class="wrap cifras" aria-label="Figures measured by the tests">
-        <p><strong>11</strong><span>live projects</span></p>
+        <p><strong>15</strong><span>projects to try</span></p>
         <p><strong>96%</strong><span>TaskFlow API coverage</span></p>
         <p><strong>97%</strong><span>ReservaYa backend coverage</span></p>
         <p><strong>319</strong><span>Interrogatorio backend tests</span></p>
@@ -124,6 +124,9 @@
           <li><a href="#tiendanova"><strong>I want to sell online</strong><span>Catalog, cart and orders, with stock always up to date.</span><em>TiendaNova</em></a></li>
           <li><a href="#rentacar"><strong>I rent out cars by hand</strong><span>Catalog, quotes, payments and deliveries, with a warning before documents expire.</span><em>Rentacar</em></a></li>
           <li><a href="#taskflow"><strong>I can't see team progress</strong><span>Tasks, owners and deadlines on one board, plus a panel with overdue work.</span><em>TaskFlow</em></a></li>
+          <li><a href="#cuadra"><strong>The bank doesn't match my sales</strong><span>The statement next to the sales, showing only what is left to explain.</span><em>Cuadra</em></a></li>
+          <li><a href="../casos/caja/" hreflang="es"><strong>I write sales in a notebook</strong><span>Sell, give credit and balance the till on a computer, even offline.</span><em>Caja (Spanish)</em></a></li>
+          <li><a href="#modernizador"><strong>My system is outdated</strong><span>Replace it piece by piece and prove it calculates the same before switching off the old one.</span><em>Modernizador</em></a></li>
           <li><a href="../casos/automatizacion/" hreflang="es"><strong>We repeat the same task daily</strong><span>A bot that does the whole job and logs what it downloaded.</span><em>Case study (Spanish)</em></a></li>
         </ul>
       </section>
@@ -131,7 +134,7 @@
       <section id="projects" class="wrap" aria-labelledby="projects-title">
         <header class="encabezado">
           <h2 id="projects-title">Projects</h2>
-          <p>Each one has automated tests, runs on Azure Container Apps and is deployed by GitHub Actions. <a href="../estado/" hreflang="es">Live status</a> · <a href="../arquitectura/" hreflang="es">architecture</a>.</p>
+          <p>The web apps have automated tests, run on Azure Container Apps and are deployed by GitHub Actions. <a href="../estado/" hreflang="es">Live status</a> · <a href="../arquitectura/" hreflang="es">architecture</a>.</p>
         </header>
         <div class="en-grid">
           <article class="en-proyecto" id="taskflow">
@@ -169,6 +172,13 @@
             <p class="en-stack">Node.js 24 · SQLite · Three.js · Docker</p>
             <p class="en-links"><a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/salud">Open the app <span class="estado" data-estado></span></a><a href="../casos/flota/" hreflang="es">Details (Spanish)</a></p>
           </article>
+          <article class="en-proyecto" id="modernizador">
+            <p class="trabajo-tipo">Legacy migration · .NET</p>
+            <h3>Modernizador</h3>
+            <p>Moves the instalment calculation of an open-source Windows loan system to .NET 10 and proves, instalment by instalment, that both give the same result. The old program recorded 2,232 loans as the reference, with zero tolerance.</p>
+            <p class="en-stack">C# · .NET 10 · ASP.NET Core · .NET Framework 4.0</p>
+            <p class="en-links"><a href="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer" data-salud="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../casos/modernizador/" hreflang="es">Details (Spanish)</a></p>
+          </article>
           <article class="en-proyecto" id="snake">
             <p class="trabajo-tipo">Game</p>
             <h3>Snake</h3>
@@ -204,12 +214,33 @@
             <p class="en-stack">FastAPI · Python</p>
             <p class="en-links"><a href="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/cloudops" target="_blank" rel="noopener noreferrer" data-salud="https://labs-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">Open the app <span class="estado" data-estado></span></a><a href="../laboratorio.html" hreflang="es">Details (Spanish)</a></p>
           </article>
+          <article class="en-proyecto" id="cuadra">
+            <p class="trabajo-tipo">Windows program</p>
+            <h3>Cuadra</h3>
+            <p>Puts a small shop's bank statement next to its sales and invoices, matches whatever has a single explanation and shows what is still missing. Works offline. Try it here with a made-up café; the code is private.</p>
+            <p class="en-stack">C# · .NET 10 · WPF · SQLite</p>
+            <p class="en-links"><a href="../cuadra/" hreflang="es">Try the demo (Spanish)</a><a href="../casos/cuadra/" hreflang="es">Details (Spanish)</a></p>
+          </article>
+          <article class="en-proyecto" id="sereno">
+            <p class="trabajo-tipo">Personal tool</p>
+            <h3>Sereno</h3>
+            <p>The private panel I use to watch over this portfolio: which app is up, asleep or failing. An agent investigates failures and waits for my approval before publishing a fix. This is a guest tour with made-up data.</p>
+            <p class="en-stack">Node.js 24 · SQLite · JavaScript</p>
+            <p class="en-links"><a href="../sereno/" hreflang="es">Try the demo (Spanish)</a><a href="../casos/sereno/" hreflang="es">Details (Spanish)</a></p>
+          </article>
+          <article class="en-proyecto" id="job-agent">
+            <p class="trabajo-tipo">Personal tool</p>
+            <h3>Job agent</h3>
+            <p>Reads job ads, explains which ones fit and prepares each application. Nothing goes out until the person reads and approves that exact text. The demo follows a fictional designer.</p>
+            <p class="en-stack">Python · SQLite · JavaScript</p>
+            <p class="en-links"><a href="../empleo/" hreflang="es">Try the demo (Spanish)</a><a href="../casos/empleo/" hreflang="es">Details (Spanish)</a></p>
+          </article>
           <article class="en-proyecto" id="ai-lab">
             <p class="trabajo-tipo">Lab</p>
             <h3>AI lab</h3>
             <p>Five families of algorithms on fictional data: warehouse and delivery routes, search, sorting, bookings, a knapsack budget and tic-tac-toe against minimax or Monte Carlo. Runs entirely in your browser.</p>
             <p class="en-stack">JavaScript · Canvas</p>
-            <p class="en-links"><a href="../laboratorio-ia/" hreflang="es">Open the lab</a></p>
+            <p class="en-links"><a href="../laboratorio-ia/" hreflang="es">Open the lab (Spanish)</a></p>
           </article>
         </div>
       </section>
@@ -278,7 +309,7 @@
             <h3 class="sub">Experience</h3>
             <ol class="hitos">
               <li><span class="fecha">Sep – Nov 2026</span><h4>Professional internship</h4><p>Built automation bots for a company (completed).</p></li>
-              <li><span class="fecha">Nov 2026</span><h4>Personal project · this portfolio</h4><p>Eleven projects with automated tests, continuous integration and deployment on Azure.</p></li>
+              <li><span class="fecha">Nov 2026</span><h4>Personal project · this portfolio</h4><p>Fifteen projects with automated tests. The web apps are integrated and deployed to Azure automatically.</p></li>
               <li><span class="fecha">Jan – Apr 2023</span><h4>IT internship · Sercotec Business Center</h4><p>Internship in the center's IT area.</p></li>
             </ol>
           </div>

@@ -606,11 +606,13 @@ intenciones:
       Tengo aplicaciones completas con demo pública: TaskFlow (Kanban para
       equipos), ReservaYa (reserva de canchas), TiendaNova (comercio
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
-      (juego de deducción), BodegaNet (inventario y kardex en .NET) y Rentacar
-      (arriendo y venta de autos con Node.js), más tres
-      herramientas en FastAPI: DataLab, DocFlow y CloudOps. También puede
-      probar el [Laboratorio de IA](laboratorio-ia/). Los doce proyectos
-      están en el [catálogo](proyectos/).
+      (juego de deducción), BodegaNet (inventario y kardex en .NET), Rentacar
+      (arriendo y venta de autos con Node.js), y Modernizador (migración a
+      .NET 10), más tres herramientas en FastAPI: DataLab, DocFlow y CloudOps.
+      También puede probar el [Laboratorio de IA](laboratorio-ia/) y las
+      muestras de [Cuadra](cuadra/), [Sereno](sereno/) y el
+      [agente de empleo](empleo/). Los dieciséis proyectos están en el
+      [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
   - id: proyecto_destacado
@@ -1291,6 +1293,102 @@ intenciones:
       guiada. Lo hice en C# con .NET 10, WPF y SQLite. La boleta es una
       simulación, sin validez tributaria. [Ver cómo funciona](casos/caja/).
     sugerencias: [a_pedido, proyectos]
+
+  - id: modernizador
+    boton: "¿Qué es Modernizador?"
+    boton_informal: "¿Qué es Modernizador?"
+    claves: [modernizador, migración, migrar sistema, sistema antiguo, legacy, net framework, opencbs, código heredado]
+    ejemplos:
+      - ¿qué es modernizador?
+      - háblame de modernizador
+      - ¿has migrado un sistema antiguo?
+      - ¿sabes modernizar sistemas legacy?
+      - proyecto de migración a .net 10
+      - ¿trabajas con código heredado?
+      - tengo un sistema viejo en .net framework
+      - ¿cómo cambias un sistema antiguo sin romperlo?
+      - ¿qué es opencbs?
+      - comparar el cálculo antiguo y el nuevo
+    respuesta: >-
+      Modernizador es un ejercicio propio: lleva a .NET 10 el cálculo de
+      cuotas de OpenCBS, un programa de créditos de código abierto en .NET
+      Framework 4.0. Compara los dos motores cuota por cuota, sin tolerancia,
+      con 2.232 créditos que grabó el programa antiguo. La IA escribió el
+      módulo nuevo y Gervasio aprobó el alcance y las diferencias. No sirve
+      para calcular créditos reales. [Ver cómo funciona](casos/modernizador/).
+    sugerencias: [bodeganet, a_pedido]
+
+  - id: cuadra
+    boton: "¿Qué es Cuadra?"
+    boton_informal: "¿Qué es Cuadra?"
+    claves: [cuadra, app cuadra, cartola, conciliación bancaria, conciliar, cuadrar el banco, ventas y banco, transferencias]
+    ejemplos:
+      - ¿qué es cuadra?
+      - háblame de la app cuadra
+      - ¿tienes algo para conciliar la cartola?
+      - conciliación bancaria
+      - comparar la cartola del banco con las ventas
+      - no me calza el banco con las ventas
+      - programa para cuadrar el mes
+      - ¿quién me pagó esta transferencia?
+      - cuadrar facturas con el banco
+      - app para revisar la cartola
+    respuesta: >-
+      Cuadra es una app de Windows que compara la cartola del banco con las
+      ventas y facturas de un negocio chico. Une lo que tiene una sola
+      explicación y muestra lo que falta. Funciona sin internet y está hecha
+      en C# con WPF y SQLite. Está en versión de prueba y su código es
+      privado. Puede [cuadrar un mes de ejemplo](cuadra/) o [ver cómo
+      funciona](casos/cuadra/).
+    sugerencias: [caja, a_pedido]
+
+  - id: sereno
+    boton: "¿Qué es Sereno?"
+    boton_informal: "¿Qué es Sereno?"
+    claves: [sereno, panel sereno, panel de control, monitoreo, vigilar apps, app caída, panel de administrador]
+    ejemplos:
+      - ¿qué es sereno?
+      - háblame de sereno
+      - ¿cómo vigilas tus apps?
+      - ¿tienes un panel de control?
+      - ¿cómo te enteras si una app se cae?
+      - panel de administrador del portafolio
+      - ¿haces monitoreo de tus aplicaciones?
+      - herramienta para vigilar el portafolio
+      - ¿puedo ver tu panel sereno?
+      - ¿qué pasa cuando falla una app?
+    respuesta: >-
+      Sereno es el panel privado con que Gervasio vigila este portafolio: qué
+      app está encendida, cuál duerme y cuál falló. Un agente investiga las
+      fallas y espera su visto bueno para publicar. Está hecho en Node.js con
+      SQLite, sin dependencias. El real es solo suyo; hay una [muestra para
+      entrar como invitado](sereno/), con datos inventados, y una
+      [ficha](casos/sereno/).
+    sugerencias: [agente_empleo, hosting]
+
+  - id: agente_empleo
+    boton: "¿Qué es el agente de empleo?"
+    boton_informal: "¿Qué es el agente de empleo?"
+    claves: [agente de empleo, postulaciones, buscar trabajo con ia, agente de ia, archivador de empleo, cartas de presentación]
+    ejemplos:
+      - ¿qué es el agente de empleo?
+      - háblame del agente de empleo
+      - ¿hiciste un agente que busca trabajo?
+      - agente de ia para postular
+      - ¿tienes un proyecto con agentes de ia?
+      - ¿tus postulaciones las manda un robot?
+      - programa que prepara postulaciones
+      - ¿cómo funciona el archivador de empleo?
+      - automatizar la búsqueda de trabajo
+      - ¿el agente postula solo?
+    respuesta: >-
+      Es una herramienta personal de Gervasio: lee avisos de trabajo, explica
+      cuáles calzan y prepara la postulación. Nada sale sin que él lea y
+      apruebe ese texto exacto. Está hecha en Python con SQLite, y Claude lee
+      los avisos que pasan el filtro. El programa y sus datos son privados;
+      hay una [muestra con datos inventados](empleo/) y una
+      [ficha](casos/empleo/).
+    sugerencias: [sereno, contacto]
 
   - id: a_pedido
     boton: "¿Puede hacer una app para mi negocio?"

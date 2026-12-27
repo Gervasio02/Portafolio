@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: siete aplicaciones, tres herramientas y un laboratorio de IA con su código."
+      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: ocho aplicaciones, tres herramientas y un laboratorio de IA con su código."
     />
     <meta name="theme-color" content="#0b0812" />
     <meta
@@ -32,7 +32,7 @@
     <meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gervasio Torres · Portafolio" />
-    <meta name="twitter:description" content="Siete aplicaciones, tres herramientas de datos y un laboratorio interactivo de algoritmos." />
+    <meta name="twitter:description" content="Ocho aplicaciones, tres herramientas de datos y un laboratorio interactivo de algoritmos." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
     <link rel="stylesheet" href="tema-claro.css" />
     <script src="tema-modo.js"></script>
@@ -123,7 +123,7 @@
 
       <!-- ============ CIFRAS ============ -->
       <section class="wrap cifras" id="logros" aria-label="Cifras medidas en las pruebas">
-        <p><strong>11</strong><span>proyectos publicados</span></p>
+        <p><strong>15</strong><span>proyectos para probar</span></p>
         <p><strong>96 %</strong><span>cobertura de la API de TaskFlow</span></p>
         <p><strong>97 %</strong><span>cobertura del backend de ReservaYa</span></p>
         <p><strong>319</strong><span>pruebas en el backend de Interrogatorio</span></p>
@@ -141,6 +141,9 @@
           <li><a href="#tiendanova"><strong>Quiero vender en línea</strong><span>Catálogo, carrito y pedidos, con el inventario siempre al día.</span><em>TiendaNova</em></a></li>
           <li><a href="#flota"><strong>Arriendo mis autos a mano</strong><span>Catálogo, cotizaciones, pagos y entregas, con aviso antes de que venza un documento.</span><em>Rentacar</em></a></li>
           <li><a href="#taskflow"><strong>No sé en qué va el equipo</strong><span>Tareas, responsables y plazos en un tablero, y un panel con lo atrasado.</span><em>TaskFlow</em></a></li>
+          <li><a href="#modulo-cuadra"><strong>El banco no calza con las ventas</strong><span>La cartola frente a las ventas, y a la vista solo lo que falta por explicar.</span><em>Cuadra</em></a></li>
+          <li><a href="#modulo-caja"><strong>Anoto las ventas en un cuaderno</strong><span>Vender, fiar y cuadrar la caja en un computador, aunque no haya internet.</span><em>Caja</em></a></li>
+          <li><a href="#modernizador"><strong>Mi sistema es antiguo</strong><span>Cambiarlo por partes y comprobar que calcule lo mismo antes de apagar el anterior.</span><em>Modernizador</em></a></li>
           <li><a href="casos/automatizacion/"><strong>Repetimos lo mismo a diario</strong><span>Un bot que hace la tarea completa y deja registro de lo que descargó.</span><em>Caso con simulación</em></a></li>
         </ul>
       </section>
@@ -252,6 +255,39 @@
               <a href="https://flota-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
               <a href="casos/flota/">Cómo funciona</a>
               <a href="https://github.com/Gervasio02/Portafolio/tree/main/flota" target="_blank" rel="noopener noreferrer">Código</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="proyecto" id="modernizador" data-salud="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health">
+          <figure class="proyecto-img">
+            <picture>
+              <source type="image/webp" srcset="capturas/modernizador-720.webp 720w, capturas/modernizador-1000.webp 1000w, capturas/modernizador-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
+              <img src="capturas/modernizador.png" width="1440" height="1068" loading="lazy" decoding="async" alt="Romper la migración en Modernizador: un error preparado y, en rojo, los 15 créditos que lo delatan" />
+            </picture>
+          </figure>
+          <div class="proyecto-texto">
+            <p class="proyecto-meta"><span>Migración de sistemas · .NET</span><span class="estado" data-estado></span></p>
+            <h3>Modernizador</h3>
+            <p class="resumen">
+              Lleva a .NET 10 el cálculo de cuotas de un programa de créditos de
+              Windows, de código abierto. Escribe un crédito, míralo calculado
+              por el sistema antiguo y por el nuevo, y mete un error para ver si
+              la comparación lo descubre.
+            </p>
+            <h4>Lo difícil</h4>
+            <p>
+              Demostrar que da lo mismo. El programa antiguo grabó 2.232
+              créditos en Windows y el módulo nuevo tiene que coincidir en cada
+              fecha y cada monto, sin tolerancia. También se copiaron sus
+              rarezas, como que un crédito que vence el 31 se quede en el 28
+              después de febrero.
+            </p>
+            <ul class="stack"><li>C#</li><li>.NET 10</li><li>ASP.NET Core</li><li>.NET Framework 4.0</li><li>xUnit</li></ul>
+            <p class="links">
+              <a href="https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
+              <a href="casos/modernizador/">Cómo funciona</a>
+              <a href="https://github.com/Gervasio02/Portafolio/tree/main/modernizador" target="_blank" rel="noopener noreferrer">Código</a>
             </p>
           </div>
         </article>
@@ -420,7 +456,7 @@
       <section id="modulos" class="wrap modulos" aria-labelledby="modulos-titulo">
         <header class="encabezado">
           <h2 id="modulos-titulo">Módulos destacados</h2>
-          <p>Tres trabajos que van más allá de una app web: un programa de escritorio para negocios de barrio, una automatización hecha para una empresa y modelos 3D construidos con código.</p>
+          <p>Cuatro trabajos que van más allá de una app web: dos programas de escritorio para negocios chicos, una automatización hecha para una empresa y modelos 3D construidos con código.</p>
         </header>
         <div class="modulos-grid">
           <article class="modulo modulo-ancho" id="modulo-caja">
@@ -440,6 +476,25 @@
                 <li><strong>16</strong><span>pasos de práctica</span></li>
               </ul>
               <p class="links"><a href="casos/caja/">Ver cómo funciona</a></p>
+            </div>
+          </article>
+          <article class="modulo modulo-ancho" id="modulo-cuadra">
+            <a class="modulo-visual" href="cuadra/" tabindex="-1" aria-hidden="true">
+              <picture>
+                <source type="image/webp" srcset="capturas/cuadra-720.webp 720w, capturas/cuadra-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 640px" />
+                <img src="capturas/cuadra.png" width="720" height="363" loading="lazy" decoding="async" alt="" />
+              </picture>
+            </a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Programa para Windows · C# · WPF · SQLite</p>
+              <h3>Cuadra</h3>
+              <p>Pone la cartola del banco frente a las ventas y facturas del negocio, une lo que tiene una sola explicación y deja a la vista lo que falta. Funciona sin internet. En el navegador puedes cuadrar el mes de una cafetería inventada.</p>
+              <ul class="modulo-datos">
+                <li><strong>185</strong><span>pruebas</span></li>
+                <li><strong>11</strong><span>movimientos unidos sin ayuda</span></li>
+                <li><strong>6</strong><span>pasos en la guía</span></li>
+              </ul>
+              <p class="links"><a href="cuadra/">Cuadrar un mes</a> <a href="casos/cuadra/">Cómo funciona</a></p>
             </div>
           </article>
           <article class="modulo" id="modulo-automatizacion">
@@ -483,6 +538,54 @@
         </div>
       </section>
 
+      <!-- ============ USO PERSONAL ============ -->
+      <section id="uso-personal" class="wrap modulos" aria-labelledby="uso-personal-titulo">
+        <header class="encabezado">
+          <h2 id="uso-personal-titulo">Herramientas que hice para mí</h2>
+          <p>Son de uso personal y las reales están cerradas. Dejé una muestra de cada una para recorrerla como invitado, con datos inventados y sin crear cuenta.</p>
+        </header>
+        <div class="modulos-grid">
+          <article class="modulo" id="modulo-sereno">
+            <a class="modulo-visual" href="sereno/" tabindex="-1" aria-hidden="true">
+              <picture>
+                <source type="image/webp" srcset="capturas/sereno-720.webp 720w, capturas/sereno-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" />
+                <img src="capturas/sereno.png" width="720" height="450" loading="lazy" decoding="async" alt="" />
+              </picture>
+            </a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Panel privado · Node.js · SQLite</p>
+              <h3>Sereno</h3>
+              <p>El panel con que vigilo este portafolio: qué app está encendida, cuál duerme y cuál falló. Cuando algo se cae, un agente lo investiga y espera mi visto bueno para publicar el arreglo.</p>
+              <ul class="modulo-datos">
+                <li><strong>12</strong><span>secciones</span></li>
+                <li><strong>6</strong><span>paradas en la guía</span></li>
+                <li><strong>0</strong><span>librerías externas</span></li>
+              </ul>
+              <p class="links"><a href="sereno/">Entrar como invitado</a> <a href="casos/sereno/">Cómo funciona</a></p>
+            </div>
+          </article>
+          <article class="modulo" id="modulo-empleo">
+            <a class="modulo-visual" href="empleo/" tabindex="-1" aria-hidden="true">
+              <picture>
+                <source type="image/webp" srcset="capturas/empleo-720.webp 720w, capturas/empleo-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 540px" />
+                <img src="capturas/empleo.png" width="720" height="450" loading="lazy" decoding="async" alt="" />
+              </picture>
+            </a>
+            <div class="modulo-texto">
+              <p class="trabajo-tipo">Agente de IA · Python · SQLite</p>
+              <h3>Agente de empleo</h3>
+              <p>Lee avisos de trabajo, explica cuáles calzan y prepara cada postulación. La persona lee y decide: nada sale sin su aprobación. La muestra sigue a una diseñadora inventada.</p>
+              <ul class="modulo-datos">
+                <li><strong>82</strong><span>pruebas</span></li>
+                <li><strong>5</strong><span>carpetas</span></li>
+                <li><strong>0</strong><span>envíos sin aprobación</span></li>
+              </ul>
+              <p class="links"><a href="empleo/">Probar la muestra</a> <a href="casos/empleo/">Cómo funciona</a></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <!-- ============ CÓMO TRABAJO ============ -->
       <section id="como-trabajo" class="wrap trabajo" aria-labelledby="trabajo-titulo">
         <header class="encabezado">
@@ -521,7 +624,7 @@
               <li>
                 <span class="fecha">nov 2026</span>
                 <h4>Proyecto personal · este portafolio</h4>
-                <p>Once proyectos con pruebas automatizadas, integración continua y despliegue en Azure.</p>
+                <p>Quince proyectos con pruebas automatizadas. Las apps web se integran y despliegan solas en Azure.</p>
               </li>
               <li>
                 <span class="fecha">ene – abr 2023</span>
@@ -553,7 +656,7 @@
           <li><span class="fecha">2022 – 2024</span><strong>PHP, SQL Server y datos</strong><p>Ramos de web y bases de datos, un data warehouse y metodología Scrum.</p></li>
           <li><span class="fecha">2024</span><strong>Inteligencia artificial</strong><p>Algoritmos de búsqueda, grafos y métricas de clasificación en Python.</p></li>
           <li><span class="fecha">2026</span><strong>Automatización para una empresa</strong><p>El bot de facturas de mi práctica, con 18 decisiones documentadas.</p></li>
-          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: once proyectos con pruebas, integración continua y despliegue en Azure.</p></li>
+          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: quince proyectos con pruebas, y apps web que se despliegan solas en Azure.</p></li>
         </ol>
         <p class="nota-historia">
           Antes de programar trabajé en construcción, en packing agrícola y

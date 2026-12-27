@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio de Cuadra: app de Windows que compara la cartola del banco con las ventas y facturas de un negocio, y muestra lo que no calza. C#, .NET 10, WPF y SQLite.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/cuadra/">
+  <meta property="og:title" content="Caso: Cuadra · Gervasio Torres">
+  <meta property="og:description" content="La cartola a un lado, las ventas al otro, y a la vista lo que falta por explicar.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/cuadra/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/cuadra-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="El libro de Cuadra: la cartola a la izquierda y las ventas a la derecha, con dos opciones por comparar"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Cuadra · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="stylesheet" href="../../tema-claro.css" />
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../apps.js" defer></script>
+  <script src="../../despertar.js" defer></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="preload" href="../../asistente.css" as="style" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Programa para Windows</p>
+      <h1>Cuadra</h1>
+      <p class="project-summary">A fin de mes, un negocio chico tiene la cartola del banco por un lado y sus ventas y facturas por otro. Cuadra las pone frente a frente, une lo que tiene una sola explicación y deja a la vista lo que falta.</p>
+      <p class="caso-acciones"><a href="../../cuadra/">Cuadrar un mes de ejemplo</a><a href="../../index.html#contacto">Pedir una demostración</a></p>
+      <p class="caso-nota">El negocio, las personas y los montos son inventados. La muestra corre en tu navegador y no envía nada. El programa está en versión de prueba (0.1.0) y su código es privado.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>185</strong><span>pruebas automáticas: 125 de lectura, reglas y datos, y 60 de pantallas y teclado</span></p>
+      <p><strong>11 de 21</strong><span>movimientos del mes de ejemplo que une sin ayuda</span></p>
+      <p><strong>$455.500</strong><span>por explicar al partir la muestra, y puede llegar a cero</span></p>
+      <p><strong>0</strong><span>conexiones a internet: todo queda en el computador</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El punto de partida</h2>
+      <p>Una transferencia llega sin nombre. Las tarjetas depositan varias ventas juntas y con la comisión descontada. Un cliente paga tres compras en un solo abono. Buscar línea por línea toma horas, y lo que no se explica se arrastra al mes siguiente.</p></section>
+
+    <figure class="caso-figura"><img src="../../capturas/cuadra-1200.webp" srcset="../../capturas/cuadra-720.webp 720w, ../../capturas/cuadra-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="605" alt="Cuadra en Windows: la cartola a la izquierda y las ventas a la derecha, con las líneas unidas ya tachadas" loading="lazy" decoding="async"><figcaption>El programa en Windows. Unir una línea con otra la tacha en las dos páginas.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Qué hace</h2>
+      <ul class="caso-lista">
+        <li><strong>Traer:</strong> lee la cartola y las ventas en CSV o Excel, y las facturas electrónicas en XML.</li>
+        <li><strong>Calzar:</strong> une sola lo que tiene una única explicación y compara las opciones de cada duda.</li>
+        <li><strong>Explicar:</strong> reúne lo que quedó sin pareja, lo repetido y los comprobantes que nunca llegaron al banco.</li>
+        <li><strong>Cerrar:</strong> suma el mes, lo timbra y guarda un Excel para quien lleva la contabilidad.</li>
+      </ul></section>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>Saber cuándo no unir</h3><p>Que un abono y una venta tengan el mismo monto no basta. Se unen solos cuando es la única explicación posible, mirada desde el banco y también desde la venta.</p></article>
+        <article><h3>No adivinar</h3><p>Si hay más de una explicación, muestra hasta cinco opciones y guarda quién decidió y por qué.</p></article>
+        <article><h3>Sin internet</h3><p>Son los movimientos del banco de un negocio. Se guardan en SQLite, en ese computador, y no salen de ahí.</p></article>
+        <article><h3>Un mes cerrado no cambia</h3><p>Después del timbre nadie puede tocarlo sin reabrirlo, y eso queda anotado con la persona.</p></article>
+      </div></section>
+
+    <figure class="caso-figura"><img src="../../capturas/cuadra-cierre-1200.webp" srcset="../../capturas/cuadra-cierre-720.webp 720w, ../../capturas/cuadra-cierre-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="605" alt="Cierre del mes en Cuadra: la suma de noviembre, el timbre y lo que lleva el informe" loading="lazy" decoding="async"><figcaption>El cierre: la suma del mes, el timbre y el informe para contabilidad.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Qué falta</h2>
+      <ul class="caso-lista">
+        <li>Probarla con las cartolas reales de un negocio.</li>
+        <li>Un instalador, para ofrecerla fuera de las pruebas.</li>
+      </ul></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Cuadra · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

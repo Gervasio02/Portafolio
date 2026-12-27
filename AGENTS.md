@@ -88,15 +88,22 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
   como demo con `RENTACAR_DEMO=1`. No agregues patentes, nombres ni montos
   reales, no nombres a ninguna empresa y no digas que lo usa un cliente ni que
   procesó cobros reales.
+- `portal/cuadra/`, `portal/sereno/` y `portal/empleo/` son **muestras** de herramientas
+  con código privado: páginas estáticas, con datos inventados y una CSP que bloquea toda
+  conexión. Por eso no llevan `analitica.js` ni `asistente.js`; esos van en su ficha
+  (`portal/casos/<id>/`). No las edites aquí: las genera el proyecto privado de cada una.
+  Sereno y el agente de empleo se presentan como de uso personal. Nunca agregues datos
+  reales, direcciones del panel verdadero ni enlaces a él.
 - `portal/laboratorio-ia/`: cinco familias de algoritmos (búsqueda,
   ordenamiento, voraces, programación dinámica y probabilísticos) con
   escenas en `ia.js` (`vistas` y `titulos`). La escena «Reparto» de Voraces
   vive en `rutas.js`: vecino más cercano, 2-opt y reubicación, comparado con
   el óptimo exacto hasta 8 paradas.
 - Portada, de arriba abajo: «¿Qué necesitas resolver?» (lleva a la app que
-  corresponde a cada necesidad), proyectos (las 7 apps y, aparte, «Herramientas
+  corresponde a cada necesidad), proyectos (las 8 apps y, aparte, «Herramientas
   más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
-  «Módulos destacados» (automatización de facturas, Taller 3D y Caja, con captura),
+  «Módulos destacados» (automatización de facturas, Taller 3D, Caja y Cuadra, con captura),
+  «Herramientas que hice para mí» (muestras de Sereno y del agente de empleo),
   «Cómo trabajo» (las seis etapas de App a pedido), trayectoria y contacto.
   Gervasio ya se presenta como desarrollador full stack: no escribas que
   busca su primer puesto.

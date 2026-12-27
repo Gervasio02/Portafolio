@@ -131,6 +131,24 @@ window.PORTFOLIO_PROJECTS = [
       "Coordinar el plazo de la cotización, el del pago y la disponibilidad del auto para no prometerlo dos veces.",
   },
   {
+    id: "modernizador",
+    name: "Modernizador",
+    type: "Migración de sistemas",
+    stack: ["C#", ".NET 10", "ASP.NET Core", ".NET Framework 4.0"],
+    image: "modernizador-720.webp",
+    ficha: "../casos/modernizador/",
+    live: "https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/",
+    health: "https://modernizador-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/health",
+    featured: true,
+    goal: "Reemplazar una pieza de un sistema antiguo sin cambiar lo que calcula.",
+    features:
+      "Comparación de créditos con los dos motores, cuatro errores de migración para probar, cambio gradual con vuelta atrás, 24 reglas con su línea de código y bitácora de lo que propuso la IA.",
+    architecture:
+      "Módulo nuevo en .NET 10, sin dependencias. El código antiguo se compila para .NET Framework 4.0 y se carga desde .NET 10 en Linux. Los dos responden a la misma interfaz y la página es ASP.NET Core Razor Pages, sin base de datos.",
+    learning:
+      "Copiar también las rarezas del sistema antiguo y demostrar que nada cambió, en vez de darlo por hecho.",
+  },
+  {
     id: "caja",
     name: "Caja",
     type: "Punto de venta",
@@ -148,6 +166,63 @@ window.PORTFOLIO_PROJECTS = [
       "Que alguien que casi no usa computador pueda vender sin ayuda, y que un corte de luz a mitad de una venta no deje nada a medias.",
   },
   {
+    id: "cuadra",
+    name: "Cuadra",
+    type: "Conciliación bancaria",
+    stack: ["C#", ".NET 10", "WPF", "SQLite"],
+    image: "cuadra-720.webp",
+    demo: "../cuadra/index.html",
+    ficha: "../casos/cuadra/",
+    nota: "Programa para Windows, con muestra en el navegador y código privado",
+    privado: true,
+    featured: true,
+    goal: "Encontrar qué falta entre la cartola del banco y las ventas de un negocio chico.",
+    features:
+      "Lectura de cartola, ventas y facturas electrónicas, unión de lo que tiene una sola explicación, comparación de opciones, comprobantes, repetidos, cierre del mes con timbre e informe en Excel.",
+    architecture:
+      "C# con .NET 10 y WPF sobre SQLite, sin conexión a internet. La muestra del navegador es una versión pequeña en JavaScript, sin dependencias.",
+    learning:
+      "Decidir cuándo no unir dos movimientos, aunque tengan el mismo monto.",
+  },
+  {
+    id: "sereno",
+    name: "Sereno",
+    type: "Monitoreo",
+    stack: ["Node.js 24", "SQLite", "JavaScript"],
+    image: "sereno-720.webp",
+    demo: "../sereno/index.html",
+    ficha: "../casos/sereno/",
+    nota: "Uso personal, con muestra de invitado y código privado",
+    privado: true,
+    featured: true,
+    goal: "Saber qué app del portafolio falló y arreglarla sin revisar cada consola.",
+    features:
+      "Estado de cada app, problemas con su avance, estadísticas, mapa, plataformas, cuentas de IA, suscripciones y aprobación de postulaciones.",
+    architecture:
+      "Node.js 24 sin dependencias, con SQLite integrado. La muestra usa la misma interfaz con un simulador en vez del servidor.",
+    learning:
+      "Distinguir una app dormida de una caída sin tocarla, porque preguntarle la despierta.",
+  },
+  {
+    id: "empleo",
+    name: "Agente de empleo",
+    type: "Agente de IA",
+    stack: ["Python", "SQLite", "JavaScript"],
+    image: "empleo-720.webp",
+    demo: "../empleo/index.html",
+    ficha: "../casos/empleo/",
+    nota: "Uso personal, con muestra de invitado y código privado",
+    privado: true,
+    featured: true,
+    goal: "Preparar postulaciones a la medida de cada aviso sin que nada salga sin aprobación.",
+    features:
+      "Lectura de avisos, filtro con razones, evaluación, borrador de carta y respuestas, aprobación de cada envío, seguimiento y agenda de entrevistas.",
+    architecture:
+      "Python sin dependencias y SQLite. Un filtro con reglas decide qué avisos lee Claude, y cada envío se reserva antes de salir.",
+    learning:
+      "Que un corte a mitad de un envío nunca termine en una postulación repetida.",
+  },
+  {
     id: "cloudops",
     name: "CloudOps",
     type: "Observabilidad",
@@ -157,7 +232,7 @@ window.PORTFOLIO_PROJECTS = [
     code: "labs",
     goal: "Inspeccionar respuestas y latencias reales de los servicios del portafolio.",
     features:
-      "Ocho servicios, comprobaciones controladas, historial persistente, incidentes, alertas y límites de frecuencia.",
+      "Nueve servicios, comprobaciones controladas, historial persistente, incidentes, alertas y límites de frecuencia.",
     architecture:
       "FastAPI consulta destinos definidos en el servidor y registra observaciones e incidentes en SQLite.",
     learning:
