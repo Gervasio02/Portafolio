@@ -1,7 +1,7 @@
 import { enviar, leer } from "../api.js";
 import { h } from "../dom.js";
 import { cuando, DIA, fecha, HORA, hora, plural, transcurrido } from "../formato.js";
-import { accion, aviso, encabezado, glifo, marca, vacio } from "../piezas.js";
+import { accion, aviso, encabezado, glifo, marca, plegable, vacio } from "../piezas.js";
 import { calcular, seSuma } from "../plazos.js";
 
 const PLANES = { prueba: "Prueba", semana: "Una semana", mes: "Un mes", ano: "Un año", indefinida: "Indefinida", personalizada: "Otra duración" };
@@ -118,13 +118,15 @@ const editar = (f, recargar) => dialogoLento({
   datos: (form) => ({ ...leerCliente(new FormData(form), f), revision: f.revision }), listo: () => aviso("Datos guardados."),
 });
 
-const registrar = (recargar) => dialogoLento({
+const registrar = (recargar, apps) => dialogoLento({
   titulo: "Registrar un equipo sin internet", boton: "Registrar", ruta: "/suscripciones/registrar", recargar,
   detalle: "Cuando la app no logra conectarse, muestra un identificador largo para copiar. Queda en prueba; después lo activas y le entregas un código manual.",
-  cuerpo: [h("div", { clase: "campo" }, h("label", { for: "s-app" }, "App"), h("select", { id: "s-app", name: "app" }, h("option", { value: "caja" }, "Caja"))),
+  cuerpo: [h("div", { clase: "campo" }, h("label", { for: "s-app" }, "App"), h("select", { id: "s-app", name: "app" }, apps.map((a) => h("option", { value: a.id }, a.nombre)))),
     h("div", { clase: "campo" }, h("label", { for: "s-equipo" }, "Identificador del equipo"), h("textarea", { id: "s-equipo", name: "equipo", rows: 3, maxlength: 200, spellcheck: "false", autocomplete: "off", autocapitalize: "none" }))],
   datos: (form) => Object.fromEntries(new FormData(form)),
   listo: ({ equipo }) => {
+    etapa = "todas";
+    deApp = "";
     campoBuscar().value = equipo.codigo;
     aviso(`Es el ${equipo.codigo}, ${plazo(equipo).toLowerCase()}. Ahora puedes activarlo.`);
   },
@@ -175,9 +177,36 @@ function ficha(f, movimientos, enCurso, recargar) {
           : orden(f, "suspender", "Suspender", { titulo: `¿Suspender ${f.codigo}?`, detalle: `En la muestra solo cambia el estado de esta ficha. ${TARDA}`, boton: "Suspender" }, "Suspendida.")),
     h("details", { "data-k": `mas-${f.id}` }, h("summary", null, "Historial y más"),
       f.nota && h("p", { clase: "nota" }, f.nota),
+      f.creado && h("p", { clase: "tenue" }, `Registrado el ${exacta(f.creado)}.${f.terminos ? ` Aceptó los términos de ${mesDe(f.terminos)}.` : " Todavía no acepta los términos: lo hace al conectarse."}`),
       h("div", { clase: "acciones" }, boton("datos", "Editar datos", editar), f.tipo === "suscripcion" && seSuma(f) && boton("corregir", "Corregir el plazo", (x, r) => activar(x, r, true)), f.tipo === "suscripcion" && f.estado === "activa" && boton("codigo", "Código manual", codigoManual)),
       suyos.length ? h("ol", { clase: "movimientos" }, suyos.map((m) => h("li", null, h("strong", null, ACCIONES[m.accion] ?? "Otro cambio"), h("span", null, conFechas(m.detalle)), h("time", { datetime: m.creado }, exacta(m.creado)))))
         : h("p", { clase: "tenue" }, "Sin movimientos entre los últimos 200.")));
+}
+
+const mesDe = (t) => (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(t) ? new Date(`${t}-15T12:00:00Z`).toLocaleDateString("es-CL", { month: "long", year: "numeric", timeZone: "UTC" }) : t);
+
+const ETAPAS = {
+  todas: ["Todas", () => true],
+  vencer: ["Por vencer", (f) => f.estado === "activa" && f.atencion],
+  activas: ["Activas", (f) => f.estado === "activa" && f.tipo === "suscripcion"],
+  prueba: ["En prueba", (f) => f.estado === "activa" && f.tipo === "prueba"],
+  vencidas: ["Vencidas", (f) => f.estado === "vencida"],
+  suspendidas: ["Suspendidas", (f) => f.estado === "suspendida"],
+};
+let etapa = "todas";
+let deApp = "";
+
+const DE_UNA_VEZ = 30;
+function movimientosDe({ movimientos, equipos }) {
+  const nodo = (m) => {
+    const f = equipos.find((x) => x.id === m.equipo);
+    return h("li", null, h("strong", null, `${ACCIONES[m.accion] ?? "Otro cambio"}, ${m.codigo ?? f?.codigo ?? "equipo sin código"}`), h("span", null, [f?.cliente, conFechas(m.detalle)].filter(Boolean).join(". ")), h("time", { datetime: m.creado }, exacta(m.creado)));
+  };
+  const orden = [...movimientos].sort((a, b) => Date.parse(b.creado) - Date.parse(a.creado));
+  const resto = orden.slice(DE_UNA_VEZ);
+  return plegable("movimientos", "Movimientos", "Todo lo que se activó, cambió o suspendió, lo más nuevo primero.",
+    movimientos.length ? h("ol", { clase: "movimientos" }, orden.slice(0, DE_UNA_VEZ).map(nodo)) : h("p", { clase: "tenue" }, "Todavía no hay movimientos."),
+    resto.length > 0 && h("details", { "data-k": "mas-movimientos" }, h("summary", null, `Ver ${resto.length} anteriores`), h("ol", { clase: "movimientos" }, resto.map(nodo))));
 }
 
 let limite = PAGINA;
@@ -190,6 +219,8 @@ const campoBuscar = () => (buscador ??= h("input", { id: "s-buscar", type: "sear
 export function olvidarBusqueda() {
   buscador = null;
   limite = PAGINA;
+  etapa = "todas";
+  deApp = "";
 }
 const plano = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export function calza(f, busqueda) {
@@ -217,15 +248,39 @@ export const suscripciones = {
   },
   dibujar(d, { recargar }) {
     const caja = h("div", { clase: "resultado" });
+    const presentes = d.apps.filter((a) => d.equipos.some((f) => f.app === a.id));
+    if (!presentes.some((a) => a.id === deApp)) deApp = "";
+    const alcance = () => d.equipos.filter((f) => (!deApp || f.app === deApp) && calza(f, campoBuscar().value));
+    const etapas = Object.entries(ETAPAS).map(([clave, [texto, entra]]) => {
+      const boton = h("button", { type: "button", clase: "boton", "data-k": `etapa-${clave}`, onclick: () => {
+        etapa = clave;
+        limite = PAGINA;
+        pintar();
+      } });
+      return { clave, texto, entra, boton };
+    });
+    const filtros = h("div", { clase: "etapas" },
+      h("div", { clase: "acciones", role: "group", "aria-label": "Mostrar por situación" }, etapas.map((x) => x.boton)),
+      presentes.length > 1 && h("div", { clase: "campo corto" }, h("label", { for: "s-de-app" }, "App"), h("select", { id: "s-de-app", "data-k": "de-app", onchange: (evento) => {
+        deApp = evento.target.value;
+        limite = PAGINA;
+        pintar();
+      } }, h("option", { value: "" }, "Todas"), presentes.map((a) => h("option", { value: a.id, selected: a.id === deApp }, a.nombre)))));
     pintar = () => {
-      const hallados = d.equipos.filter((f) => calza(f, campoBuscar().value));
+      const encontrados = alcance();
+      for (const { clave, texto, entra, boton } of etapas) {
+        boton.textContent = `${texto} ${encontrados.filter(entra).length}`;
+        boton.setAttribute("aria-pressed", String(clave === etapa));
+      }
+      const hallados = encontrados.filter(ETAPAS[etapa][1]);
       const vistos = hallados.slice(0, limite);
       const grupo = (titulo, lista) => lista.length > 0 && [h("h2", null, titulo), h("ul", { clase: "suscripciones" }, lista.map((f) => ficha(f, d.movimientos, d.enCurso, recargar)))];
       const atender = vistos.filter((f) => f.atencion);
       caja.replaceChildren(...[
         h("p", { clase: "oculto", role: "status" }, plural(hallados.length, "equipo", "equipos")),
         grupo("Vencen pronto o vencieron hace poco", atender), grupo(atender.length ? "Los demás" : "Equipos", vistos.filter((f) => !f.atencion)),
-        !hallados.length && d.equipos.length > 0 && vacio("Ningún equipo calza", d.llena ? "La lista no trae todas las pruebas. Escribe el código completo para buscarlo en Laboratorios." : "Busca por código, cliente o contacto. Si es nuevo, pulsa «Leer ahora».",
+        !hallados.length && encontrados.length > 0 && vacio(`Nada en «${ETAPAS[etapa][0]}»`, "Elige otra situación para ver los demás equipos."),
+        !encontrados.length && d.equipos.length > 0 && vacio("Ningún equipo calza", d.llena ? "La lista no trae todas las pruebas. Escribe el código completo para buscarlo en Laboratorios." : "Busca por código, cliente o contacto. Si es nuevo, pulsa «Leer ahora».",
           d.llena && accion("Buscar en Laboratorios", "/suscripciones/leer", { cuerpo: () => ({ buscar: campoBuscar().value.trim().toUpperCase() }), listo: "Buscando el equipo." })),
         hallados.length > limite && h("button", { type: "button", clase: "boton", onclick: () => {
           limite += PAGINA;
@@ -237,11 +292,11 @@ export const suscripciones = {
     const sinClave = d.estado === "sin-conectar" && !d.porLeer;
     return h("div", null,
       encabezado("Suscripciones", "Los equipos que usan tus apps de Windows. Busca el código que te mandó el cliente y elige cuánto dura.",
-        ...(sinClave ? [] : [h("button", { type: "button", clase: "boton", "data-k": "registrar", onclick: () => registrar(recargar) }, "Registrar equipo sin internet"), accion("Leer ahora", "/suscripciones/leer", { desactivado: d.leyendo, listo: "Los clientes son inventados." })])),
+        ...(sinClave ? [] : [h("button", { type: "button", clase: "boton", "data-k": "registrar", onclick: () => registrar(recargar, d.apps) }, "Registrar equipo sin internet"), accion("Leer ahora", "/suscripciones/leer", { desactivado: d.leyendo, listo: "Los clientes son inventados." })])),
       frescura(d),
       d.ilegibles > 0 && h("p", { clase: "frescura" }, glifo("aviso"), h("span", null, `${plural(d.ilegibles, "equipo llegó", "equipos llegaron")} con datos que no se entienden y no se ${d.ilegibles === 1 ? "muestra" : "muestran"}.`)),
       d.llena && h("p", { clase: "frescura" }, glifo("aviso"), h("span", null, "Hay más de 2000 equipos: están todos tus clientes, pero no todas las pruebas.")),
-      d.equipos.length ? [h("div", { clase: "campo buscar" }, h("label", { for: "s-buscar" }, "Buscar por código, cliente o contacto"), campoBuscar()), caja]
+      d.equipos.length ? [h("div", { clase: "campo buscar" }, h("label", { for: "s-buscar" }, "Buscar por código, cliente o contacto"), campoBuscar()), filtros, caja, movimientosDe(d)]
         : sinClave ? vacio("Falta conectar", d.motivo, h("p", null, h("a", { clase: "boton", href: "#/plataformas" }, "Ver los pasos")))
           : d.leida ? vacio("Todavía no hay equipos", "Aparecen solos cuando alguien abre una de tus apps de Windows por primera vez.") : !d.leyendo && d.estado !== "error" && vacio("Todavía sin leer", "Pulsa «Leer ahora»."));
   },

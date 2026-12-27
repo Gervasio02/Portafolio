@@ -34,6 +34,9 @@ export const plataformas = {
         tarjeta("Base de datos", "PostgreSQL. Guarda los datos de cinco de las apps.", SIN),
         tarjeta("Asistente", "El chat del portafolio. Su red neuronal corre en tu navegador.", SIN, hay("asistente/") && salida("asistente/", "Ver cómo está hecho")),
         tarjeta("Formulario de contacto", "Los mensajes de la portada los recibe Laboratorios.", deLabs),
+        tarjeta("DataLab, DocFlow y CloudOps", "Tres herramientas que comparten una sola app, Laboratorios.", deLabs, h("a", { href: "#/apps/labs" }, "Ver Laboratorios")),
+        tarjeta("Servidor de suscripciones", "Decide hasta cuándo funciona cada copia de mis programas de Windows y firma su permiso.", SIN, h("a", { href: "#/suscripciones" }, "Ver cómo se administran, con clientes inventados")),
+        tarjeta("Descarga de Caja", "El programa de Windows se baja desde GitHub.", SIN, hay("casos/caja/") && salida("casos/caja/", "Ver la ficha y descargarlo")),
         tarjeta("Historial de respuestas", "Laboratorios guarda 30 días de mediciones de visitantes, sin datos personales.", historial.estado === "listo" ? ["en-linea", "en-linea", "Responde"] : historial.estado === "leyendo" ? ["comprobando", "comprobando", "Comprobando"] : ["sin-datos", "sin-datos", "No se pudo leer"], historial.momento && `Leído a las ${hora(historial.momento)}`, hay("estado/") && salida("estado/", "Ver la página de estado"))),
       h("p", { clase: "frescura" }, glifo("nota", "sin-datos"), h("span", null, "El Sereno real se conecta a cada plataforma y avisa si una conexión se corta.")));
   },

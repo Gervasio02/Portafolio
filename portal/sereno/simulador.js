@@ -247,7 +247,7 @@ function ficha({ suspendida, ...x }) {
   return { ...x, estado: cual, atencion: cual !== "suspendida" && falta < 7 * DIA && falta > -14 * DIA };
 }
 const vistaSuscripciones = () => ({
-  ...fuente("suscripciones", "Suscripciones", { momento: e.suscripciones.momento }), leida: true, porLeer: false, ilegibles: 0, llena: false, enCurso: {}, movimientos: e.suscripciones.movimientos,
+  ...fuente("suscripciones", "Suscripciones", { momento: e.suscripciones.momento }), leida: true, porLeer: false, apps: [{ id: "caja", nombre: "Caja" }], ilegibles: 0, llena: false, enCurso: {}, movimientos: e.suscripciones.movimientos,
   equipos: e.suscripciones.equipos.map(ficha).sort((a, b) => (Date.parse(a.vence) || Infinity) - (Date.parse(b.vence) || Infinity)),
 });
 const corto = (texto, largo) => String(texto ?? "").trim().slice(0, largo);

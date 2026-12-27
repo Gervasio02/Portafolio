@@ -19,7 +19,7 @@ export const apps = {
       h("p", { clase: "frescura" }, rotulo("Estado real", true), h("span", null, cuandoSeMidio(real))),
       h("ul", { clase: "fichas" }, real.apps.map((a) => h("li", { clase: `ficha es-${a.estado === "con-error" ? "caida" : a.estado}` },
         h("div", { clase: "cabeza" }, h("h2", null, h("a", { href: `#/apps/${a.id}`, "data-k": `ficha-${a.id}` }, a.nombre)), estado(a.estado)),
-        h("p", null, a.stack.join(", ")),
+        h("p", null, a.partes.length ? `Reúne ${listar(a.partes.map((p) => p.nombre))}. ${a.stack.join(", ")}` : a.stack.join(", ")),
         h("div", { clase: "m-medida" }, dicho(a)),
         tira(a.nombre, historial.servicios[a.id], historial),
         datos(["Respondió en 30 días", enTreinta(historial.servicios[a.id], historial)], ["Respuesta habitual", historial.servicios[a.id]?.mediana ? duracion(historial.servicios[a.id].mediana) : "Sin datos"]),
@@ -32,6 +32,7 @@ export const apps = {
           h("div", { clase: "acciones" }, h("div", { clase: "acciones" }, botones(practica)), h("a", { clase: "enlace", href: `#/apps/${practica.id}`, "aria-label": `Ver detalle de ${practica.nombre}` }, "Ver detalle"))))));
   },
 };
+const listar = (nombres) => new Intl.ListFormat("es", { type: "conjunction" }).format(nombres);
 const botones = (a) => [deSereno(a)].flat().filter((n) => !n || n.dataset?.k !== `abrir-${a.id}`);
 
 const volver = () => h("p", { clase: "volver" }, h("a", { href: "#/apps" }, "Todas las apps"));
