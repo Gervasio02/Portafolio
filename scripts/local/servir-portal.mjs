@@ -22,6 +22,7 @@ export const PUERTOS = {
   bodeganet: 4106,
   flota: 4107,
   labs: 4108,
+  modernizador: 4109,
 };
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../portal");

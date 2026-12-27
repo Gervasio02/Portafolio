@@ -22,6 +22,7 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 | `labs/`           | FastAPI, Python, SQLite (modo invitado)      | Azure Container Apps              |
 | `bodeganet/`      | .NET 10, ASP.NET Core Razor Pages, EF Core, PostgreSQL/SQLite | Azure Container Apps |
 | `flota/`         | Node.js 24, node:sqlite, Docker (demo con flota ficticia) | Azure Container Apps |
+| `modernizador/`   | .NET 10, ASP.NET Core Razor Pages y código original de OpenCBS (.NET Framework 4.0) | Azure Container Apps |
 | `caja/`           | C#, .NET 10, WPF, SQLite (escritorio para Windows) | `.zip` portable en GitHub Releases; no va a Azure |
 | `asistente/`      | Red neuronal en Python/NumPy (chat del portal) | Se entrena en CI y se publica con `portal/` |
 | `tests/interrogatorio/` | Playwright para todo `portal/`         | CI                                |
@@ -211,10 +212,19 @@ que no deban tocarla, agrega `--datos .\datos-prueba\<nombre>`.
   recuperación de un cliente.
 - La boleta dice siempre «Simulación · sin validez tributaria». No quites ese texto.
 
+## Modernizador: qué no se cambia
+
+- `modernizador/antiguo/original/` es código ajeno, copiado byte por byte: no se edita ni se formatea.
+- Los resultados de `modernizador/casos/` los graba el programa antiguo en Windows. Nunca se
+  escriben a mano ni con el módulo nuevo, aunque parezcan un error.
+- Una diferencia entre el antiguo y el nuevo solo se acepta con la aprobación de Gervasio, en
+  `casos/diferencias-aceptadas.json`.
+- Toda la carpeta es LGPL 3 o posterior. No copies ese código a otras apps.
+
 ## Todo en local
 
-`node scripts/local/levantar.mjs --fondo` levanta las ocho apps sin Docker (puertos
-4101 a 4108, con PostgreSQL embebido) y `node scripts/local/servir-portal.mjs`, el
+`node scripts/local/levantar.mjs --fondo` levanta las nueve apps sin Docker (puertos
+4101 a 4109, con PostgreSQL embebido) y `node scripts/local/servir-portal.mjs`, el
 portal en `http://localhost:8080` con sus botones apuntando a ellas. `estado` y
 `detener` son los otros dos comandos. Las claves locales se crean solas en `.local/`,
 que git ignora. Usa `localhost`, no `127.0.0.1`: las sesiones dependen de esa dirección.
@@ -238,6 +248,7 @@ solo existe si se definen sus claves en el servidor.
 | Labs                 | `labs`: `python -m pytest -q`                                         |
 | BodegaNet            | `bodeganet`: `dotnet test BodegaNet.sln && dotnet format BodegaNet.sln --verify-no-changes` (con `BODEGANET_PRUEBAS_POSTGRES` prueba también en PostgreSQL) |
 | Control de Flota     | `flota`: `npm ci && npm test`                                         |
+| Modernizador         | `modernizador`: `dotnet build antiguo/motor/OpenCBS.Engine.csproj -c Release && dotnet test pruebas/Pruebas.csproj -c Release`; el resto, en su README |
 | Caja                 | `caja` (solo Windows, SDK de .NET 10): `dotnet test tests/Caja.Pruebas` y `dotnet test tests/Caja.PruebasEscritorio` |
 | Publicar Caja        | `caja`: `.\scripts\publicar.ps1` (con `-Dotnet <ruta>` si el SDK no está en el PATH) |
 | Asistente            | raíz: `pip install -r asistente/requirements.txt && python -m pytest -q asistente/tests` |
@@ -251,7 +262,7 @@ Antes de dar por terminado un cambio en `portal/`, revísalo en 1440, 390 y
 ## Despliegue (ojo: llegar a `main` publica)
 
 - Push a `main` con cambios en `taskflow/`, `reservaya/`, `tiendanova/`,
-  `snake/`, `interrogatorio/`, `labs/`, `bodeganet/` o `flota/` → pruebas → imagen en Azure Container
+  `snake/`, `interrogatorio/`, `labs/`, `bodeganet/`, `flota/` o `modernizador/` → pruebas → imagen en Azure Container
   Registry → nueva revisión en Azure Container Apps (grupo
   `rg-portafolio-gervasio`). Las apps nuevas usan `scripts/azure-desplegar-app.sh`.
 - Push a `main` con cambios en `portal/` → pruebas Playwright → GitHub Pages

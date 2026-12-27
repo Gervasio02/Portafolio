@@ -10,8 +10,8 @@ internal static class BusquedaDeCuotaFija
 {
     private const int MaximoDeIntentos = 1000;
 
-    /// <returns>La cuota sin redondear, o null si los intentos no llegan a una que pague el crédito.</returns>
-    public static decimal? Buscar(Credito credito, Periodo periodo, Interes interes, IReadOnlyList<DateOnly> vencimientosMovidos)
+    /// <returns>La cuota sin redondear, y si con ella el crédito queda pagado o le falta menos de una cuota.</returns>
+    public static (decimal Cuota, bool Calza) Buscar(Credito credito, Periodo periodo, Interes interes, IReadOnlyList<DateOnly> vencimientosMovidos)
     {
         var monto = A4(credito.Monto);
         var numero = credito.Cuotas - credito.Gracia;
@@ -33,8 +33,7 @@ internal static class BusquedaDeCuotaFija
         }
         while (Math.Abs(restante) > 0.01m && ++intentos < MaximoDeIntentos);
 
-        // Con tasa y plazo altos, cada intento se aleja más y el sistema antiguo entregaba montos absurdos (regla R17).
-        // Un resto menor que una cuota es normal: lo absorbe el ajuste final.
-        return Math.Abs(restante) > Math.Abs(cuota) ? null : cuota;
+        // Con tasa y plazo altos, cada intento se aleja más (regla R17). Un resto menor que una cuota es normal.
+        return (cuota, Math.Abs(restante) <= Math.Abs(cuota));
     }
 }

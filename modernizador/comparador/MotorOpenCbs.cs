@@ -33,7 +33,7 @@ internal sealed class MotorOpenCbs(Action<IScheduleConfiguration>? alterar = nul
                 cuota.InterestsRepayment.Value,
                 cuota.OLB.Value))]);
         }
-        catch (Exception error) when (error is ArgumentException or OverflowException)
+        catch (Exception error) when (error is ArgumentException or ArithmeticException)
         {
             return Resultado.Rechazado(error.GetType().Name);
         }

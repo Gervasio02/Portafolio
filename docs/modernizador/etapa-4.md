@@ -30,7 +30,9 @@ Gervasio decidió rechazar estos créditos con un motivo claro (decisión D del
 | Cuota fija que se descontrola | Montos absurdos, sin avisar | 2 |
 
 **Cuándo se rechaza una cuota fija:** cuando, después de todos los intentos, lo que falta o sobra por pagar es más que
-una cuota. Los restos menores son normales y los absorbe el ajuste final, como en el sistema antiguo.
+una cuota y, además, la última devuelve más de una cuota o cobra más que el crédito entero. Lo demás lo absorbe el ajuste
+final, como en el sistema antiguo. La segunda condición se agregó en la [etapa 6](etapa-6.md#el-segundo-revisor): sin ella se
+rechazaban algunas tablas que servían.
 
 La lista solo permite rechazos con el motivo exacto. Una fecha o un monto distinto hace fallar la comparación, y
 también una aprobación que ya no se usa.

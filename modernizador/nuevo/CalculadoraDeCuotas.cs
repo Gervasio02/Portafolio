@@ -13,7 +13,13 @@ public static class CalculadoraDeCuotas
             return Resultado.Rechazado(motivo);
         try
         {
-            return Construir(credito, calendario);
+            // El sistema antiguo guarda la tasa como fracción y la vuelve a porcentaje: se pierden los decimales del 27 en adelante.
+            return Construir(credito with { TasaAnual = credito.TasaAnual / 100 * 100 }, calendario);
+        }
+        catch (DivideByZeroException)
+        {
+            // Una tasa casi cero desaparece al sumarle 1 en la fórmula. El sistema antiguo también se caía.
+            return Resultado.Rechazado("La tasa es demasiado baja para calcular una cuota fija. Con tasa cero sí se puede.");
         }
         catch (OverflowException) when (credito.Tipo == TipoDeCredito.CuotaFija)
         {
@@ -37,10 +43,10 @@ public static class CalculadoraDeCuotas
 
         var monto = A4(credito.Monto);
         var pagoFijo = 0m;
+        var calza = true;
         if (credito.Tipo == TipoDeCredito.CuotaFija)
         {
-            if (BusquedaDeCuotaFija.Buscar(credito, periodo, interes, movidos) is not { } cuota)
-                return Resultado.Rechazado(SinCuotaFija);
+            (var cuota, calza) = BusquedaDeCuotaFija.Buscar(credito, periodo, interes, movidos);
             pagoFijo = Redondear(cuota, credito.Decimales);
         }
         var capitalFijo = Redondear(monto / (credito.Cuotas - credito.Gracia), credito.Decimales);
@@ -64,6 +70,12 @@ public static class CalculadoraDeCuotas
             }
             saldo -= capitales[i];
         }
+
+        // Si la búsqueda no calza, la tabla puede servir igual: con montos muy chicos es solo redondeo. No tiene sentido
+        // cuando al final habría que devolver más de una cuota o pagar más que el crédito entero (decisión D).
+        var final = capitales[^1] + monto - capitales.Sum();
+        if (!calza && (final < -Math.Abs(pagoFijo) || final > monto))
+            return Resultado.Rechazado(SinCuotaFija);
 
         Ajustar(credito, monto, capitales, saldos);
         if (credito.Gracia == 0 && credito.InteresEnGracia)

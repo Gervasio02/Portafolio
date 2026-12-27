@@ -248,6 +248,29 @@ public sealed class PruebasDeLaWeb(PruebasDeLaWeb.Sitio sitio) : IClassFixture<P
     }
 
     [Fact]
+    public async Task Detras_de_Azure_el_limite_es_por_la_ultima_direccion()
+    {
+        // La imagen enciende este ajuste con ASPNETCORE_FORWARDEDHEADERS_ENABLED.
+        await using var publicado = sitio.WithWebHostBuilder(builder => builder
+            .UseSetting("ForwardedHeaders_Enabled", "true").UseSetting("Limites:CalculosPorMinuto", "2"));
+        var cliente = publicado.CreateClient(new() { BaseAddress = new("http://modernizador.example") });
+
+        async Task<HttpResponseMessage> Pedir(string reenviada)
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Get, "/comparar");
+            pedido.Headers.Add("X-Forwarded-For", reenviada);
+            pedido.Headers.Add("X-Forwarded-Proto", "https");
+            return await cliente.SendAsync(pedido);
+        }
+
+        // La primera dirección la puede inventar el visitante; la última la escribe Azure.
+        Assert.True((await Pedir("203.0.113.1, 198.51.100.7")).Headers.Contains("Strict-Transport-Security"));
+        Assert.Equal(HttpStatusCode.OK, (await Pedir("203.0.113.2, 198.51.100.7")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Pedir("203.0.113.3, 198.51.100.7")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Pedir("203.0.113.3, 198.51.100.8")).StatusCode);
+    }
+
+    [Fact]
     public async Task Con_el_motor_ocupado_no_se_acumulan_calculos()
     {
         using var motores = new Motores(new() { EnEspera = 1 });
