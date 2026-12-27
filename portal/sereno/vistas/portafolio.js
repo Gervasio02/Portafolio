@@ -5,6 +5,11 @@ import { avisoReal, boton, fechaDe, rotulo, salida } from "../real.js";
 import { foto, revisarSitio } from "../vivo.js";
 
 const nombreDe = ({ ruta, titulo }) => titulo.split(/ [·|] /)[0] || (ruta === "" ? "Portada" : ruta);
+const APPS = new Set(foto().apps.flatMap((a) => [a.id, ...a.partes.map((p) => p.id)]));
+function tipoDe({ ruta, enMapa }) {
+  const [primera, segunda] = ruta.split("/");
+  return !enMapa ? "Muestra" : primera === "casos" && segunda ? "Caso" : APPS.has(primera) ? "Ficha de app" : "Página";
+}
 async function revisar() {
   await revisarSitio();
   const { estado, paginas, cortada } = foto().sitio;
@@ -37,7 +42,7 @@ export const portafolio = {
         !avance && sitio.cortada && h("p", { clase: "frescura" }, glifo("aviso"), h("span", null, `Se cortó la conexión antes de terminar.${paginas.length ? " Lo que ves es de la revisión anterior." : ""} Pulsa «Revisar ahora».`)),
         !avance && paginas.length > 0 && [
           h("p", { clase: "nada" }, malas.length ? marca("caida", "caida", `${plural(malas.length, "página no responde", "páginas no responden")} bien.`) : marca("bien", "en-linea", `Las ${paginas.length} responden bien.`)),
-          tabla(["Página", "Dirección", "Estado", "Respuesta", "Peso"], paginas.map((p) => [salida(p.ruta, nombreDe(p)), `/${p.ruta}`, p.bien ? marca("bien", "en-linea", "Bien") : marca("caida", "caida", p.estado ? `Error ${p.estado}` : "No respondió"), p.ms === null ? "" : duracion(p.ms), p.kb === null ? "" : `${numero(p.kb)} KB`]), "Páginas publicadas")]),
+          tabla(["Página", "Tipo", "Dirección", "Estado", "Respuesta", "Peso"], paginas.map((p) => [salida(p.ruta, nombreDe(p)), tipoDe(p), `/${p.ruta}`, p.bien ? marca("bien", "en-linea", "Bien") : marca("caida", "caida", p.estado ? `Error ${p.estado}` : "No respondió"), p.ms === null ? "" : duracion(p.ms), p.kb === null ? "" : `${numero(p.kb)} KB`]), "Páginas publicadas")]),
       seccion("Lo último que se publicó", null, novedades.notas.length
         ? [h("ul", { clase: "flujos" }, novedades.notas.slice(0, 8).map((n) => h("li", null, h("span", null, n.titulo), h("span", null, `Cambio ${n.numero}`), cuando(Date.parse(n.fecha))))), h("p", null, salida("novedades/", "Ver todas las novedades", { clase: "enlace" }))]
         : novedades.estado === "leyendo" ? h("p", { clase: "frescura" }, "Leyendo las novedades.") : vacio("No se pudieron leer las novedades")),
