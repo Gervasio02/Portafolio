@@ -12,7 +12,7 @@ test('una app que contesta con error no figura en línea', async ({ page }) => {
   await expect(page.locator('#taskflow [data-estado]')).toHaveText('Sin respuesta por ahora');
   await page.goto('/estado/');
   await expect(page.locator('.estado-fila', { hasText: 'TaskFlow' })).toContainText('Sin respuesta');
-  await expect(page.locator('#resumen')).toContainText('7 de 8 servicios responden');
+  await expect(page.locator('#resumen')).toContainText('8 de 9 servicios responden');
 });
 
 test('una app sin CORS que contesta sigue figurando en línea', async ({ page }) => {
@@ -50,7 +50,7 @@ test('el catálogo se busca por problema y se limpia con un botón', async ({ pa
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('cupones');
   await expect(page.locator('#projects article h2')).toHaveText('TiendaNova');
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
-  await expect(page.locator('#projects article')).toHaveCount(12);
+  await expect(page.locator('#projects article')).toHaveCount(16);
   await expect(page.locator('#clear')).toBeHidden();
 });
 

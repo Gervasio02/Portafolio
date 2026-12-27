@@ -75,14 +75,15 @@ con la URL de un PostgreSQL
 ejecutar *Actions → BodegaNet → Run workflow* en `main`; las migraciones se
 aplican al arrancar.
 
-## 5b. Control de Flota (Node.js)
+## 5b. Rentacar (Node.js, carpeta `flota/`)
 
 `flota-gervasio-std` la crea el flujo `flota.yml` la primera vez que llega a
-`main`, igual que BodegaNet. Corre con `FLOTA_DEMO=1`: siembra una flota
-ficticia (patentes `DEMO01`–`DEMO10`), da a cada visitante una copia
-privada con el perfil que elija y no pide Turnstile ni correo. Los datos viven en SQLite dentro del contenedor y se
-vuelven a sembrar cada vez que la app despierta. No usa el dominio ni el logo
-del proyecto original.
+`main`, igual que BodegaNet. Reemplaza a Control de Flota y conserva su
+carpeta, su app de Azure y su URL. Corre con `RENTACAR_DEMO=1` (viene en el
+Dockerfile): autos, precios y personas de ejemplo, y una copia privada en
+memoria por visitante. Necesita `APP_URL` con la URL pública exacta (si no
+coincide, los formularios responden 403), `TRUST_PROXY=1`, 512 MB o más y una
+sola réplica. No necesita volumen ni secretos.
 
 ## 5c. Modernizador (.NET)
 
@@ -145,7 +146,7 @@ edita `asistente/conocimiento.yml` (detalle en `asistente/README.md`).
    `az containerapp update --set-env-vars DATABASE_URL=secretref:database-url`;
    los despliegues siguientes la conservan. BodegaNet no necesita base para la
    demo: solo con `BODEGANET_MODO=empresa`.
-6. **Comprobar** que las ocho rutas de salud respondan con
+6. **Comprobar** que las nueve rutas de salud respondan con
    `Access-Control-Allow-Origin: *` y recién ahí publicar `portal/`.
 
 El detalle de la auditoría de diciembre de 2026 y la forma de volver atrás de
@@ -158,9 +159,9 @@ Desde un teléfono y un computador que no sean el tuyo:
 1. Abre https://gervasio.sbs y espera a que los proyectos marquen «En línea».
 2. Snake: juega una partida y revisa el ranking.
 3. Interrogatorio: entra como invitado, interroga y acusa.
-4. TaskFlow, ReservaYa, TiendaNova: usa las credenciales de demo de cada README.
-   BodegaNet: «Entrar como invitado», registra una salida y revisa el kardex.
-   Control de Flota: elige un perfil y revisa las alertas de vencimientos.
+4. TaskFlow, ReservaYa, TiendaNova: entra con cada usuario de demostración que muestra su pantalla de ingreso.
+   BodegaNet: entra como bodeguero, registra una salida y revisa el kardex.
+   Rentacar: cotiza y paga como cliente, y revisa el pedido como administrador.
 5. Laboratorios: procesa los datos de ejemplo en DataLab, extrae una factura en
    DocFlow y ejecuta una comprobación en CloudOps.
 6. Descarga el CV en PDF desde la sección de contacto.

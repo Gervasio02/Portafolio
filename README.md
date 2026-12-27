@@ -1,9 +1,9 @@
 # Portafolio de Gervasio Torres
 
-Siete aplicaciones, tres herramientas de datos y un laboratorio de IA, con datos
+Ocho aplicaciones, tres herramientas de datos y un laboratorio de IA, con datos
 ficticios y almacenamiento aislado. La portada en `portal/` presenta los
 proyectos en primera persona, con capturas, demos interactivas, un catálogo de
-doce proyectos y una bitácora del repositorio. Abre `portal/index.html` para
+dieciséis proyectos y una bitácora del repositorio. Abre `portal/index.html` para
 verla; se publica en <https://gervasio.sbs> (ver [PUBLICACION.md](PUBLICACION.md)).
 Incluye un CV web (`portal/cv.html`) y su versión PDF.
 

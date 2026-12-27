@@ -26,7 +26,7 @@ AREAS = [
     ("portal/", "Portada"),
     ("asistente/", "Asistente"),
     ("labs/", "Laboratorios"),
-    ("flota/", "Control de Flota"),
+    ("flota/", "Rentacar"),
     ("bodeganet/", "BodegaNet"),
     ("taskflow/", "TaskFlow"),
     ("reservaya/", "ReservaYa"),

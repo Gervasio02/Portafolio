@@ -21,7 +21,7 @@ Cuenta de GitHub personal: `Gervasio02`. Nunca uses una cuenta de empresa.
 | `interrogatorio/` | React, FastAPI, SQLAlchemy                   | Azure Container Apps              |
 | `labs/`           | FastAPI, Python, SQLite (modo invitado)      | Azure Container Apps              |
 | `bodeganet/`      | .NET 10, ASP.NET Core Razor Pages, EF Core, PostgreSQL/SQLite | Azure Container Apps |
-| `flota/`         | Node.js 24, node:sqlite, Docker (demo con flota ficticia) | Azure Container Apps |
+| `flota/`         | Rentacar: Node.js 24, node:sqlite, Docker (demo con datos ficticios) | Azure Container Apps |
 | `modernizador/`   | .NET 10, ASP.NET Core Razor Pages y código original de OpenCBS (.NET Framework 4.0) | Azure Container Apps |
 | `caja/`           | C#, .NET 10, WPF, SQLite (escritorio para Windows) | `.zip` portable en GitHub Releases; no va a Azure |
 | `asistente/`      | Red neuronal en Python/NumPy (chat del portal) | Se entrena en CI y se publica con `portal/` |
@@ -83,18 +83,27 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
   botón y aplica la elección; los colores claros viven en `tema-claro.css`.
   El tema oscuro sigue siendo el predeterminado. No uses `style="…"` en el HTML:
   la CSP lo bloquea.
-- `flota/` (Control de Flota) se publica como demo con `FLOTA_DEMO=1`: flota
-  ficticia, acceso de invitado, sin el logo ni el dominio del proyecto
-  original. No agregues patentes, nombres ni montos reales.
+- `flota/` contiene **Rentacar** (arriendo y venta de autos), que reemplazó a
+  Control de Flota y conserva la carpeta, la app de Azure y la URL. Se publica
+  como demo con `RENTACAR_DEMO=1`. No agregues patentes, nombres ni montos
+  reales, no nombres a ninguna empresa y no digas que lo usa un cliente ni que
+  procesó cobros reales.
+- `portal/cuadra/`, `portal/sereno/` y `portal/empleo/` son **muestras** de herramientas
+  con código privado: páginas estáticas, con datos inventados y una CSP que bloquea toda
+  conexión. Por eso no llevan `analitica.js` ni `asistente.js`; esos van en su ficha
+  (`portal/casos/<id>/`). No las edites aquí: las genera el proyecto privado de cada una.
+  Sereno y el agente de empleo se presentan como de uso personal. Nunca agregues datos
+  reales, direcciones del panel verdadero ni enlaces a él.
 - `portal/laboratorio-ia/`: cinco familias de algoritmos (búsqueda,
   ordenamiento, voraces, programación dinámica y probabilísticos) con
   escenas en `ia.js` (`vistas` y `titulos`). La escena «Reparto» de Voraces
   vive en `rutas.js`: vecino más cercano, 2-opt y reubicación, comparado con
   el óptimo exacto hasta 8 paradas.
 - Portada, de arriba abajo: «¿Qué necesitas resolver?» (lleva a la app que
-  corresponde a cada necesidad), proyectos (las 7 apps y, aparte, «Herramientas
+  corresponde a cada necesidad), proyectos (las 8 apps y, aparte, «Herramientas
   más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
-  «Módulos destacados» (automatización de facturas, Taller 3D y Caja, con captura),
+  «Módulos destacados» (automatización de facturas, Taller 3D, Caja y Cuadra, con captura),
+  «Herramientas que hice para mí» (muestras de Sereno y del agente de empleo),
   «Cómo trabajo» (las seis etapas de App a pedido), trayectoria y contacto.
   Gervasio ya se presenta como desarrollador full stack: no escribas que
   busca su primer puesto.
@@ -131,7 +140,7 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
   son blancas: en el tema claro el emblema va sobre una placa oscura
   (`tema-claro.css`), con relleno en px, nunca en %.
 - Imágenes del portal en `portal/capturas/`, en WebP (720 y 1200 px; las
-  capturas de TaskFlow, BodegaNet y Control de Flota también en 1000 px para
+  capturas de TaskFlow, BodegaNet y Rentacar también en 1000 px para
   teléfonos de alta densidad) con un
   PNG/JPG de respaldo solo cuando se use en `<picture>`.
 - La portada (`portal/index.html`) es HTML estático escrito a mano.
@@ -212,6 +221,34 @@ que no deban tocarla, agrega `--datos .\datos-prueba\<nombre>`.
   recuperación de un cliente.
 - La boleta dice siempre «Simulación · sin validez tributaria». No quites ese texto.
 
+## Usuarios de demostración
+
+Cada app web muestra en su pantalla de ingreso los usuarios para probar, con qué
+puede hacer cada uno y una guía. Son **alias públicos**: abren una copia privada del
+visitante con ese rol, nunca una cuenta compartida ni una real, y solo existen con la
+demostración habilitada. Si cambias uno, cámbialo también en su ficha del portal.
+
+| App | Rol | Usuario | Clave |
+| --- | --- | --- | --- |
+| TaskFlow | Administrador | `admin@taskflow.test` | `Admin.Demo2026` |
+| TaskFlow | Integrante | `equipo@taskflow.test` | `Equipo.Demo2026` |
+| ReservaYa | Dueño | `dueno@reservaya.test` | `Dueno.Demo2026` |
+| ReservaYa | Jugador | `jugador@reservaya.test` | `Jugador.Demo2026` |
+| TiendaNova | Dueño | `dueno@tiendanova.test` | `Dueno.Demo2026` |
+| TiendaNova | Cliente | `cliente@tiendanova.test` | `Cliente.Demo2026` |
+| BodegaNet | Administrador | `admin@bodeganet.test` | `Admin.Demo2026` |
+| BodegaNet | Bodeguero | `bodega@bodeganet.test` | `Bodega.Demo2026` |
+| BodegaNet | Consulta | `consulta@bodeganet.test` | `Consulta.Demo2026` |
+| Rentacar | Administrador | `administrador` | `Admin-Rentacar-2026` |
+| Rentacar | Cliente | `cliente` | `Cliente-Rentacar-2026` |
+| Rentacar | Cliente nuevo | `cliente.nuevo` | `Nuevo-Rentacar-2026` |
+| Snake | Moderador (solo mira) | `moderador` | `Moderador.Demo2026` |
+| Interrogatorio | Observador (solo mira) | `observador` | `Observador.Demo2026` |
+
+Snake e Interrogatorio se juegan sin cuenta; su administración es de solo lectura porque
+contiene partidas de personas reales. DataLab, DocFlow y CloudOps no tienen roles: son
+herramientas individuales con espacio propio.
+
 ## Modernizador: qué no se cambia
 
 - `modernizador/antiguo/original/` es código ajeno, copiado byte por byte: no se edita ni se formatea.
@@ -247,7 +284,7 @@ solo existe si se definen sus claves en el servidor.
 | Interrogatorio       | `interrogatorio/backend`: `python -m pytest`; `interrogatorio/frontend`: `npm run build` |
 | Labs                 | `labs`: `python -m pytest -q`                                         |
 | BodegaNet            | `bodeganet`: `dotnet test BodegaNet.sln && dotnet format BodegaNet.sln --verify-no-changes` (con `BODEGANET_PRUEBAS_POSTGRES` prueba también en PostgreSQL) |
-| Control de Flota     | `flota`: `npm ci && npm test`                                         |
+| Rentacar             | `flota`: `npm ci && npm test`                                         |
 | Modernizador         | `modernizador`: `dotnet build antiguo/motor/OpenCBS.Engine.csproj -c Release && dotnet test pruebas/Pruebas.csproj -c Release`; el resto, en su README |
 | Caja                 | `caja` (solo Windows, SDK de .NET 10): `dotnet test tests/Caja.Pruebas` y `dotnet test tests/Caja.PruebasEscritorio` |
 | Publicar Caja        | `caja`: `.\scripts\publicar.ps1` (con `-Dotnet <ruta>` si el SDK no está en el PATH) |

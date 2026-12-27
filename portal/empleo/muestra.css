@@ -1,0 +1,47 @@
+/* Lo que la muestra agrega al panel: la nota de arriba, la corrida del agente y los botones de decidir. */
+header { flex-wrap: wrap; }
+.marca { margin-right: auto; }
+.portafolio { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+main:focus, [tabindex="-1"]:focus { outline: none; }
+main:focus-visible { outline: none; }
+h1:focus-visible, h2:focus-visible { outline: 3px solid var(--enlace); outline-offset: 4px; }
+.principal { background: var(--tinta); color: #fff; }
+.principal:hover { background: var(--enlace); color: #fff; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+#guia #guia-seguir:not(.principal) { background: var(--papel); color: var(--tinta); }
+#guia #guia-seguir:not(.principal):hover { background: var(--tinta); color: #fff; }
+
+#muestra { padding: 4px 0 26px; font-size: 1.06rem; }
+#muestra p { max-width: 82ch; }
+#muestra p + p:not(.botones) { margin-top: 8px; }
+.botones, .papel .botones { max-width: none; }
+.papel .botones button { margin-top: 0; }
+
+#corrida { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 28px; margin-top: 28px; padding: 22px 32px; background: var(--papel); border-radius: 4px; scroll-margin-top: 12px; }
+#corrida h2 { font-size: 1.25rem; }
+#corrida-plan, .decision h2 + p { margin-top: 4px; }
+#corrida-plan { max-width: 78ch; color: var(--suave); }
+#corrida-hecho { grid-column: 1 / -1; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--raya); }
+#corrida-hecho h3 { font-size: 1.05rem; }
+#corrida-hecho ol { list-style: decimal; padding-left: 24px; }
+#corrida-hecho li { padding: 5px 0; max-width: 90ch; }
+#semana, #hoy { scroll-margin-top: 12px; }
+
+.decision { border: 2px solid var(--tinta); }
+.decision pre { padding: 14px 16px; background: var(--mesa); }
+.decision .nota { margin-top: 14px; }
+.papeles .decision + .papel { margin-top: 16px; }
+.cita button { width: 100%; margin-top: 8px; padding: 4px 6px; font-size: .95rem; }
+
+@media (max-width: 1060px) {
+  #muestra { padding-bottom: 20px; }
+  #corrida { grid-template-columns: minmax(0, 1fr); padding: 20px 18px; }
+  #corrida > button { justify-self: start; margin-top: 8px; }
+  .cita button { width: auto; padding: 8px 16px; }
+}
+@media (max-width: 480px) {
+  .marca { margin-right: 0; width: 100%; }
+  .portafolio { padding-left: 0; margin-right: auto; }
+  header { padding-top: 6px; padding-bottom: 8px; gap: 0 12px; }
+}

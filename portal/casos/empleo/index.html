@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio del agente de empleo de Gervasio Torres: busca avisos, explica si calzan y prepara cada postulación, que solo sale con aprobación de la persona. Python y SQLite.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/empleo/">
+  <meta property="og:title" content="Caso: Agente de empleo · Gervasio Torres">
+  <meta property="og:description" content="Un agente busca avisos y prepara la postulación. La persona lee y decide.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/empleo/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/empleo-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="El archivador del agente de empleo: las tareas del día y la semana de entrevistas"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Agente de empleo · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="stylesheet" href="../../tema-claro.css" />
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../apps.js" defer></script>
+  <script src="../../despertar.js" defer></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="preload" href="../../asistente.css" as="style" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Herramienta de uso personal</p>
+      <h1>Agente de empleo</h1>
+      <p class="project-summary">Lo hice para mi propia búsqueda de trabajo: lee avisos, descarta los que no calzan, explica por qué sirve el resto y prepara cada postulación. Nada sale sin que la persona lea y apruebe ese texto.</p>
+      <p class="caso-acciones"><a href="../../empleo/">Probar la muestra</a><a href="../../index.html#contacto">Pedir una demostración</a></p>
+      <p class="caso-nota">La muestra usa una persona, empresas y avisos inventados. Corre en tu navegador y no envía nada. El programa, su código y mis datos son privados.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>82</strong><span>pruebas automáticas en el agente y su panel</span></p>
+      <p><strong>0</strong><span>envíos sin aprobación</span></p>
+      <p><strong>0</strong><span>dependencias de Python</span></p>
+      <p><strong>5</strong><span>carpetas, del aviso encontrado al proceso cerrado</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>El punto de partida</h2>
+      <p>Buscar trabajo repite siempre lo mismo: leer decenas de avisos, descubrir en el último párrafo que piden otra cosa y acordarse de quién contestó. Automatizarlo sin cuidado es peor, porque una carta equivocada sale con el nombre de uno.</p></section>
+
+    <figure class="caso-figura"><img src="../../capturas/empleo-1200.webp" srcset="../../capturas/empleo-720.webp 720w, ../../capturas/empleo-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="750" alt="Archivador de empleo: cuatro tareas pendientes y las entrevistas de la semana" loading="lazy" decoding="async"><figcaption>Lo que espera una decisión y las entrevistas de la semana.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Qué hace</h2>
+      <ul class="caso-lista">
+        <li><strong>Filtrar:</strong> descarta con reglas simples lo que no calza y deja la razón a la vista.</li>
+        <li><strong>Evaluar:</strong> lee el aviso completo, explica por qué calza y dice qué falta.</li>
+        <li><strong>Preparar:</strong> redacta un borrador para ese aviso y las respuestas del formulario.</li>
+        <li><strong>Esperar:</strong> la persona lee cada envío y lo aprueba o lo rechaza.</li>
+        <li><strong>Seguir:</strong> registra las respuestas y ordena las entrevistas, con aviso si dos chocan.</li>
+      </ul></section>
+
+    <figure class="caso-figura"><img src="../../capturas/empleo-carta-1200.webp" srcset="../../capturas/empleo-carta-720.webp 720w, ../../capturas/empleo-carta-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="750" alt="Una carta lista para revisar, con lo que calza y lo que falta al lado" loading="lazy" decoding="async"><figcaption>La carta y, al lado, lo que calza y lo que a la persona le falta.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>Se aprueba un texto exacto</h3><p>Si cambia una palabra de la carta, el destinatario o el CV, hay que aprobar de nuevo.</p></article>
+        <article><h3>Ningún envío se repite solo</h3><p>Antes de enviar, el agente reserva ese envío. Si se corta en la mitad, pide comprobar si alcanzó a salir.</p></article>
+        <article><h3>Cada punto tiene su razón</h3><p>El filtro muestra qué sumó y qué restó. La nota es una opinión del agente, y así se presenta.</p></article>
+        <article><h3>Reglas primero, IA después</h3><p>Lo que se decide con una regla no gasta un modelo. Claude solo lee los avisos que pasan el filtro.</p></article>
+      </div></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Agente de empleo · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>

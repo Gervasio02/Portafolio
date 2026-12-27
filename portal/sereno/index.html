@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <title>Sereno, muestra con datos inventados</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Muestra navegable de Sereno, el panel con que Gervasio Torres vigila las apps de su portafolio. Todos los datos son inventados.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f2029" data-tema-color>
+  <script src="tema.js"></script>
+  <link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="muestra.css">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <script type="module" src="muestra.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <aside class="m-franja" aria-label="Sobre esta muestra">
+    <p><strong>Muestra con datos inventados.</strong> Sereno es la herramienta con que Gervasio vigila su portafolio. <span>Lo que pruebes queda solo en este navegador.</span></p>
+    <div>
+      <button type="button" id="m-guia" hidden>Guía</button>
+      <button type="button" id="m-reiniciar" hidden>Reiniciar</button>
+      <a href="../" data-sale>Volver al portafolio</a>
+    </div>
+  </aside>
+  <div id="panel"><p class="cargando" role="status">Abriendo la muestra…</p></div>
+  <div id="avisos" role="status" aria-live="polite"></div>
+  <noscript><p class="cargando">La muestra necesita JavaScript.</p></noscript>
+</body>
+</html>

@@ -214,6 +214,7 @@ section p {
     --linea: #d6d6e2;
     --azul: #7a4d0c;
     --rojo: #8a5a12;
+    font-size: 94%; /* cabe en dos páginas */
   }
 
   body {
@@ -224,6 +225,12 @@ section p {
   .no-imprimir,
   .skip {
     display: none;
+  }
+
+  .contacto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1.4rem;
   }
 
   .contacto a {

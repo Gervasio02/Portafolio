@@ -1709,6 +1709,10 @@ a:hover {
   transition: transform 0.5s ease;
 }
 
+#uso-personal .modulo-visual img {
+  object-position: top;
+}
+
 .modulo:hover .modulo-visual img {
   transform: scale(1.03);
 }
