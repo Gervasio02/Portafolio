@@ -161,7 +161,7 @@ window.PORTFOLIO_PROJECTS = [
     features:
       "Venta por unidad, peso o medida, lector de código de barras, vuelto, pago mixto, fiado, boleta simulada con historial, devoluciones, turnos de caja, stock, informes, perfiles de dueño y cajero, práctica guiada y respaldos automáticos.",
     architecture:
-      "C# con .NET 10 y WPF sobre SQLite. La venta, la caja y el stock se guardan en una sola transacción; el rubro solo decide qué funciones parten encendidas.",
+      "C# con .NET 10 y WPF sobre SQLite. La venta, la caja y el stock se guardan en una sola transacción; el rubro elige la pantalla de venta y qué funciones parten encendidas.",
     learning:
       "Que alguien que casi no usa computador pueda vender sin ayuda, y que un corte de luz a mitad de una venta no deje nada a medias.",
   },
