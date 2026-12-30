@@ -96,13 +96,18 @@ de Claude) cambia algo del portafolio, lo entrega como rama o PR en
   (`portal/casos/<id>/`). No las edites aquí: las genera el proyecto privado de cada una.
   Sereno y el agente de empleo se presentan como de uso personal. Nunca agregues datos
   reales, direcciones del panel verdadero ni enlaces a él.
+- **Sellito** (tarjeta de sellos) vive en su propio repositorio privado y se publica en
+  Cloudflare, no en Azure: no va en `apps.js` ni lleva `data-salud`, porque no se apaga.
+  Aquí solo están su entrada en la portada, su ficha (`portal/casos/sellito/`) y sus
+  capturas, tomadas de la demostración con datos inventados. No escribas que lo usa un
+  negocio real mientras no sea cierto.
 - `portal/laboratorio-ia/`: cinco familias de algoritmos (búsqueda,
   ordenamiento, voraces, programación dinámica y probabilísticos) con
   escenas en `ia.js` (`vistas` y `titulos`). La escena «Reparto» de Voraces
   vive en `rutas.js`: vecino más cercano, 2-opt y reubicación, comparado con
   el óptimo exacto hasta 8 paradas.
 - Portada, de arriba abajo: «¿Qué necesitas resolver?» (lleva a la app que
-  corresponde a cada necesidad), proyectos (las 8 apps y, aparte, «Herramientas
+  corresponde a cada necesidad), proyectos (las 9 apps y, aparte, «Herramientas
   más pequeñas» con DataLab, DocFlow, CloudOps y el laboratorio de IA),
   «Módulos destacados» (automatización de facturas, Taller 3D, Caja y Cuadra, con captura),
   «Herramientas que hice para mí» (muestras de Sereno y del agente de empleo),

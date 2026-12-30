@@ -607,11 +607,11 @@ intenciones:
       equipos), ReservaYa (reserva de canchas), TiendaNova (comercio
       electrónico), Snake (juego con ranking verificado) e Interrogatorio
       (juego de deducción), BodegaNet (inventario y kardex en .NET), Rentacar
-      (arriendo y venta de autos con Node.js), y Modernizador (migración a
-      .NET 10), más tres herramientas en FastAPI: DataLab, DocFlow y CloudOps.
+      (arriendo y venta de autos con Node.js), Modernizador (migración a
+      .NET 10) y Sellito (tarjeta de sellos con QR), más tres herramientas en FastAPI: DataLab, DocFlow y CloudOps.
       También puede probar el [Laboratorio de IA](laboratorio-ia/) y las
       muestras de [Cuadra](cuadra/), [Sereno](sereno/) y el
-      [agente de empleo](empleo/). Los dieciséis proyectos están en el
+      [agente de empleo](empleo/). Los diecisiete proyectos están en el
       [catálogo](proyectos/).
     sugerencias: [proyecto_destacado, taskflow, tiendanova]
 
@@ -1317,6 +1317,30 @@ intenciones:
       módulo nuevo y Gervasio aprobó el alcance y las diferencias. No sirve
       para calcular créditos reales. [Ver cómo funciona](casos/modernizador/).
     sugerencias: [bodeganet, a_pedido]
+
+  - id: sellito
+    boton: "¿Qué es Sellito?"
+    boton_informal: "¿Qué es Sellito?"
+    claves: [sellito, tarjeta de sellos, sellos, fidelización, fidelizar clientes, barbería, peluquería, cliente frecuente, tarjeta de puntos]
+    ejemplos:
+      - ¿qué es sellito?
+      - háblame de sellito
+      - ¿tienes algo para fidelizar clientes?
+      - tarjeta de sellos digital
+      - app para una barbería
+      - tarjeta de cliente frecuente con qr
+      - quiero que mis clientes vuelvan
+      - junta diez sellos y gana un corte gratis
+      - sistema de fidelización para una peluquería
+      - programa de puntos para mi negocio
+    respuesta: >-
+      Sellito es una tarjeta de sellos en el celular para barberías y negocios
+      de barrio. El cliente escanea el QR del local y pide su sello; existe
+      solo cuando el dueño lo aprueba. Al completar la tarjeta gana un premio.
+      Está hecha en JavaScript sobre Cloudflare y su código es privado. Puede
+      [probarla con los dos celulares a la vista](https://sellito.gervasio.sbs/demo)
+      o [ver cómo funciona](casos/sellito/).
+    sugerencias: [reservaya, a_pedido]
 
   - id: cuadra
     boton: "¿Qué es Cuadra?"

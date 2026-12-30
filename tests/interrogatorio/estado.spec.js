@@ -50,7 +50,7 @@ test('el catálogo se busca por problema y se limpia con un botón', async ({ pa
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('cupones');
   await expect(page.locator('#projects article h2')).toHaveText('TiendaNova');
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
-  await expect(page.locator('#projects article')).toHaveCount(16);
+  await expect(page.locator('#projects article')).toHaveCount(17);
   await expect(page.locator('#clear')).toBeHidden();
 });
 

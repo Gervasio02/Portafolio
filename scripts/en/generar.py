@@ -8,6 +8,8 @@ P=[
   "A Kanban board for teams with owner, editor and viewer roles checked by the API. Cards are reordered inside a PostgreSQL transaction so two people dragging at once never corrupt the order. Visitors get a private, editable copy. The API has 96% test coverage.","React · Express · Prisma · PostgreSQL"),
  ("ReservaYa","Bookings",A("reservaya")+"/",A("reservaya")+"/api/health","../reservaya/",
   "Online booking with prices that change by time slot. A database constraint makes it impossible for two people to take the same slot, and times are handled in Chile's time zone. Try both the owner's and the player's side in a private venue, no account needed. 97% backend coverage with pytest.","React · FastAPI · SQLAlchemy · PostgreSQL"),
+ ("Sellito","Customer loyalty","https://sellito.gervasio.sbs/demo",None,"../casos/sellito/",
+  "A barbershop's stamp card, on the customer's phone. Scanning the QR code only creates a request; the stamp exists once the owner approves it. The demo shows both phones side by side with a made-up shop just for you. The code is private.","JavaScript · Cloudflare Workers · D1 · Web Push"),
  ("TiendaNova","E-commerce",A("tiendanova")+"/",A("tiendanova")+"/health","../tiendanova/",
   "An online store with an idempotent checkout: a double click on “pay” charges once. Stock is taken in the same transaction as the order, and purchase flows are tested end to end with Playwright. The owner panel has a public demo.","Next.js · Auth.js · Prisma · PostgreSQL"),
  ("BodegaNet","Inventory · .NET",A("bodeganet")+"/",A("bodeganet")+"/health","../bodeganet/",
@@ -35,11 +37,12 @@ P=[
  ("AI lab","Lab","../laboratorio-ia/",None,None,
   "Five families of algorithms on fictional data: warehouse and delivery routes, search, sorting, bookings, a knapsack budget and tic-tac-toe against minimax or Monte Carlo. Runs entirely in your browser.","JavaScript · Canvas"),
 ]
+NUEVA=' target="_blank" rel="noopener noreferrer"'
 cards=[]
 for n,t,url,sal,ficha,txt,stack in P:
     det=f'<a href="{ficha}" hreflang="es">Details (Spanish)</a>' if ficha else ""
     abrir=(f'<a href="{url}" target="_blank" rel="noopener noreferrer" data-salud="{sal}">Open the app <span class="estado" data-estado></span></a>' if sal
-           else f'<a href="{url}" hreflang="es">{"Open the lab" if n=="AI lab" else "Try the demo"} (Spanish)</a>')
+           else f'<a href="{url}"{NUEVA if url.startswith("http") else ""} hreflang="es">{"Open the lab" if n=="AI lab" else "Try the demo"} (Spanish)</a>')
     cards.append(f'''          <article class="en-proyecto" id="{n.lower().replace(' ', '-')}">
             <p class="trabajo-tipo">{t}</p>
             <h3>{n}</h3>

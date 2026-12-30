@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Caso de estudio de Sellito: tarjeta de sellos con QR para barberías y negocios de barrio. El dueño aprueba cada sello. JavaScript, Cloudflare Workers, D1 y Web Push.">
+  <meta name="theme-color" content="#0b0812">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.azurecontainerapps.io; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://gervasio.sbs/casos/sellito/">
+  <meta property="og:title" content="Caso: Sellito · Gervasio Torres">
+  <meta property="og:description" content="El cliente pide su sello desde el celular y el dueño lo aprueba.">
+  <meta property="og:type" content="website"><meta property="og:url" content="https://gervasio.sbs/casos/sellito/"><meta property="og:site_name" content="Portafolio de Gervasio Torres"><meta property="og:locale" content="es_CL">
+  <meta property="og:image" content="https://gervasio.sbs/capturas/sellito-social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Los dos celulares de Sellito: la tarjeta del cliente con nueve sellos y el panel del dueño"><meta name="twitter:card" content="summary_large_image">
+  <title>Caso: Sellito · Gervasio Torres</title>
+  <link rel="stylesheet" href="../../fuentes/fuentes.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="../casos.css">
+  <link rel="stylesheet" href="../../tema-claro.css" />
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <script src="../../tema-modo.js"></script>
+  <script src="../../apps.js" defer></script>
+  <script src="../../despertar.js" defer></script>
+  <script src="../../analitica.js" defer></script>
+  <link rel="preload" href="../../asistente.css" as="style" />
+  <script src="../../asistente.js" defer></script>
+</head>
+<body class="project-page">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="shell top">
+    <a class="brand" href="../../index.html" aria-label="Gervasio Torres, inicio"><img class="emblema" src="../../marca/emblema.svg" width="32" height="32" alt="" />Gervasio Torres</a>
+    <nav aria-label="Principal"><a class="volver-inicio" href="../../index.html"><span aria-hidden="true">←</span> Portafolio</a><a href="../../proyectos/">Catálogo</a><a href="../../a-pedido/">A pedido</a><a href="../../arquitectura/">Arquitectura</a><a href="../../estado/">Estado</a></nav>
+  </header>
+
+  <main class="shell caso" id="contenido">
+    <section class="caso-lead">
+      <p class="eyebrow">Caso de estudio · Aplicación web</p>
+      <h1>Sellito</h1>
+      <p class="project-summary">La tarjeta de cartón se pierde y cualquiera puede timbrarla. Sellito la lleva al celular: el cliente escanea el QR del local, junta diez sellos y gana un premio. No instala nada, y ningún sello existe sin que el dueño lo apruebe.</p>
+      <p class="caso-acciones"><a href="https://sellito.gervasio.sbs/demo" target="_blank" rel="noopener noreferrer">Abrir la demostración</a><a href="https://sellito.gervasio.sbs/#pedir" target="_blank" rel="noopener noreferrer">La quiero para mi negocio</a></p>
+      <p class="caso-nota">La barbería de la demostración es inventada, solo tuya, y se borra en un día. No escribas datos reales. El código es privado.</p>
+    </section>
+
+    <section class="caso-cifras" aria-label="Datos del proyecto">
+      <p><strong>106</strong><span>pruebas del servidor, las reglas y los intentos de trampa</span></p>
+      <p><strong>13</strong><span>recorridos en navegador, que leen el QR como lo haría una cámara</span></p>
+      <p><strong>14 días</strong><span>sin venir y le llega el recordatorio, si lo activó</span></p>
+      <p><strong>0</strong><span>aplicaciones que instalar</span></p>
+    </section>
+
+    <section class="caso-bloque"><h2>Una visita</h2>
+      <ol class="caso-flujo">
+        <li><strong>Escanea</strong><span>El cliente apunta la cámara al QR del mesón. La primera vez escribe su nombre y su RUT.</span></li>
+        <li><strong>Pide</strong><span>Le sale un número grande, y el mismo número aparece en el celular del dueño.</span></li>
+        <li><strong>Aprueba</strong><span>El dueño lo confirma en su panel, o escribe su PIN en el celular del cliente.</span></li>
+        <li><strong>Gana</strong><span>Con el último sello aparece el premio. Se usa una sola vez y la tarjeta parte de nuevo.</span></li>
+      </ol></section>
+
+    <figure class="caso-figura"><img src="../../capturas/sellito-numero-1200.webp" srcset="../../capturas/sellito-numero-720.webp 720w, ../../capturas/sellito-numero-1000.webp 1000w, ../../capturas/sellito-numero-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="890" alt="El número 95 en el celular del cliente y el mismo número en el panel del dueño, con el botón para poner el sello" loading="lazy" decoding="async"><figcaption>Los dos celulares muestran el mismo número: así el dueño sabe a quién le pone el sello.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Decisiones técnicas</h2>
+      <div class="caso-decisiones">
+        <article><h3>El QR no regala nada</h3><p>Está pegado en el mesón y cualquiera puede fotografiarlo. Por eso solo inicia un pedido, que vence en diez minutos si nadie lo aprueba.</p></article>
+        <article><h3>Un sello, una transacción</h3><p>Si el dueño toca dos veces o aprueban desde dos celulares, se guarda un solo sello.</p></article>
+        <article><h3>El RUT no se guarda</h3><p>Queda una huella que sirve para reconocer al cliente en ese local y los últimos dígitos, para mostrarlos en su tarjeta.</p></article>
+        <article><h3>La cuenta es del dueño</h3><p>Verifica su correo con un código para crearla, y con otro si se retira: ahí se borran su local y los datos de sus clientes.</p></article>
+        <article><h3>Barata de mantener</h3><p>Corre en Cloudflare, sin un servidor encendido todo el día. Así el local no necesita pagar una mensualidad.</p></article>
+      </div></section>
+
+    <figure class="caso-figura"><img src="../../capturas/sellito-personal-1200.webp" srcset="../../capturas/sellito-personal-720.webp 720w, ../../capturas/sellito-personal-1000.webp 1000w, ../../capturas/sellito-personal-1200.webp 1200w" sizes="(max-width: 1000px) 92vw, 980px" width="1200" height="890" alt="El cliente cambia el color, el fondo y la letra de su tarjeta" loading="lazy" decoding="async"><figcaption>Cada cliente deja la tarjeta a su gusto: color, fondo, letra o una foto.</figcaption></figure>
+
+    <section class="caso-bloque"><h2>Qué falta</h2>
+      <ul class="caso-lista">
+        <li>Usarla en un local de verdad y medir si los clientes vuelven más.</li>
+        <li>Comprobar los recordatorios en un iPhone, donde solo llegan si la tarjeta se agrega a la pantalla de inicio.</li>
+      </ul></section>
+  </main>
+
+  <footer class="shell footer"><span>Caso Sellito · Gervasio Torres</span><a href="../../index.html">Volver al portafolio</a></footer>
+</body>
+</html>
