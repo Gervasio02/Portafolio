@@ -87,3 +87,13 @@ test('la muestra de Sereno muestra el estado que mide, no uno inventado', async 
   await expect(page.locator('body')).toContainText('Responde con error', { timeout: 20_000 });
   await expect(page.locator('body')).not.toContainText('Encendida');
 });
+
+test('los buscadores encuentran la ficha de cada muestra, no la muestra', () => {
+  const mapa = readFileSync(join(raiz, 'sitemap.xml'), 'utf8');
+  for (const id of muestras) {
+    const portada = readFileSync(join(raiz, id, 'index.html'), 'utf8');
+    expect(portada, id).toMatch(/<meta name="robots" content="noindex">/);
+    expect(mapa, id).not.toContain(`gervasio.sbs/${id}/`);
+    expect(mapa, id).toContain(`gervasio.sbs/casos/${id}/`);
+  }
+});
