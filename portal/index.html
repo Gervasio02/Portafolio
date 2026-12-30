@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: ocho aplicaciones, tres herramientas y un laboratorio de IA con su código."
+      content="Gervasio Torres, analista programador y egresado de Ingeniería Informática (INACAP). Desarrollo full stack con React, Node.js, Python, .NET y PostgreSQL: nueve aplicaciones, tres herramientas y un laboratorio de IA con su código."
     />
     <meta name="theme-color" content="#0b0812" />
     <meta
@@ -32,7 +32,7 @@
     <meta property="og:image:alt" content="Portafolio de desarrollo de Gervasio Torres" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gervasio Torres · Portafolio" />
-    <meta name="twitter:description" content="Ocho aplicaciones, tres herramientas de datos y un laboratorio interactivo de algoritmos." />
+    <meta name="twitter:description" content="Nueve aplicaciones, tres herramientas de datos y un laboratorio interactivo de algoritmos." />
     <meta name="twitter:image" content="https://gervasio.sbs/capturas/gervasio-social.jpg" />
     <link rel="stylesheet" href="tema-claro.css" />
     <script src="tema-modo.js"></script>
@@ -123,7 +123,7 @@
 
       <!-- ============ CIFRAS ============ -->
       <section class="wrap cifras" id="logros" aria-label="Cifras medidas en las pruebas">
-        <p><strong>15</strong><span>proyectos para probar</span></p>
+        <p><strong>16</strong><span>proyectos para probar</span></p>
         <p><strong>96 %</strong><span>cobertura de la API de TaskFlow</span></p>
         <p><strong>97 %</strong><span>cobertura del backend de ReservaYa</span></p>
         <p><strong>319</strong><span>pruebas en el backend de Interrogatorio</span></p>
@@ -138,6 +138,7 @@
         <ul class="necesidades-lista">
           <li><a href="#bodeganet"><strong>El stock no cuadra</strong><span>Entradas, salidas y traslados con historial por producto y aviso de reposición.</span><em>BodegaNet</em></a></li>
           <li><a href="#reservaya"><strong>Las horas se topan</strong><span>Reservas en línea en las que dos personas no pueden tomar el mismo turno.</span><em>ReservaYa</em></a></li>
+          <li><a href="#sellito"><strong>Vienen una vez y no vuelven</strong><span>Una tarjeta de sellos en su celular y un aviso cuando ya toca volver.</span><em>Sellito</em></a></li>
           <li><a href="#tiendanova"><strong>Quiero vender en línea</strong><span>Catálogo, carrito y pedidos, con el inventario siempre al día.</span><em>TiendaNova</em></a></li>
           <li><a href="#flota"><strong>Arriendo mis autos a mano</strong><span>Catálogo, cotizaciones, pagos y entregas, con aviso antes de que venza un documento.</span><em>Rentacar</em></a></li>
           <li><a href="#taskflow"><strong>No sé en qué va el equipo</strong><span>Tareas, responsables y plazos en un tablero, y un panel con lo atrasado.</span><em>TaskFlow</em></a></li>
@@ -320,6 +321,38 @@
               <a href="https://reservaya-gervasio-std.purpleocean-4aad06ee.chilecentral.azurecontainerapps.io/" target="_blank" rel="noopener noreferrer">Abrir la app</a>
               <a href="reservaya/index.html#demo">Demo rápida</a>
               <a href="https://github.com/Gervasio02/Portafolio/tree/main/reservaya" target="_blank" rel="noopener noreferrer">Código</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="proyecto" id="sellito">
+          <figure class="proyecto-img">
+            <picture>
+              <source type="image/webp" srcset="capturas/sellito-720.webp 720w, capturas/sellito-1000.webp 1000w, capturas/sellito-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 560px" />
+              <img src="capturas/sellito.png" width="720" height="534" loading="lazy" decoding="async" alt="La demostración de Sellito: en el celular del cliente, una tarjeta con nueve de diez sellos; en el del dueño, el panel de la barbería" />
+            </picture>
+          </figure>
+          <div class="proyecto-texto">
+            <p class="proyecto-meta"><span>Fidelización de clientes</span></p>
+            <h3>Sellito</h3>
+            <p class="resumen">
+              La tarjeta de sellos de una barbería, en el celular del cliente.
+              Escanea el QR del mesón, pide su sello y el dueño lo aprueba. En
+              la demostración manejas los dos celulares, con un local
+              inventado solo para ti.
+            </p>
+            <h4>Lo difícil</h4>
+            <p>
+              Que nadie se regale un sello. El QR está a la vista de todos, así
+              que escanearlo solo crea un pedido: el sello existe cuando el
+              dueño lo aprueba, en su panel o con su PIN. También tenía que
+              costar casi nada mantenerla, para no cobrarle al local todos los
+              meses.
+            </p>
+            <ul class="stack"><li>JavaScript</li><li>Cloudflare Workers</li><li>D1 (SQLite)</li><li>Web Push</li><li>Playwright</li></ul>
+            <p class="links">
+              <a href="https://sellito.gervasio.sbs/demo" target="_blank" rel="noopener noreferrer">Abrir la demostración</a>
+              <a href="casos/sellito/">Cómo funciona</a>
             </p>
           </div>
         </article>
@@ -624,7 +657,7 @@
               <li>
                 <span class="fecha">nov 2026</span>
                 <h4>Proyecto personal · este portafolio</h4>
-                <p>Quince proyectos con pruebas automatizadas. Las apps web se integran y despliegan solas en Azure.</p>
+                <p>Dieciséis proyectos con pruebas automatizadas. Las apps web se integran y despliegan solas en Azure.</p>
               </li>
               <li>
                 <span class="fecha">ene – abr 2023</span>
@@ -656,7 +689,7 @@
           <li><span class="fecha">2022 – 2024</span><strong>PHP, SQL Server y datos</strong><p>Ramos de web y bases de datos, un data warehouse y metodología Scrum.</p></li>
           <li><span class="fecha">2024</span><strong>Inteligencia artificial</strong><p>Algoritmos de búsqueda, grafos y métricas de clasificación en Python.</p></li>
           <li><span class="fecha">2026</span><strong>Automatización para una empresa</strong><p>El bot de facturas de mi práctica, con 18 decisiones documentadas.</p></li>
-          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: quince proyectos con pruebas, y apps web que se despliegan solas en Azure.</p></li>
+          <li><span class="fecha">2026</span><strong>Web en la nube</strong><p>Este portafolio: dieciséis proyectos con pruebas, y apps web que se despliegan solas en Azure.</p></li>
         </ol>
         <p class="nota-historia">
           Antes de programar trabajé en construcción, en packing agrícola y

@@ -17,6 +17,7 @@ const paginas = [
   '/a-pedido/',
   '/casos/flota/',
   '/casos/modernizador/',
+  '/casos/sellito/',
   '/casos/cuadra/',
   '/casos/sereno/',
   '/casos/empleo/',
@@ -45,6 +46,7 @@ const canonicas = new Map([
   ['/a-pedido/', 'https://gervasio.sbs/a-pedido/'],
   ['/casos/flota/', 'https://gervasio.sbs/casos/flota/'],
   ['/casos/modernizador/', 'https://gervasio.sbs/casos/modernizador/'],
+  ['/casos/sellito/', 'https://gervasio.sbs/casos/sellito/'],
   ['/casos/cuadra/', 'https://gervasio.sbs/casos/cuadra/'],
   ['/casos/sereno/', 'https://gervasio.sbs/casos/sereno/'],
   ['/casos/empleo/', 'https://gervasio.sbs/casos/empleo/'],
@@ -320,7 +322,7 @@ test('la versión en inglés enlaza las dos lenguas', async ({ page }) => {
   await page.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('.en-proyecto')).toHaveCount(15);
+  await expect(page.locator('.en-proyecto')).toHaveCount(16);
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-CL');
 });

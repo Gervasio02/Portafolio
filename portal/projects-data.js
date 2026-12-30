@@ -41,6 +41,25 @@ window.PORTFOLIO_PROJECTS = [
       "Concurrencia entre reservas y mantenimiento; precios confirmados y fechas en America/Santiago.",
   },
   {
+    id: "sellito",
+    name: "Sellito",
+    type: "Fidelización",
+    stack: ["JavaScript", "Cloudflare Workers", "D1", "Web Push"],
+    image: "sellito-720.webp",
+    live: "https://sellito.gervasio.sbs/demo",
+    ficha: "../casos/sellito/",
+    nota: "Siempre encendida en Cloudflare, con datos inventados y código privado",
+    privado: true,
+    featured: true,
+    goal: "Que los clientes de una barbería vuelvan, con una tarjeta de sellos en su celular.",
+    features:
+      "QR propio por local, tarjeta de dos caras que el cliente personaliza, aprobación desde el panel o con PIN, premios de un solo uso, recordatorio a las dos semanas, afiche para imprimir, respaldo en CSV y administración de locales.",
+    architecture:
+      "JavaScript sin framework ni compilación. La misma API corre en Cloudflare con D1 y en Node.js 24 con SQLite. Una tarea programada envía los recordatorios.",
+    learning:
+      "Un QR a la vista de todos no puede dar nada por sí solo: apenas inicia un pedido que aprueba el dueño.",
+  },
+  {
     id: "tiendanova",
     name: "TiendaNova",
     type: "Comercio",

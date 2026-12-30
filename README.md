@@ -1,9 +1,9 @@
 # Portafolio de Gervasio Torres
 
-Ocho aplicaciones, tres herramientas de datos y un laboratorio de IA, con datos
+Nueve aplicaciones, tres herramientas de datos y un laboratorio de IA, con datos
 ficticios y almacenamiento aislado. La portada en `portal/` presenta los
 proyectos en primera persona, con capturas, demos interactivas, un catálogo de
-dieciséis proyectos y una bitácora del repositorio. Abre `portal/index.html` para
+diecisiete proyectos y una bitácora del repositorio. Abre `portal/index.html` para
 verla; se publica en <https://gervasio.sbs> (ver [PUBLICACION.md](PUBLICACION.md)).
 Incluye un CV web (`portal/cv.html`) y su versión PDF.
 
@@ -17,6 +17,7 @@ Incluye un CV web (`portal/cv.html`) y su versión PDF.
 | [Laboratorios](labs/README.md)             | FastAPI, Python y SQLite                        | DataLab, DocFlow y CloudOps mantienen resultados, auditoría e identidad aislada sin inventar telemetría.                 |
 | [BodegaNet](bodeganet/README.md)           | .NET 10, ASP.NET Core, EF Core y PostgreSQL/SQLite | Kardex con costo promedio ponderado. Un token de concurrencia y un CHECK impiden el stock negativo aunque lleguen dos salidas a la vez. |
 | [Modernizador](modernizador/README.md)     | .NET 10, ASP.NET Core y código original de .NET Framework 4.0 | Lleva a .NET 10 el cálculo de cuotas de un sistema de créditos real y demuestra, cuota por cuota, que da lo mismo que el antiguo. |
+| [Sellito](https://sellito.gervasio.sbs) (código privado) | JavaScript, Cloudflare Workers y D1 | Escanear el QR solo crea un pedido. El sello existe cuando el dueño lo aprueba, en una sola transacción. |
 | [Asistente](asistente/README.md)            | Python, NumPy y JavaScript                      | Red neuronal hecha a mano que responde preguntas de reclutadores en el navegador y aprende de lo que no supo responder. |
 
 ## Ejecutar en el computador

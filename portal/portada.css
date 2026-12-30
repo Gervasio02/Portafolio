@@ -1855,6 +1855,13 @@ a:hover {
   border-left: 1px solid var(--linea-suave);
 }
 
+/* Si la última queda sola en su fila, ocupa todo el ancho. */
+@media (min-width: 901px) {
+  .necesidades-lista li:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+}
+
 .necesidades-lista a {
   display: grid;
   grid-template-rows: auto 1fr auto;
